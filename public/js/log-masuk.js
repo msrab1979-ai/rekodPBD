@@ -56,7 +56,7 @@ async function semak(user) {
     pbdTetapkanGuru(a);
     const had = PBD_HAD[ke.split('?')[0]];
     if (had && !had.includes(a.peranan)) {
-        papar(`<h2>Halaman itu untuk ${had.includes('penyemak') ? 'penyemak' : 'pentadbir'} sahaja</h2><p>Anda masuk sebagai ${esc(hurufBesar(a.nama))}, ${esc(PBD_PERANAN[a.peranan].toLowerCase())}.</p>
+        papar(`<h2>Halaman itu untuk ${had.includes('penyemak') ? 'penyemak' : 'super admin'} sahaja</h2><p>Anda masuk sebagai ${esc(hurufBesar(a.nama))}, ${esc(PBD_PERANAN[a.peranan].toLowerCase())}.</p>
           <div class="log-butang"><button class="btn utama" id="utama">Ke Kelas saya</button><button class="btn" id="lain">Guna akaun lain</button></div>`);
         $('utama').onclick = () => pergi('index.html'); $('lain').onclick = () => firebase.auth().signOut();
         return;

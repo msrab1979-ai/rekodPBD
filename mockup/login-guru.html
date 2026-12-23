@@ -214,7 +214,13 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 .kg-guru ul{list-style:none;margin:0;padding:0 14px}.kg-guru li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #d5dce6}.kg-guru li:first-child{border:0}
 .kg-guru li b{font-weight:600}.kg-guru li span{display:block;font-size:14px;color:#a83a06;font-weight:600}.kg-guru li.silap{margin:0 -14px;padding:7px 14px;background:#fdf0dc}
 .ag-btn.bahaya{border-color:#a83a06;color:#a83a06}.ag-btn.penuh{background:#a83a06;color:#fff}.kg-kosong{padding:20px 0}
-#kg-tanya{border:0;border-radius:14px;padding:24px;width:min(460px,calc(100vw - 32px));color:#16243a}#kg-tanya::backdrop{background:rgba(11,59,54,.55)}#kg-tanya form{display:flex;flex-direction:column;gap:14px}.kg-butang{display:flex;gap:10px;justify-content:flex-end}
+#kg-tanya,#ag-tanya{border:0;border-radius:14px;padding:24px;width:min(460px,calc(100vw - 32px));color:#16243a}#kg-tanya::backdrop,#ag-tanya::backdrop{background:rgba(11,59,54,.55)}#kg-tanya form,#ag-tanya form{display:flex;flex-direction:column;gap:14px}.kg-butang{display:flex;gap:10px;justify-content:flex-end}
+#ag-tanya h3,#ag-tanya p{margin:0}#ag-tanya .kg-butang{flex-wrap:wrap}
+/* Super admin */
+#ag .ag-super{margin-bottom:36px}.ag-super h3+p{margin-top:6px}.ag-super>div{margin-top:12px}.ag-super .ag-baris .ag-btn{justify-self:end}
+#ag-tambah{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-top:16px}#ag-tambah label{font-size:14px;font-weight:600;min-width:0}
+#ag-tambah input{display:block;width:100%;height:44px;margin-top:4px;border:1px solid #7a879c;border-radius:8px;padding:0 12px;font:inherit;font-size:16px;font-weight:400;background:#fff;box-sizing:border-box}
+@media(max-width:600px){#ag-tambah{grid-template-columns:minmax(0,1fr)}.ag-super .ag-baris{grid-template-columns:minmax(0,1fr) auto}}
 
 .jalur{background:var(--emas);color:var(--ink);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
 .jalur .suis{background:#fff}.jalur .suis button{color:var(--ink)}.jalur .suis button[aria-pressed=true]{background:var(--tua);color:#fff}
@@ -312,7 +318,7 @@ window.pilihAkaun = () => new Promise((ok, tidak) => {
 });
 window.buatAuth = (simpan, auto) => { let user = simpan ? JSON.parse(localStorage.getItem('mock_user') || 'null') : null; const f = [];
     const tukar = u => { user = u; if (simpan) localStorage.setItem('mock_user', JSON.stringify(u)); f.forEach(x => x(u)); };
-    return { get currentUser() { return user; }, onAuthStateChanged(x) { f.push(x); setTimeout(() => x(user), 5); }, async setPersistence() {}, async signInWithPopup() { tukar(auto ? { email: 'aminah.yaacob@contoh.my' } : await pilihAkaun()); }, async signOut() { tukar(null); } }; };
+    return { get currentUser() { return user; }, onAuthStateChanged(x) { f.push(x); setTimeout(() => f.includes(x) && x(user), 5); return () => f.splice(f.indexOf(x), 1); }, async setPersistence() {}, async signInWithPopup() { const u = auto ? { email: 'aminah.yaacob@contoh.my' } : await pilihAkaun(); u.reauthenticateWithPopup = async () => { window.__sahSemula = (window.__sahSemula || 0) + 1; }; tukar(u); }, async signOut() { tukar(null); } }; };
 window.pasangTiruan = simpan => {
     const A = buatAuth(simpan), T = buatAuth(false, true), auth = () => A, asal = firebase.initializeApp;
     auth.Auth = { Persistence: { LOCAL: 'local', SESSION: 'session', NONE: 'none' } };
@@ -668,7 +674,7 @@ const lihat=v=>{document.querySelector('.pentas').hidden=v==='kelas'||v==='buku'
 //   tiada     staf yang dikenali tetapi tidak menggunakan PBD
 //   guru      isi rekod, topik, murid
 //   penyemak  + sahkan rekod
-//   admin     + subjek, tetapan, reset, akaun guru
+//   admin     Super admin: + subjek, tetapan, reset, akaun guru, tambah super admin
 //
 // Senarai itu disalin daripada Thumbin oleh pentadbir (js/akaun-guru.js). Tiada
 // kata laluan, No. KP atau PIN disimpan di sini.
@@ -682,12 +688,39 @@ const lihat=v=>{document.querySelector('.pentas').hidden=v==='kelas'||v==='buku'
 // ============================================================================
 const KESELAMATAN_AKTIF = true;
 
-const PBD_PERANAN = { tiada: 'Tiada akses', guru: 'Guru', penyemak: 'Penyemak', admin: 'Pentadbir' };
+const PBD_PERANAN = { tiada: 'Tiada akses', guru: 'Guru', penyemak: 'Penyemak', admin: 'Super admin' };
 
 /* Halaman mana memerlukan peranan apa. Selain ini: mana-mana akaun dibenarkan. */
 const PBD_HAD = { 'admin.html': ['admin'], 'semakan.html': ['penyemak', 'admin'] };
 
 const pbdEmel = u => String((u && u.email) || '').trim().toLowerCase();
+
+/* Adakah log masuk Google sudah dihidupkan dalam Firebase? Selagi belum, admin.html
+   masih menerima kata laluan lama; sebaik hidup, kata laluan tidak lagi diterima.
+   Hanya jawapan jelas "belum" dikira belum. Rangkaian gagal ≠ belum. */
+let _janjiGoogle = null;
+function pbdGoogleHidup() {
+    return _janjiGoogle || (_janjiGoogle = fetch('https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=' + firebaseConfig.apiKey, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ providerId: 'google.com', continueUri: location.origin + '/log-masuk.html' })
+    }).then(async r => r.ok || !/CONFIGURATION_NOT_FOUND|OPERATION_NOT_ALLOWED/.test(await r.text())).catch(() => true));
+}
+
+function pbdPilihGoogle(emel) {
+    const p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters(emel ? { login_hint: emel } : { prompt: 'select_account' });
+    return p;
+}
+const pbdRalatGoogle = e => ({
+    'auth/popup-closed-by-user': 'Tetingkap Google ditutup sebelum selesai. Cuba lagi.',
+    'auth/cancelled-popup-request': 'Tetingkap Google ditutup sebelum selesai. Cuba lagi.',
+    'auth/popup-blocked': 'Pelayar menyekat tetingkap Google. Benarkan tetingkap timbul untuk laman ini, kemudian cuba lagi.',
+    'auth/network-request-failed': 'Tiada sambungan internet. Cuba lagi.',
+    'auth/user-mismatch': 'Itu bukan akaun yang sedang log masuk.',
+    'auth/unauthorized-domain': 'Alamat laman ini belum dibenarkan dalam Firebase.',
+    'auth/operation-not-allowed': 'Log masuk Google belum dihidupkan dalam Firebase.',
+    'auth/configuration-not-found': 'Log masuk Google belum dihidupkan dalam Firebase.'
+}[e.code] || 'Log masuk tidak berjaya: ' + (e.code || e.message));
 
 /* → { emel, nama, peranan, keadaan }; keadaan: ok | tiada | tutup */
 async function pbdBacaAkaun(user) {
@@ -1009,7 +1042,7 @@ async function semak(user) {
     pbdTetapkanGuru(a);
     const had = PBD_HAD[ke.split('?')[0]];
     if (had && !had.includes(a.peranan)) {
-        papar(`<h2>Halaman itu untuk ${had.includes('penyemak') ? 'penyemak' : 'pentadbir'} sahaja</h2><p>Anda masuk sebagai ${esc(hurufBesar(a.nama))}, ${esc(PBD_PERANAN[a.peranan].toLowerCase())}.</p>
+        papar(`<h2>Halaman itu untuk ${had.includes('penyemak') ? 'penyemak' : 'super admin'} sahaja</h2><p>Anda masuk sebagai ${esc(hurufBesar(a.nama))}, ${esc(PBD_PERANAN[a.peranan].toLowerCase())}.</p>
           <div class="log-butang"><button class="btn utama" id="utama">Ke Kelas saya</button><button class="btn" id="lain">Guna akaun lain</button></div>`);
         $('utama').onclick = () => pergi('index.html'); $('lain').onclick = () => firebase.auth().signOut();
         return;
@@ -1279,7 +1312,9 @@ function agBinaPelan(profil, pengguna, saya) {
         b.tanda = o.status !== status ? (status === 'aktif' ? 'buka' : 'tutup') : o.nama !== b.nama ? 'nama' : '';
         return b;
     }).filter(Boolean);
-    pengguna.filter(p => !T[p.emel]).forEach(p => out.push({ ...p, status: 'tutup', asal: p, tanda: p.status === 'aktif' ? 'tutup' : '' }));
+    /* Super admin boleh guna e-mel yang bukan akaun staf (cth Gmail sendiri), jadi e-mel
+       yang TIADA dalam Thumbin tidak menutupnya. Staf yang ditandakan tidak aktif tetap ditutup. */
+    pengguna.filter(p => !T[p.emel]).forEach(p => out.push(p.peranan === 'admin' ? { ...p, asal: p, tanda: '' } : { ...p, status: 'tutup', asal: p, tanda: p.status === 'aktif' ? 'tutup' : '' }));
     /* Pentadbir tidak boleh mengunci dirinya sendiri keluar. */
     out.forEach(p => { if (p.emel === saya && p.status !== 'aktif') { p.status = 'aktif'; p.tanda = ''; } });
     return { senarai: out };
@@ -1289,15 +1324,14 @@ const agBerubah = p => !p.asal || p.asal.nama !== p.nama || p.asal.peranan !== p
 async function agMuat() {
     const kotak = document.getElementById('ag'), u = firebase.auth().currentUser;
     if (!u) {
-        kotak.innerHTML = '<p>Log masuk dengan akaun Google pentadbir untuk mengurus akaun guru.</p><button class="ag-btn utama" id="ag-masuk">Log masuk dengan Google</button>';
-        document.getElementById('ag-masuk').onclick = () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
-            firebase.auth().signInWithPopup(p).then(agMuat).catch(e => showToast('Log masuk tidak berjaya: ' + (e.code || e.message), 'error')); };
+        kotak.innerHTML = '<p>Log masuk dengan akaun Google super admin untuk mengurus akaun guru.</p><button class="ag-btn utama" id="ag-masuk">Log masuk dengan Google</button>';
+        document.getElementById('ag-masuk').onclick = () => firebase.auth().signInWithPopup(pbdPilihGoogle()).then(agMuat).catch(e => showToast(pbdRalatGoogle(e), 'error'));
         return;
     }
     kotak.innerHTML = '<p role="status">Memuatkan senarai...</p>';
     try {
         const a = await pbdBacaAkaun(u);
-        if (a.peranan !== 'admin' || a.keadaan !== 'ok') { kotak.innerHTML = `<p><b>${esc(a.emel)}</b> bukan akaun pentadbir.</p><button class="ag-btn" id="ag-lain">Guna akaun lain</button>`;
+        if (a.peranan !== 'admin' || a.keadaan !== 'ok') { kotak.innerHTML = `<p><b>${esc(a.emel)}</b> bukan super admin.</p><button class="ag-btn" id="ag-lain">Guna akaun lain</button>`;
             document.getElementById('ag-lain').onclick = () => firebase.auth().signOut().then(agMuat); return; }
         const s = await db.collection('pengguna').get(); agSenarai = [];
         s.forEach(d => { const p = { nama: '', peranan: 'tiada', status: 'aktif', ...d.data(), emel: d.id }; agSenarai.push({ ...p, asal: p, tanda: '' }); });
@@ -1311,32 +1345,74 @@ function agLukis() {
     const saya = pbdEmel(firebase.auth().currentUser), kira = r => agSenarai.filter(p => p.status === 'aktif' && p.peranan === r).length;
     const ubah = agSenarai.filter(agBerubah).length, t = x => agSenarai.filter(p => p.tanda === x), B = t('baharu'), H = [...t('tutup')], N = t('nama').length + t('buka').length;
     const urut = { baharu: 0, tutup: 1, buka: 2, nama: 3, '': 4 }, pr = { admin: 0, penyemak: 1, guru: 2, tiada: 3 };
-    const s = agSenarai.filter(p => !agCari || (p.nama + ' ' + p.emel).toLowerCase().includes(agCari))
+    const SA = agSenarai.filter(p => p.peranan === 'admin').sort((a, b) => (b.emel === saya) - (a.emel === saya) || a.nama.localeCompare(b.nama));
+    const s = agSenarai.filter(p => p.peranan !== 'admin').filter(p => !agCari || (p.nama + ' ' + p.emel).toLowerCase().includes(agCari))
         .sort((a, b) => urut[a.tanda] - urut[b.tanda] || (a.status > b.status) - (a.status < b.status) || pr[a.asal ? a.asal.peranan : 'tiada'] - pr[b.asal ? b.asal.peranan : 'tiada'] || a.nama.localeCompare(b.nama));
     const L = { baharu: 'Baharu', tutup: 'Tidak lagi aktif di Thumbin', buka: 'Aktif semula', nama: 'Nama berubah' };
     document.getElementById('ag').innerHTML = `
-      <div class="ag-atas"><div><h3>Siapa boleh masuk PBD</h3><p>${kira('guru')} guru, ${kira('penyemak')} penyemak, ${kira('admin')} pentadbir. Nama dan status datang dari Thumbin.</p></div>
+      <section class="ag-super"><h3>Super admin</h3><p>Membuka Tetapan sistem dengan akaun Google, tanpa kata laluan. Setiap super admin boleh menambah super admin lain.</p>
+        ${SA.filter(p => p.status === 'aktif').length < 2 ? '<p class="ag-nota">Tambah seorang lagi sebagai sandaran. Jika akaun anda hilang, tiada siapa boleh membuka Tetapan sistem.</p>' : ''}
+        <div>${SA.map(p => `<div class="ag-baris ${p.status === 'tutup' ? 'tutup' : ''}"><div><b>${esc(p.nama || '(tiada nama)')}</b><span>${esc(p.emel)}</span></div><span class="ag-tanda ${p.tanda}">${p.emel === saya ? 'Anda' : L[p.tanda] || (p.status === 'tutup' ? 'Ditutup' : '')}</span>${p.emel === saya ? '<span></span>' : `<button class="ag-btn bahaya" data-buang="${esc(p.emel)}" aria-label="Buang super admin ${esc(p.nama)}">Buang</button>`}</div>`).join('')}</div>
+        <form id="ag-tambah"><label>E-mel Google<input id="ag-emel" type="email" list="ag-staf" autocomplete="off" placeholder="nama@gmail.com" required></label><label>Nama<input id="ag-nama" autocomplete="off" required></label><button class="ag-btn utama">Tambah super admin</button>
+          <datalist id="ag-staf">${agSenarai.filter(p => p.peranan !== 'admin' && p.status === 'aktif').map(p => `<option value="${esc(p.emel)}">${esc(p.nama)}</option>`).join('')}</datalist></form></section>
+      <div class="ag-atas"><div><h3>Siapa boleh masuk PBD</h3><p>${kira('guru')} guru, ${kira('penyemak')} penyemak. Nama dan status datang dari Thumbin.</p></div>
         <button class="ag-btn" id="ag-selaras">Semak senarai Thumbin</button></div>
       ${B.length || H.length || N ? `<div class="ag-nota"><p>${[B.length && `<b>${B.length} staf baharu</b>, belum ada akses`, H.length && `<b>${H.length} akaun akan ditutup</b>`, N && `${N} butiran dikemas kini`].filter(Boolean).join('. ')}.</p>
         ${B.some(p => p.peranan === 'tiada') ? '<button class="ag-btn" id="ag-semua">Jadikan semua yang baharu Guru</button>' : ''}</div>` : ''}
       <input id="ag-cari" type="search" placeholder="Cari nama atau e-mel" aria-label="Cari nama atau e-mel" value="${esc(agCari)}">
       <div class="ag-senarai">${s.map(p => `<div class="ag-baris ${p.status === 'tutup' ? 'tutup' : ''}"><div><b>${esc(p.nama || '(tiada nama)')}</b><span>${esc(p.emel)}</span></div>
         <span class="ag-tanda ${p.tanda}">${L[p.tanda] || (p.status === 'tutup' ? 'Ditutup' : '')}</span>
-        <select data-e="${esc(p.emel)}" aria-label="Peranan ${esc(p.nama)}" ${p.status === 'tutup' || p.emel === saya ? 'disabled' : ''}>${Object.entries(PBD_PERANAN).map(([k, v]) => `<option value="${k}" ${p.peranan === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('') || '<p>Tiada staf sepadan. Tekan "Semak senarai Thumbin" jika senarai masih kosong.</p>'}</div>
+        <select data-e="${esc(p.emel)}" aria-label="Peranan ${esc(p.nama)}" ${p.status === 'tutup' ? 'disabled' : ''}>${Object.entries(PBD_PERANAN).filter(([k]) => k !== 'admin').map(([k, v]) => `<option value="${k}" ${p.peranan === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('') || '<p>Tiada staf sepadan. Tekan "Semak senarai Thumbin" jika senarai masih kosong.</p>'}</div>
       <div class="ag-kaki"><span>${ubah ? ubah + ' perubahan belum disimpan' : 'Tiada perubahan'}</span><button class="ag-btn utama" id="ag-simpan" ${ubah ? '' : 'disabled'}>Simpan</button></div>`;
     const el = i => document.getElementById(i);
+    el('ag-emel').onchange = () => { const p = agSenarai.find(x => x.emel === el('ag-emel').value.trim().toLowerCase()); if (p && p.nama) el('ag-nama').value = p.nama; };
+    el('ag-tambah').onsubmit = e => { e.preventDefault(); agTambahSuper(el('ag-emel').value, el('ag-nama').value); };
+    el('ag').querySelectorAll('[data-buang]').forEach(b => { b.onclick = () => agBuangSuper(b.dataset.buang); });
     el('ag-selaras').onclick = agSelaras; el('ag-simpan').onclick = agSimpan;
     if (el('ag-semua')) el('ag-semua').onclick = () => { B.forEach(p => { p.peranan = 'guru'; }); agLukis(); };
     el('ag-cari').oninput = e => { agCari = e.target.value.trim().toLowerCase(); agLukis(); const c = el('ag-cari'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); };
     el('ag').querySelectorAll('select').forEach(x => x.onchange = () => { agSenarai.find(p => p.emel === x.dataset.e).peranan = x.value; const f = x.dataset.e; agLukis(); const y = document.querySelector(`#ag select[data-e="${CSS.escape(f)}"]`); if (y) y.focus(); });
 }
 
+/* Soalan dengan butang sendiri. → nilai butang, atau '' jika dibatalkan. */
+function agTanya(tajuk, isi, butang) {
+    return new Promise(ok => {
+        const d = document.createElement('dialog'); d.id = 'ag-tanya';
+        d.innerHTML = `<form method="dialog"><h3>${esc(tajuk)}</h3><p>${esc(isi)}</p><div class="kg-butang"><button class="ag-btn" value="" autofocus>Batal</button>${butang.map(([v, t, k]) => `<button class="ag-btn ${k}" value="${v}">${esc(t)}</button>`).join('')}</div></form>`;
+        d.onclose = () => { d.remove(); ok(d.returnValue); };
+        document.body.append(d); d.showModal();
+    });
+}
+
+/* Disimpan terus, satu orang sahaja: perubahan lain yang belum disimpan tidak terbawa. */
+async function agTulisSatu(emel, data) {
+    await db.collection('pengguna').doc(emel).set({ ...data, dikemas: getTimestamp() });
+    const asal = { emel, ...data }, i = agSenarai.findIndex(p => p.emel === emel), p = { ...asal, asal, tanda: '' };
+    if (i < 0) agSenarai.push(p); else agSenarai[i] = p;
+}
+
+async function agTambahSuper(emel, nama) {
+    emel = String(emel).trim().toLowerCase(); nama = String(nama).trim().replace(/\s+/g, ' ').toUpperCase();
+    if (!/^[^\s@\/]+@[^\s@\/]+\.[a-z]{2,}$/.test(emel) || !nama) { showToast('Isi e-mel Google yang lengkap dan nama', 'error'); return; }
+    if (agSenarai.some(p => p.emel === emel && p.peranan === 'admin' && p.status === 'aktif')) { showToast('E-mel itu sudah super admin', 'info'); return; }
+    if (await agTanya('Jadikan ' + nama + ' super admin?', emel + ' akan boleh mengubah semua tetapan, memadam data, dan menambah atau membuang super admin, termasuk anda. Pastikan e-mel ini betul.', [['ya', 'Jadikan super admin', 'utama']]) !== 'ya') return;
+    try { await agTulisSatu(emel, { nama, peranan: 'admin', status: 'aktif' }); showToast(nama + ' kini super admin', 'success'); agLukis(); }
+    catch (e) { console.error(e); showToast('Tidak dapat disimpan: ' + e.message, 'error'); }
+}
+
+async function agBuangSuper(emel) {
+    const p = agSenarai.find(x => x.emel === emel); if (!p || emel === pbdEmel(firebase.auth().currentUser)) return;
+    const v = await agTanya('Buang ' + (p.nama || emel) + ' daripada super admin?', 'Pilih akses selepas ini.', [['tiada', 'Tiada akses', 'bahaya'], ['guru', 'Jadikan guru', 'utama']]);
+    if (!v) return;
+    try { await agTulisSatu(emel, { nama: p.nama, peranan: v, status: p.status }); showToast((p.nama || emel) + ' bukan lagi super admin', 'success'); agLukis(); }
+    catch (e) { console.error(e); showToast('Tidak dapat disimpan: ' + e.message, 'error'); }
+}
+
 async function agSelaras() {
     const b = document.getElementById('ag-selaras'), saya = pbdEmel(firebase.auth().currentUser), A = agApp.auth();
     b.disabled = true; b.textContent = 'Membaca Thumbin...';
     try {
-        const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ login_hint: saya });
-        await A.signInWithPopup(p);
+        await A.signInWithPopup(pbdPilihGoogle(saya));
         const snap = await agApp.firestore().collection('profil').get({ source: 'server' }), profil = [];
         snap.forEach(d => profil.push({ emel: d.id, nama: d.data().nama, status: d.data().status }));
         /* Peranan yang sudah ditukar tetapi belum disimpan tidak hilang. */

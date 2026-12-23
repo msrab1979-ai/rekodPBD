@@ -141,6 +141,13 @@ Rules tidak boleh membaca projek lain, jadi admin menyalinnya: `admin.html` → 
 Status 2026-12-23: langkah 4 SIAP (hosting + rules peralihan). Langkah 1–3 BELUM dibuat pengguna;
 sehingga itu butang Google memaparkan "belum dihidupkan". Langkah 5–7 menunggu 1–3.
 
+**Super admin = peranan `admin`.** `admin.html` dibuka dengan akaun Google super admin, tanpa kata laluan, walaupun
+`KESELAMATAN_AKTIF` masih false (`mulaAdmin`). Kata laluan lama hanya diterima selagi `pbdGoogleHidup()` pulang false,
+jadi ia hilang sendiri sebaik Google dihidupkan. Tambah/buang super admin: GURU → Super admin (`agTambahSuper`,
+`agBuangSuper`), disimpan terus. Tiada siapa boleh membuang diri sendiri, jadi sentiasa tinggal sekurang-kurangnya seorang.
+E-mel super admin tidak perlu ada dalam Thumbin; "Semak senarai Thumbin" tidak menutupnya. Reset data meminta
+perkataan PADAM + pengesahan Google. Jangan tulis e-mel sebenar dalam repo (PUBLIC).
+
 Turutan WAJIB (terbalik = semua orang terkunci keluar):
 1. Pengguna, Firebase PBD: Authentication → Get started → Google → Enable (kini belum wujud langsung).
 2. Pengguna, Firebase Thumbin: Authentication → Settings → Authorized domains → tambah `hipersispbd.web.app`.

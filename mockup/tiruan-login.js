@@ -19,7 +19,7 @@ window.pilihAkaun = () => new Promise((ok, tidak) => {
 });
 window.buatAuth = (simpan, auto) => { let user = simpan ? JSON.parse(localStorage.getItem('mock_user') || 'null') : null; const f = [];
     const tukar = u => { user = u; if (simpan) localStorage.setItem('mock_user', JSON.stringify(u)); f.forEach(x => x(u)); };
-    return { get currentUser() { return user; }, onAuthStateChanged(x) { f.push(x); setTimeout(() => x(user), 5); }, async setPersistence() {}, async signInWithPopup() { tukar(auto ? { email: 'aminah.yaacob@contoh.my' } : await pilihAkaun()); }, async signOut() { tukar(null); } }; };
+    return { get currentUser() { return user; }, onAuthStateChanged(x) { f.push(x); setTimeout(() => f.includes(x) && x(user), 5); return () => f.splice(f.indexOf(x), 1); }, async setPersistence() {}, async signInWithPopup() { const u = auto ? { email: 'aminah.yaacob@contoh.my' } : await pilihAkaun(); u.reauthenticateWithPopup = async () => { window.__sahSemula = (window.__sahSemula || 0) + 1; }; tukar(u); }, async signOut() { tukar(null); } }; };
 window.pasangTiruan = simpan => {
     const A = buatAuth(simpan), T = buatAuth(false, true), auth = () => A, asal = firebase.initializeApp;
     auth.Auth = { Persistence: { LOCAL: 'local', SESSION: 'session', NONE: 'none' } };

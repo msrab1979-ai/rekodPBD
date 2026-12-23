@@ -7,7 +7,7 @@
 //   tiada     staf yang dikenali tetapi tidak menggunakan PBD
 //   guru      isi rekod, topik, murid
 //   penyemak  + sahkan rekod
-//   admin     + subjek, tetapan, reset, akaun guru
+//   admin     Super admin: + subjek, tetapan, reset, akaun guru, tambah super admin
 //
 // Senarai itu disalin daripada Thumbin oleh pentadbir (js/akaun-guru.js). Tiada
 // kata laluan, No. KP atau PIN disimpan di sini.
@@ -21,12 +21,39 @@
 // ============================================================================
 const KESELAMATAN_AKTIF = false;
 
-const PBD_PERANAN = { tiada: 'Tiada akses', guru: 'Guru', penyemak: 'Penyemak', admin: 'Pentadbir' };
+const PBD_PERANAN = { tiada: 'Tiada akses', guru: 'Guru', penyemak: 'Penyemak', admin: 'Super admin' };
 
 /* Halaman mana memerlukan peranan apa. Selain ini: mana-mana akaun dibenarkan. */
 const PBD_HAD = { 'admin.html': ['admin'], 'semakan.html': ['penyemak', 'admin'] };
 
 const pbdEmel = u => String((u && u.email) || '').trim().toLowerCase();
+
+/* Adakah log masuk Google sudah dihidupkan dalam Firebase? Selagi belum, admin.html
+   masih menerima kata laluan lama; sebaik hidup, kata laluan tidak lagi diterima.
+   Hanya jawapan jelas "belum" dikira belum. Rangkaian gagal ≠ belum. */
+let _janjiGoogle = null;
+function pbdGoogleHidup() {
+    return _janjiGoogle || (_janjiGoogle = fetch('https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=' + firebaseConfig.apiKey, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ providerId: 'google.com', continueUri: location.origin + '/log-masuk.html' })
+    }).then(async r => r.ok || !/CONFIGURATION_NOT_FOUND|OPERATION_NOT_ALLOWED/.test(await r.text())).catch(() => true));
+}
+
+function pbdPilihGoogle(emel) {
+    const p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters(emel ? { login_hint: emel } : { prompt: 'select_account' });
+    return p;
+}
+const pbdRalatGoogle = e => ({
+    'auth/popup-closed-by-user': 'Tetingkap Google ditutup sebelum selesai. Cuba lagi.',
+    'auth/cancelled-popup-request': 'Tetingkap Google ditutup sebelum selesai. Cuba lagi.',
+    'auth/popup-blocked': 'Pelayar menyekat tetingkap Google. Benarkan tetingkap timbul untuk laman ini, kemudian cuba lagi.',
+    'auth/network-request-failed': 'Tiada sambungan internet. Cuba lagi.',
+    'auth/user-mismatch': 'Itu bukan akaun yang sedang log masuk.',
+    'auth/unauthorized-domain': 'Alamat laman ini belum dibenarkan dalam Firebase.',
+    'auth/operation-not-allowed': 'Log masuk Google belum dihidupkan dalam Firebase.',
+    'auth/configuration-not-found': 'Log masuk Google belum dihidupkan dalam Firebase.'
+}[e.code] || 'Log masuk tidak berjaya: ' + (e.code || e.message));
 
 /* → { emel, nama, peranan, keadaan }; keadaan: ok | tiada | tutup */
 async function pbdBacaAkaun(user) {

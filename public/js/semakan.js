@@ -20,6 +20,13 @@ let namaSekolah = 'SK Sultan Ismail';
 document.addEventListener('DOMContentLoaded', function() {
     localStorage.removeItem('semakLoggedIn');
     if (KESELAMATAN_AKTIF) pbdSesiLog.then(showPanel);
+    else {   // super admin dan penyemak yang sudah log masuk Google tidak perlu kata laluan
+        var buang = firebase.auth().onAuthStateChanged(async function(user) {
+            buang(); if (!user) return;
+            try { var a = await pbdBacaAkaun(user); if (a.keadaan === 'ok' && PBD_HAD['semakan.html'].includes(a.peranan)) showPanel(); }
+            catch (e) { console.warn('Akaun tidak dapat disemak:', e.message); }
+        });
+    }
     console.log('✅ Semakan Pentadbir v2.0 loaded');
 });
 

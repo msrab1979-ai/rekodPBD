@@ -1,5 +1,5 @@
 // ============================================================================
-// ADMIN PANEL - WITH SUBJEK MANAGEMENT + REMEMBER ME + PASSWORD TOGGLE
+// ADMIN PANEL — super admin masuk dengan Google
 // Sistem Rekod PBD - SK Sultan Ismail
 // ============================================================================
 
@@ -9,30 +9,58 @@ let deleteSubjekItem = null;
 let allRekodData = [];
 
 // ============================================================================
-// INITIALIZE - CHECK REMEMBER ME
+// LOG MASUK
 // ============================================================================
 
-document.addEventListener('DOMContentLoaded', function() {
-    checkRememberedLogin();
-    console.log('✅ Admin Panel module loaded');
-});
+let adminGoogle = false;    // true = masuk dengan akaun Google super admin
 
-function checkRememberedLogin() {
+document.addEventListener('DOMContentLoaded', mulaAdmin);
+
+const bukaPanel = buka => {
+    document.getElementById('loginScreen').style.display = buka ? 'none' : 'flex';
+    document.getElementById('adminPanel').style.display = buka ? 'block' : 'none';
+};
+function mesejMasuk(teks, butang) {
+    document.getElementById('masukMesej').textContent = teks || '';
+    const b = document.getElementById('btnGoogle');
+    b.style.display = butang ? '' : 'none'; if (butang) b.lastElementChild.textContent = butang;
+}
+
+/* Super admin masuk dengan Google dan diingat pada peranti itu: tiada kata laluan.
+   Kata laluan lama hanya muncul selagi Google belum dihidupkan dalam Firebase. */
+async function mulaAdmin() {
     if (KESELAMATAN_AKTIF) {
         localStorage.removeItem('adminRemembered');
-        pbdSesiLog.then(() => {
-            document.getElementById('loginScreen').style.display = 'none';
-            document.getElementById('adminPanel').style.display = 'block';
-            loadAdminData();
-        });
+        pbdSesiLog.then(() => { adminGoogle = true; bukaPanel(true); loadAdminData(); });
         return;
     }
-    const remembered = localStorage.getItem('adminRemembered');
-    if (remembered === 'true') {
-        document.getElementById('loginScreen').style.display = 'none';
-        document.getElementById('adminPanel').style.display = 'block';
-        loadAdminData();
+    mesejMasuk('Menyemak akaun...');
+    if (!await pbdGoogleHidup()) {
+        mesejMasuk(''); document.getElementById('masukLama').style.display = '';
+        if (localStorage.getItem('adminRemembered') === 'true') { bukaPanel(true); loadAdminData(); }
+        return;
     }
+    localStorage.removeItem('adminRemembered');
+    firebase.auth().onAuthStateChanged(semakAdmin);
+}
+
+async function semakAdmin(user) {
+    adminGoogle = false;
+    if (!user) { bukaPanel(false); mesejMasuk('Guna akaun Google super admin. Tiada kata laluan diperlukan.', 'Log masuk dengan Google'); return; }
+    mesejMasuk('Menyemak akaun...');
+    try {
+        const a = await pbdBacaAkaun(user);
+        if (a.peranan !== 'admin' || a.keadaan !== 'ok') {
+            bukaPanel(false); mesejMasuk(a.emel + ' bukan super admin. Minta super admin sedia ada menambah e-mel ini.', 'Guna akaun lain'); return;
+        }
+        adminGoogle = true; bukaPanel(true); loadAdminData();
+    } catch (e) {
+        console.error(e); bukaPanel(false); mesejMasuk('Akaun tidak dapat disemak. Semak internet, kemudian muat semula halaman.', 'Guna akaun lain');
+    }
+}
+
+function masukGoogle() {
+    firebase.auth().signInWithPopup(pbdPilihGoogle()).catch(e => { console.warn(e.code); mesejMasuk(pbdRalatGoogle(e), 'Log masuk dengan Google'); });
 }
 
 // ============================================================================
@@ -57,7 +85,7 @@ function togglePasswordVisibility() {
 // ============================================================================
 
 async function loginAdmin() {
-    if (KESELAMATAN_AKTIF) return;   // keselamatan.js sudah mengesahkan peranan
+    if (KESELAMATAN_AKTIF || await pbdGoogleHidup()) return;   // kata laluan tidak lagi diterima
     const password = document.getElementById('adminPassword').value;
     const rememberMe = document.getElementById('rememberMe').checked;
     
@@ -96,6 +124,7 @@ async function loginAdmin() {
 
 function logoutAdmin() {
     if (KESELAMATAN_AKTIF) { pbdLogKeluar(); return; }
+    if (adminGoogle) { firebase.auth().signOut(); return; }   // semakAdmin memaparkan skrin log masuk
     localStorage.removeItem('adminRemembered');
     
     document.getElementById('loginScreen').style.display = 'block';
@@ -494,7 +523,10 @@ function confirmReset(type) {
     
     document.getElementById('resetWarningTitle').textContent = msg.title;
     document.getElementById('resetWarningMessage').textContent = msg.message;
-    document.getElementById('resetConfirmPassword').value = '';
+    const medan = document.getElementById('resetConfirmPassword');
+    medan.value = ''; medan.type = adminGoogle ? 'text' : 'password';
+    document.getElementById('resetConfirmLabel').textContent = adminGoogle
+        ? 'Taip PADAM untuk pengesahan. Google akan meminta anda memilih akaun sekali lagi.' : 'Taip password untuk pengesahan:';
     
     openModal('modalConfirmReset');
 }
@@ -507,10 +539,10 @@ async function executeReset() {
        sesiapa yang membuka modal nampak kunci untuk memadam semua data. */
     try {
         let sah;
-        if (KESELAMATAN_AKTIF) {
+        if (adminGoogle) {
+            if (password.trim().toUpperCase() !== 'PADAM') { showToast('Taip PADAM untuk meneruskan', 'error'); return; }
             const user = firebase.auth().currentUser;
-            await user.reauthenticateWithCredential(
-                firebase.auth.EmailAuthProvider.credential(user.email, password));
+            await user.reauthenticateWithPopup(pbdPilihGoogle(user.email));
             sah = true;
         } else {
             const c = await db.collection('config').doc('system_settings').get();
@@ -518,7 +550,7 @@ async function executeReset() {
         }
         if (!sah) throw new Error('salah');
     } catch (e) {
-        showToast('Kata laluan salah atau tidak dapat disahkan', 'error');
+        showToast(adminGoogle ? pbdRalatGoogle(e) : 'Kata laluan salah atau tidak dapat disahkan', 'error');
         return;
     }
     

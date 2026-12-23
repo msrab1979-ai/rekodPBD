@@ -25,6 +25,9 @@
                 <h2 style="margin: 0; color: var(--dark);">ADMIN PANEL</h2>
                 <p style="color: var(--text-light); margin-top: 10px;">Kawalan Penuh Sistem</p>
             </div>
+            <p id="masukMesej" role="status" style="text-align:center;margin-bottom:18px;">Menyemak akaun...</p>
+            <button id="btnGoogle" class="ag-btn" onclick="masukGoogle()" style="width:100%;display:none;"><span>Log masuk dengan Google</span></button>
+            <div id="masukLama" style="display:none;">
             <div class="form-group">
                 <label>Password Admin:</label>
                 <div style="position: relative;">
@@ -41,6 +44,7 @@
                 </label>
             </div>
             <button class="btn btn-primary" onclick="loginAdmin()" style="width: 100%;">🔓 Login</button>
+            </div>
         </div>
     </div>
 
@@ -271,7 +275,7 @@
                     <p id="resetWarningMessage" style="white-space: pre-line;"></p>
                 </div>
                 <div class="form-group">
-                    <label>Taip password untuk pengesahan:</label>
+                    <label id="resetConfirmLabel" for="resetConfirmPassword">Taip password untuk pengesahan:</label>
                     <input type="password" id="resetConfirmPassword" class="form-control" autocomplete="off">
                 </div>
             </div>
