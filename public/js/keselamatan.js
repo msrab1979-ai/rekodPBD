@@ -42,7 +42,7 @@ async function pbdBacaAkaun(user) {
 function pbdTetapkanGuru(akaun) {
     try {
         const dulu = localStorage.getItem('pbd_emel');
-        if (dulu && dulu !== akaun.emel) { localStorage.removeItem('pbd_kelas_saya'); localStorage.removeItem('pbd_akhir'); }
+        if (dulu && dulu !== akaun.emel) { localStorage.removeItem('pbd_kelas_saya'); localStorage.removeItem('pbd_akhir'); localStorage.removeItem('pbd_dicari'); localStorage.removeItem('pbd_kelas_arkib'); }
         localStorage.setItem('pbd_emel', akaun.emel);
     } catch (e) { /* abaikan */ }
     if (akaun.nama) simpanNamaGuru(akaun.nama);

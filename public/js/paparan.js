@@ -13,3 +13,13 @@ function tambahKelasSaya(k) {
     const s = bacaStor('pbd_kelas_saya', []);
     if (!s.some(x => samaKelas(x, k))) { s.push({ tahun: k.tahun, kelas: k.kelas, subjek: k.subjek }); tulisStor('pbd_kelas_saya', s); }
 }
+/* Senarai kelas milik satu SESI. Bila sesi bertukar, senarai lama disimpan dalam
+   arkib dan guru memilih kelas tahun baharu. Senarai sebelum ciri ini = 2026. */
+function mulaSesiKelas(sesi) {
+    const dulu = bacaStor('pbd_kelas_sesi', '2026'), arkib = bacaStor('pbd_kelas_arkib', {});
+    if (dulu !== sesi) {
+        arkib[dulu] = bacaStor('pbd_kelas_saya', []);
+        tulisStor('pbd_kelas_arkib', arkib); tulisStor('pbd_kelas_saya', arkib[sesi] || []);
+    }
+    tulisStor('pbd_kelas_sesi', sesi);
+}

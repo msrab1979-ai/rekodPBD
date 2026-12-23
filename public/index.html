@@ -12,31 +12,34 @@
 <body>
 <div id="loader"><div class="loader-message" role="status">Memuatkan...</div></div>
 <div id="toast-container" aria-live="polite"></div>
+<div id="laman">
 <header class="atas tepi"><div class="lebar">
-  <div class="menu"><b>Rekod PBD, SK Sultan Ismail</b>
-    <nav aria-label="Menu utama"><a href="index.html" aria-current="page">Kelas saya</a><a href="analisa.html">Analisa</a><a href="semakan.html">Semakan</a><a href="helper-pbd.html">Isi ke SPPB</a></nav></div>
-  <div class="hero" id="hero"></div>
+  <div class="menu"><b>Rekod PBD, SK Sultan Ismail</b><span id="siapa"></span></div>
+  <ol class="langkah" id="langkah" aria-label="Langkah mengisi PBD"></ol>
+  <div class="tanya" id="tanya"></div>
 </div></header>
 <main class="isi tepi"><div class="lebar">
   <div id="amaran"></div>
-  <section><div class="kepala"><h2>Kelas saya</h2><button class="btn" id="tambah">Tambah kelas atau subjek</button></div><div id="senarai"></div></section>
-  <div class="dua">
-    <section><h2>Kerja lain</h2><a href="rekod.html">Rekod terperinci, PDF dan padam</a><a href="pengurusan-murid.html">Senarai murid</a><a href="daftar-topik.html">Daftar topik</a></section>
-    <section><h2>Pentadbir</h2><a href="semakan.html">Semak dan sahkan rekod</a><a href="admin.html">Tetapan sistem</a><a href="#" id="keluar" hidden>Log keluar</a></section>
-  </div>
+  <section id="s-kelas" aria-label="Kelas saya"><div class="grid-kelas" id="senarai"></div></section>
+  <section id="s-pilih" aria-label="Pilih kelas dan subjek" hidden></section>
+  <section id="s-lain"><h2>Kerja lain</h2><div class="kerja">
+    <a href="analisa.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8.5 16v-4M13 16V8M17.5 16v-6"/></svg><b>Lihat pencapaian</b><span>Graf TP setiap kelas dan murid</span></a>
+    <a href="helper-pbd.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v5h16v-5"/></svg><b>Hantar ke SPPB</b><span>Pindahkan TP ke sistem KPM</span></a>
+    <a href="rekod.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6"/><path d="M7 17H4V9h16v8h-3"/><path d="M7 14h10v7H7z"/></svg><b>Cetak rekod</b><span>Simpan sebagai PDF atau padam</span></a>
+    <a href="pengurusan-murid.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5a3.5 3.5 0 0 1 0 6.5M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/></svg><b>Senarai murid</b><span>Tambah atau betulkan nama</span></a>
+    <a href="daftar-topik.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg><b>Topik dan kemahiran</b><span>Tambah topik yang tiada</span></a>
+  </div></section>
+  <section id="s-admin"><h2>Untuk pentadbir</h2><div class="kerja">
+    <a href="semakan.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9z"/><path d="M9 5H5v16h14V5h-4"/><path d="M9 14l2 2 4-4"/></svg><b>Semak dan sahkan</b><span>Penilaian 1 dan Penilaian 2</span></a>
+    <a href="admin.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><b>Tetapan sistem</b><span>Subjek, kelas, akaun guru</span></a>
+  </div></section>
 </div></main>
-<dialog id="d-nama"><form method="dialog"><h2>Siapa nama anda?</h2>
-  <p>Taip nama seperti dalam rekod PBD anda. Nama ini disimpan pada peranti ini dan diisi sendiri dalam setiap rekod.</p>
-  <label for="nama">Nama guru<input id="nama" autocomplete="name" style="text-transform:uppercase" required></label>
-  <div class="kaki-dialog"><button class="btn" value="batal" formnovalidate>Batal</button><button class="btn utama" value="ok">Simpan nama</button></div></form></dialog>
-<dialog id="d-tambah"><form method="dialog"><h2>Tambah kelas atau subjek</h2>
-  <label for="a-subjek">Subjek<select id="a-subjek" required></select></label>
-  <label for="a-tahun">Tahun<select id="a-tahun" required></select></label>
-  <label for="a-kelas">Kelas<select id="a-kelas" required></select></label>
-  <div class="kaki-dialog"><button class="btn" value="batal" formnovalidate>Batal</button><button class="btn utama" value="ok">Tambah</button></div></form></dialog>
+<dialog id="d-buang" aria-labelledby="db-tajuk"><form method="dialog"><h2 id="db-tajuk"></h2><p id="db-isi"></p><div class="kaki-dialog"><button class="btn" value="">Batal</button><button class="btn awas" value="ya">Buang kelas</button></div></form></dialog>
+</div>
 <script src="js/firebase-config.js"></script>
 <script src="js/keselamatan.js"></script>
 <script src="js/paparan.js"></script>
+<script src="js/agihan.js"></script>
 <script src="js/utama.js"></script>
 </body>
 </html>

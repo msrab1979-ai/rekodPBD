@@ -8,7 +8,7 @@ const PROFIL = Object.fromEntries([...staf.filter(x => x[1] !== 'RAZALI BIN HAMI
 const PENGGUNA = Object.fromEntries(staf.map(([a, nama, status], i) => [a, { nama, status, peranan: i === 0 ? 'admin' : i === 3 ? 'penyemak' : 'guru' }]));
 PENGGUNA[e('LIM SIEW LING')].nama = 'LIM SIEW LIN';
 PENGGUNA['bekas.guru@contoh.my'] = { nama: 'BEKAS GURU CONTOH', status: 'tutup', peranan: 'guru' };
-window.TIRUAN = { PROFIL, PENGGUNA, AKAUN: [['faridah.musa@contoh.my', 'Guru yang dibenarkan'], ['hafiz.sulaiman@contoh.my', 'Penyemak'], ['aminah.yaacob@contoh.my', 'Pentadbir'], ['orang.luar@contoh.com', 'Orang luar yang ada akaun Google'], ['bekas.guru@contoh.my', 'Guru yang sudah berpindah']] };
+window.TIRUAN = { PROFIL, PENGGUNA, AKAUN: [['azlan.ramli@contoh.my', 'Guru baharu, belum pernah isi PBD'], ['faridah.musa@contoh.my', 'Guru yang sudah ada kelas'], ['hafiz.sulaiman@contoh.my', 'Penyemak'], ['aminah.yaacob@contoh.my', 'Pentadbir'], ['orang.luar@contoh.com', 'Orang luar yang ada akaun Google'], ['bekas.guru@contoh.my', 'Guru yang sudah berpindah']] };
 
 window.pilihAkaun = () => new Promise((ok, tidak) => {
     const d = document.createElement('dialog');

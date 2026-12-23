@@ -26,7 +26,8 @@ const K = { tahun: q.get('tahun') || '', kelas: q.get('kelas') || '', subjek: q.
 const S = {
     sesi: '', pen: q.get('pen'), t: 0, sel: { j: 'cell', s: 0, p: 0 }, mod: 'kemahiran', senarai: false,
     topik: [], murid: [], rek: { P1: {}, P2: {} }, semak: { P1: null, P2: null },
-    ubah: {}, hist: [], guru: namaGuruTersimpan(), idSubjek: '', simpan: false, papan: false
+    ubah: {}, hist: [], guru: namaGuruTersimpan(), idSubjek: '', simpan: false, papan: false,
+    papar: bacaStor('pbd_papar', 'mudah'), satuSatu: false, salin: false
 };
 const fullKelas = K.tahun + ' ' + K.kelas;
 let kunciDraf = '';
@@ -42,7 +43,7 @@ function pecahKemahiran(teks) {
     isi = isi.slice(kod.length).replace(/^[.:\s]+/, '');
     const rom = (isi.match(/\(([IVX]+)\)/) || [])[1];
     const arab = /[\u0600-\u06FF]/.test(isi);
-    const ayat = s => arab ? s : s.toLowerCase().replace(/[a-z]/, c => c.toUpperCase());
+    const ayat = s => arab ? s : s.toLowerCase().replace(/[a-z]/, c => c.toUpperCase()).replace(/\brm(?=\s?\d)/gi, 'RM');
     const g2 = kod.split('.').slice(0, 2).join('.');
     const kumpNama = kump.replace(/^\d+(?:\.\d+)*\.?\s*/, '');
     return { kod: kod + (rom ? ' ' + rom.toLowerCase() : ''), teks: ayat(isi) || bersih,
@@ -110,7 +111,7 @@ async function muat() {
         S.ubah = bacaStor(kunciDraf, {});
         buangDrafLapuk();
         if (bilUbah()) showToast('Draf yang belum disimpan telah dipulihkan', 'info');
-        tambahKelasSaya(K);
+        mulaSesiKelas(S.sesi); tambahKelasSaya(K);
         cariTempat();
         document.title = namaKelas(K.tahun, K.kelas) + ', ' + namaSubjek(K.subjek) + ' - Rekod PBD';
         lukis();
@@ -187,13 +188,30 @@ function tetapTP(v) {
     const T = S.topik[S.t], { j, s, p } = S.sel, kerja = [];
     if (j === 'cell') { if (nilai(T.s[s], S.murid[p].noKp) !== v) kerja.push([T.s[s], S.murid[p].noKp]); }
     else if (!v) return;
-    else if (j === 'col') S.murid.forEach(m => { if (!nilai(T.s[s], m.noKp)) kerja.push([T.s[s], m.noKp]); });
     else T.s.forEach(x => { if (!nilai(x, S.murid[p].noKp)) kerja.push([x, S.murid[p].noKp]); });
     const kosongAsal = j === 'cell' && !nilai(T.s[s], S.murid[p].noKp);
     if (kerja.length) { rekodUndo(); kerja.forEach(([x, kp]) => letakTP(x, kp, v)); simpanDraf(); }
     // Mengisi: terus ke murid seterusnya. Membetulkan: kekal di tempat yang sama.
     if (kosongAsal && v && p < S.murid.length - 1) S.sel = { j, s, p: p + 1 };
     lukis(); nampakPilihan();
+}
+
+/* Kemahiran seterusnya yang belum lengkap, melangkaui topik jika perlu. */
+function kemSeterusnya() {
+    const semua = []; S.topik.forEach((t, i) => t.s.forEach((x, k) => semua.push([i, k, x])));
+    const kini = semua.findIndex(([i, k]) => i === S.t && k === S.sel.s);
+    return semua.slice(kini + 1).concat(semua.slice(0, kini)).find(([, , x]) => bil(x) < S.murid.length);
+}
+
+/* Lukis semula dengan lajur yang dibuka kekal di bawah tetikus: butang 1–6
+   muncul di tempat yang sama setiap kali kemahiran bertukar. */
+function lukisDiSini(kiri) {
+    lukis();
+    const j = document.querySelector('.jadual'), k = document.querySelector('.kem.buka'); if (!j || !k) return;
+    if (kiri !== undefined) j.scrollLeft += k.getBoundingClientRect().left - kiri;
+    const a = k.getBoundingClientRect(), c = j.getBoundingClientRect(), had = document.querySelector('.sudut').getBoundingClientRect().right;
+    if (a.right > c.right - 12) j.scrollLeft += a.right - c.right + 12;
+    else if (a.left < had) j.scrollLeft -= had - a.left;
 }
 
 function nampakPilihan() {
@@ -296,7 +314,7 @@ async function simpan() {
         S.hist = [];
     } catch (e) { console.error(e); gagal.push(e.message); }
     S.simpan = false; hideLoading();
-    if (siap) showToast(siap + ' kemahiran disimpan', 'success');
+    if (siap) { tulisStor('pbd_tahu_buku', 1); showToast(siap + ' kemahiran disimpan', 'success'); }
     if (tanpaTP.length) showToast('Isi TP dahulu untuk ' + tanpaTP.slice(0, 4).join(', '), 'error');
     if (gagal.length) showToast('Tidak dapat disimpan: ' + gagal[0] + '. Draf masih ada, cuba lagi.', 'error');
     simpanKemajuan(); lukis();
@@ -338,15 +356,17 @@ function statusKem(x) {
 const siapTopik = t => t.s.filter(x => S.murid.length && bil(x) === S.murid.length).length;
 
 function kepala() {
-    const n = bilUbah(), tel = telefon.matches;
+    const n = bilUbah(), tel = telefon.matches, mudah = S.papar === 'mudah';
     return `<header class="buku-atas tepi">
-      <div><a class="balik" href="index.html"><span aria-hidden="true">←</span>Kelas saya</a><h1>${esc(namaKelas(K.tahun, K.kelas))}, ${esc(namaSubjek(K.subjek))}</h1></div>
+      <div><a class="balik" href="index.html"><span aria-hidden="true">←</span>Kelas saya</a><h1>${esc(namaKelas(K.tahun, K.kelas))}, ${esc(namaSubjek(K.subjek))}</h1>${pilihKelas()}</div>
       <div>${suis([['P1', 'Penilaian 1'], ['P2', 'Penilaian 2']], S.pen, 'pen')}
-      ${tel ? suis([['kemahiran', 'Ikut kemahiran'], ['murid', 'Ikut murid'], ['senarai', 'Semua topik']], S.senarai ? 'senarai' : S.mod, 'mod') : `
+      ${mudah ? '' : '<button class="btn gelap" data-a="papar" data-v="mudah">Kembali ke isi mudah</button>'}
+      ${mudah ? '' : tel ? suis([['kemahiran', 'Ikut kemahiran'], ['murid', 'Ikut murid'], ['senarai', 'Semua topik']], S.senarai ? 'senarai' : S.mod, 'mod') : `
         <button class="btn gelap" data-a="undo" ${S.hist.length ? '' : 'disabled'}>Buat asal</button>
         <button class="btn ${n ? 'emas' : 'gelap'}" data-a="simpan" ${n && !S.simpan ? '' : 'disabled'}>${teksSimpan(n)}</button>`}</div>
     </header>`;
 }
+const pilihKelas = () => `<select class="tukar" data-i="kelas" aria-label="Tukar kelas atau subjek"><option value="">Tukar kelas</option>${bacaStor('pbd_kelas_saya', []).filter(k => !samaKelas(k, K)).map(k => `<option value="${esc(pautanBuku(k))}">${esc(namaKelas(k.tahun, k.kelas) + ', ' + namaSubjek(k.subjek))}</option>`).join('')}<option value="index.html#tambah">Kelas atau subjek lain</option></select>`;
 const teksSimpan = n => S.simpan ? 'Menyimpan...' : n ? 'Simpan ' + n + ' kemahiran' : 'Semua sudah disimpan';
 const suis = (item, on, a) => `<div class="suis">${item.map(([v, l]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${v === on}">${l}</button>`).join('')}</div>`;
 
@@ -356,9 +376,11 @@ function notis() {
     if (st === 'DISEMAK') h = `<div class="nota"><div><b>Dikunci.</b> ${p} sudah disahkan oleh ${esc(d.disemak_oleh || 'penyemak')}. Anda boleh lihat sahaja.</div>${Object.keys(S.ubah).some(k => k.startsWith(S.pen)) ? '<button class="btn" data-a="buang-draf">Buang perubahan yang tidak disimpan</button>' : ''}</div>`;
     if (st === 'PERLU_BAIKI') h = `<div class="nota baiki"><div><b>Penyemak minta ${p} dibaiki.</b> ${esc(d.catatan_semak || '')}</div><button class="btn awas" data-a="hantar">Hantar semula</button></div>`;
     if (st === 'MENUNGGU_SEMAKAN') h = `<div class="nota"><div>${p} sudah dihantar semula dan sedang menunggu penyemak.</div></div>`;
+    /* Kali pertama sahaja: satu ayat, tepat di tempat guru perlu menekan. */
+    if (S.papar !== 'mudah' && !bacaStor('pbd_tahu_buku', 0) && st !== 'DISEMAK') h += `<div class="nota"><div><b>Tekan TP di ${telefon.matches ? 'bawah' : 'sebelah'} nama murid.</b> ${telefon.matches ? 'Kemudian tekan Simpan.' : 'Ramai murid sama TP? Tekan nombor berwarna di atas untuk isi semua yang kosong, kemudian ubah yang berbeza sahaja. Tekan Simpan apabila selesai.'}</div><button class="btn" data-a="faham">Faham</button></div>`;
     return h ? `<div class="tepi" style="padding-top:12px">${h}</div>` : '';
 }
-const barisGuru = () => telefon.matches && S.guru ? '' :
+const barisGuru = () => S.guru ? '' :
     `<div class="guru tepi ${S.guru ? '' : 'perlu'}"><label for="nama-guru">Nama guru<input id="nama-guru" data-i="guru" value="${esc(S.guru)}" autocomplete="name" placeholder="Taip sekali sahaja"></label></div>`;
 
 function lukis() {
@@ -370,7 +392,7 @@ function lukis() {
           <a class="btn utama" href="${S.topik.length ? 'pengurusan-murid.html' : 'daftar-topik.html'}">${S.topik.length ? 'Urus senarai murid' : 'Daftar topik'}</a></div>`;
         return;
     }
-    el.innerHTML = kepala() + barisGuru() + notis() + (telefon.matches ? telefonHTML() : gridHTML());
+    el.innerHTML = kepala() + barisGuru() + notis() + (S.papar === 'mudah' ? mudahHTML() : telefon.matches ? telefonHTML() : gridHTML());
     const j = el.querySelector('.jadual'), t = el.querySelector('.topik');
     if (j) { j.scrollLeft = x0; j.scrollTop = y0; } if (t) t.scrollLeft = x1;
     const pn = el.querySelector('.panel'), tp = el.querySelector('.topik [aria-pressed=true]');
@@ -389,36 +411,116 @@ function medanAktiviti(x) {
     return `<label for="f-akt">Aktiviti kelas<input id="f-akt" data-i="aktiviti" value="${esc(akt)}" placeholder="Pilihan" ${dikunci() ? 'disabled' : ''}></label>`;
 }
 
+// ── Isi mudah: satu kemahiran, dua soalan ────────────────────────────────────
+/* 1. "Kebanyakan murid dapat TP berapa?"  → satu klik mengisi semua yang KOSONG.
+   2. "Siapa yang berbeza?"                → tekan nama, pilih TP daripada senarai.
+   Setiap kad murid ialah <select> asli yang menutup seluruh kad: sasaran besar,
+   roda pemilih asli pada telefon, dan boleh ditaip 1–6 pada papan kekunci.
+   Tiada TP dipilih awal; guru sendiri yang menjawab soalan 1. */
+const semuaKem = () => S.topik.flatMap((t, i) => t.s.map((x, k) => [i, k, x]));
+const kemKini = L => L.findIndex(([i, k]) => i === S.t && k === S.sel.s);
+/* Kemahiran terdekat sebelum ini yang sudah ada TP: sumber "Sama seperti". */
+function kemSebelum() { const L = semuaKem(), i = kemKini(L); return (L.slice(0, i).reverse().find(([, , x]) => bil(x)) || [])[2]; }
+/* Kemahiran lain yang masih kosong sepenuhnya, dalam kumpulan yang sama dahulu. */
+function kemSekumpulan(x) {
+    const T = S.topik[S.t], kosong = k => k !== x && !bil(k), g = x.kump ? T.s.filter(k => k.kump === x.kump && kosong(k)) : [];
+    return g.length ? [x.kump, g] : [T.nama, T.s.filter(kosong)];
+}
+
+function mudahHTML() {
+    const L = semuaKem(), i = kemKini(L), x = L[i][2], T = S.topik[S.t], n = bil(x), jum = S.murid.length, kunci = dikunci(), mati = kunci || S.simpan ? 'disabled' : '';
+    const buka = n || S.satuSatu || kunci, seb = !n && !kunci && kemSebelum(), r = rekodBagi(x), u = ubahBagi(x);
+    const kira = [0, 1, 2, 3, 4, 5, 6].map(v => S.murid.filter(m => nilai(x, m.noKp) === v).length), ramai = kira.indexOf(Math.max(...kira.slice(1)), 1);
+    const [gNama, gLain] = kemSekumpulan(x), nU = bilUbah() + (S.salin && n ? gLain.length : 0);
+    const enam = (besar, a) => `<div class="tp-enam ${besar ? 'besar' : ''}">${[1, 2, 3, 4, 5, 6].map(v => `<button class="tp${v}" data-a="${a}" data-v="${v}" ${mati}><b>${v}</b><span>${NAMA_TP[v]}</span></button>`).join('')}</div>`;
+    const soalan = !buka ? `<section class="soal"><h2>Kebanyakan murid dapat TP berapa?</h2>
+            <p>Semua ${jum} murid diisi dahulu. Selepas itu, anda ubah murid yang berbeza sahaja.</p>${enam(true, 'ramai')}
+            <div class="soal-lain">${seb ? `<button class="btn" data-a="sama">Sama seperti ${esc(seb.kod)}</button>` : ''}<button class="btn" data-a="satu-satu">Isi seorang demi seorang</button></div></section>`
+        : kunci ? '' : n < jum ? `<section class="soal kecil-soal"><h2>${n ? jum - n + ' murid belum diisi' : 'Tekan nama murid, pilih TP'}</h2><p>Isi semuanya sekali gus dengan TP:</p>${enam(false, 'ramai')}</section>`
+        : `<section class="soal kecil-soal"><h2>Ada murid yang berbeza?</h2><p>Tekan nama murid itu, kemudian pilih TP. Jika tiada, terus tekan Simpan.</p></section>`;
+    const kad = !buka ? '' : `<div class="murid-kad">${S.murid.map((m, p) => { const v = nilai(x, m.noKp), nm = hurufBesarAwal(m.nama);
+        return `<div class="mrd ${v && v !== ramai ? 'beza' : ''}"><span>${esc(nm)}</span><b class="tp${v}">${v || 'Pilih'}</b><select id="m-${p}" data-i="tp" data-p="${p}" aria-label="TP ${esc(nm)}" ${mati}><option value="0" ${v ? '' : 'selected'}>Belum dinilai</option>${[1, 2, 3, 4, 5, 6].map(z => `<option value="${z}" ${v === z ? 'selected' : ''}>${z}  ${NAMA_TP[z]}</option>`).join('')}</select></div>`; }).join('')}</div>`;
+    const m = S.murid[S.sel.p], cat = u && m.noKp in u.cat ? u.cat[m.noKp] : (dalamRekod(x, m.noKp) || {}).catatan || '';
+    const lagi = !buka ? '' : `${n && gLain.length && !kunci ? `<label class="salin"><input type="checkbox" data-i="salin" ${S.salin ? 'checked' : ''}><span>Guna TP yang sama untuk <b>${gLain.length} kemahiran lain</b> yang masih kosong dalam ${esc(gNama)}</span></label>` : ''}
+        <details class="butir" ${S.butir ? 'open' : ''}><summary>Tarikh ${tkh(tarikhBagi(x))}. Tukar tarikh, aktiviti atau catatan</summary><div class="medan">${medanTarikh(x)}${medanAktiviti(x)}
+          <label for="f-siapa">Catatan untuk murid<select id="f-siapa" data-i="siapa">${S.murid.map((z, p) => `<option value="${p}" ${p === S.sel.p ? 'selected' : ''}>${esc(hurufBesarAwal(z.nama))}</option>`).join('')}</select></label>
+          <label for="f-cat">Catatan<input id="f-cat" data-i="cat" value="${esc(cat)}" placeholder="Pilihan" ${kunci ? 'disabled' : ''}></label></div>
+          ${r ? `<a href="rekod.html?id=${esc(r.id)}">Cetak PDF atau padam rekod ini</a>` : ''}</details>`;
+    const ringkas = [6, 5, 4, 3, 2, 1].filter(v => kira[v]).map(v => `<span><b class="tp${v}">${v}</b>${kira[v]} murid</span>`).join('');
+    const lain = kemSeterusnya();
+    return `<main class="mudah tepi"><div class="mudah-dlm">
+      <section class="kem-pilih"><label for="f-kem">Kemahiran yang diajar</label>
+        <div><button class="arah" data-a="geser" data-v="-1" ${i ? '' : 'disabled'} aria-label="Kemahiran sebelum">‹</button><select id="f-kem" data-i="kem">${S.topik.map((t, a) => `<optgroup label="${esc(t.nama)}">${t.s.map((k, b) => `<option value="${a}-${b}" ${a === S.t && b === S.sel.s ? 'selected' : ''}>${bil(k) === jum ? '✓ ' : bil(k) ? '… ' : ''}${esc(k.kod + ' ' + k.teks)}</option>`).join('')}</optgroup>`).join('')}</select><button class="arah" data-a="geser" data-v="1" ${i < L.length - 1 ? '' : 'disabled'} aria-label="Kemahiran seterusnya">›</button></div>
+        <h1 dir="auto" class="${(x.kod + x.teks).length < 105 ? 'muat' : ''}">${esc(x.kod)} ${esc(x.teks)}</h1></section>
+      ${soalan}${kad}${lagi}
+      <button class="pautan jadual-pautan" data-a="papar" data-v="jadual">Lihat semua kemahiran dalam satu jadual</button>
+    </div></main>
+    <footer class="mudah-kaki tepi"><div class="mudah-dlm"><div class="ringkas">${n ? ringkas : `<span>${siapTopik(T)} daripada ${T.s.length} kemahiran siap dalam topik ini</span>`}</div>
+      ${S.hist.length ? '<button class="btn" data-a="undo">Buat asal</button>' : ''}
+      ${nU ? `<button class="btn utama" data-a="simpan-terus" ${mati}>${S.simpan ? 'Menyimpan...' : nU > 1 ? 'Simpan ' + nU + ' kemahiran' : 'Simpan dan teruskan'}</button>`
+        : lain ? `<button class="btn ${n ? 'utama' : ''}" data-a="terus">${n ? 'Kemahiran seterusnya' : 'Langkau kemahiran ini'}</button>` : '<a class="btn utama" href="index.html">Semua siap. Pilih kelas lain</a>'}</div></footer>`;
+}
+/* Mengisi murid yang KOSONG sahaja: satu TP untuk semua, atau TP masing-masing
+   daripada kemahiran sebelum ini. Satu klik = satu "Buat asal". */
+function isiKosong(dari, v) {
+    if (dikunci() || S.simpan) return;
+    const x = S.topik[S.t].s[S.sel.s]; rekodUndo();
+    S.murid.forEach(m => { const z = dari ? nilai(dari, m.noKp) : v; if (z && !nilai(x, m.noKp)) letakTP(x, m.noKp, z); });
+    simpanDraf(); lukis();
+}
+function ubahSatu(p, v) {
+    if (dikunci() || S.simpan) return;
+    const x = S.topik[S.t].s[S.sel.s]; S.sel.p = p; S.satuSatu = true;
+    if (nilai(x, S.murid[p].noKp) !== v) { rekodUndo(); letakTP(x, S.murid[p].noKp, v); simpanDraf(); }
+}
+function keKem(t, s) { S.t = t; S.sel = { j: 'cell', s, p: 0 }; S.satuSatu = S.salin = S.butir = false; lukis(); scrollTo(0, 0); }
+/* Simpan, kemudian terus ke kemahiran seterusnya yang belum lengkap. Jika gagal,
+   dikunci atau nama guru kosong, simpan() meninggalkan draf dan kita tidak bergerak. */
+async function simpanTerus() {
+    if (S.simpan || dikunci()) return;
+    const x = S.topik[S.t].s[S.sel.s], u = ubahBagi(x);
+    if (S.salin && bil(x)) { rekodUndo();
+        kemSekumpulan(x)[1].forEach(k => { S.murid.forEach(m => { const v = nilai(x, m.noKp); if (v) letakTP(k, m.noKp, v); }); if (u && u.tarikh) sentuh(k).tarikh = u.tarikh; });
+        S.salin = false; simpanDraf(); }
+    await simpan();
+    const n = !bilUbah() && kemSeterusnya(); if (n) keKem(n[0], n[1]);
+}
+
+const LEBAR = 100, LEBAR_ISI = 268;   // px: lajur biasa, lajur yang sedang diisi
+
+/* Lajur kemahiran yang sedang diisi dibuka lebar dan memaparkan butang 1–6 di
+   sebelah setiap murid, supaya tetikus hanya bergerak lurus ke bawah. Kemahiran
+   lain kekal sebagai kotak supaya seluruh topik masih kelihatan. */
 function gridHTML() {
     const T = S.topik[S.t], { j, s: ss, p: pp } = S.sel, x = T.s[ss] || T.s[0], r = rekodBagi(x), u = ubahBagi(x), kunci = dikunci();
-    const kump = [];
+    const kump = [], buka = i => j === 'cell' && i === ss, mati = kunci || S.simpan ? 'disabled' : '';
     T.s.forEach((k, i) => { let g = kump[kump.length - 1]; if (!g || g.nama !== k.kump) kump.push(g = { nama: k.kump, s: [] }); g.s.push([k, i]); });
-    const m = S.murid[pp]; let tajuk, huraian, kosong = 0;
-    if (j === 'cell') { tajuk = hurufBesarAwal(m.nama); huraian = x.kod + ' ' + x.teks; }
-    else if (j === 'col') { kosong = S.murid.length - bil(x); tajuk = x.kod + ', seluruh kelas';
-        huraian = x.teks + '. ' + (kosong ? 'TP yang dipilih mengisi ' + kosong + ' murid yang masih kosong sahaja.' : 'Semua murid sudah diisi. Tekan satu kotak untuk ubah.'); }
-    else { kosong = T.s.filter(k => !nilai(k, m.noKp)).length; tajuk = hurufBesarAwal(m.nama) + ', semua kemahiran';
-        huraian = kosong ? 'TP yang dipilih mengisi ' + kosong + ' kemahiran yang masih kosong dalam topik ini sahaja.' : 'Semua kemahiran dalam topik ini sudah diisi.'; }
-    const kini = j === 'cell' ? nilai(x, m.noKp) : 0;
-    const cat = j === 'cell' ? (u && m.noKp in u.cat ? u.cat[m.noKp] : (dalamRekod(x, m.noKp) || {}).catatan || '') : '';
+    const m = S.murid[pp], nama = hurufBesarAwal(m.nama), kosong = S.murid.length - bil(x);
+    const cat = u && m.noKp in u.cat ? u.cat[m.noKp] : (dalamRekod(x, m.noKp) || {}).catatan || '';
+    const enam = (f, on) => [1, 2, 3, 4, 5, 6].map(z => `<button class="${on === z ? 'tp' + z : ''}" data-v="${z}" ${f(z)} ${mati}>${z}</button>`).join('');
+    const tajukBuka = (k, i, c, st) => `<div class="kem on buka"><div class="kem-atas"><b>${esc(k.kod)}</b><small class="${c}">${st}</small></div><span dir="auto" title="${esc(k.teks)}">${esc(k.teks)}</span>
+        ${kosong && !kunci ? `<p>${kosong === S.murid.length ? 'Semua murid' : kosong + ' murid yang kosong'}</p><div class="enam warna">${[1, 2, 3, 4, 5, 6].map(z => `<button class="tp${z}" data-a="pukal-kem" data-v="${z}" title="${NAMA_TP[z]}" aria-label="Isi ${kosong} murid yang kosong dengan TP ${z}" ${mati}>${z}</button>`).join('')}</div>`
+        : '<button class="btn utama" data-a="maju">Kemahiran seterusnya</button>'}</div>`;
     return `<nav class="topik tepi" aria-label="Topik">${S.topik.map((t, i) => { const n = siapTopik(t);
         return `<button data-a="topik" data-v="${i}" aria-pressed="${i === S.t}"><b dir="auto">${esc(t.nama)}</b><span><i class="bar"><i style="width:${n / t.s.length * 100}%"></i></i>${n}/${t.s.length}</span></button>`; }).join('')}</nav>
     <div class="jadual tepi"><div>
       <div class="brs tajuk"><div class="nama sudut"><span>${S.murid.length} murid</span><span>Purata TP</span></div>
-      ${kump.map(g => `<div class="kump"><p style="width:${g.s.length * 100}px" title="${esc(g.nama)}">${esc(g.nama)}</p><div>${g.s.map(([k, i]) => { const [c, st] = statusKem(k);
-        return `<button class="kem ${ss === i && j !== 'row' ? 'on' : ''}" data-a="col" data-s="${i}" title="${esc(k.teks)}" aria-label="${esc(k.kod + ' ' + k.teks)}. Pilih seluruh kelas"><b>${esc(k.kod)}</b><span dir="auto">${esc(k.teks)}</span><small class="${c}">${st}</small></button>`; }).join('')}</div></div>`).join('')}</div>
-      ${S.murid.map((mm, p) => `<div class="brs"><button class="nama ${pp === p && j !== 'col' ? 'on' : ''}" data-a="row" data-p="${p}"><span>${esc(hurufBesarAwal(mm.nama))}</span><b>${purata(mm.noKp)}</b></button>${T.s.map((k, i) => {
-        const v = nilai(k, mm.noKp), on = j === 'cell' ? ss === i && pp === p : !v && (j === 'col' ? ss === i : pp === p);
-        return `<button class="sel tp${v} ${on ? 'on' : ''}" id="c-${i}-${p}" data-a="cell" data-s="${i}" data-p="${p}" aria-label="${esc(hurufBesarAwal(mm.nama) + ', ' + k.kod + ', ' + (v ? 'TP ' + v : 'belum diisi'))}">${v || ''}</button>`; }).join('')}</div>`).join('')}
+      ${kump.map(g => `<div class="kump"><p style="width:${g.s.reduce((n, [, i]) => n + (buka(i) ? LEBAR_ISI : LEBAR), 0)}px" title="${esc(g.nama)}">${esc(g.nama)}</p><div>${g.s.map(([k, i]) => { const [c, st] = statusKem(k);
+        return buka(i) ? tajukBuka(k, i, c, st) : `<button class="kem" data-a="col" data-s="${i}" title="${esc(k.teks)}" aria-label="Isi ${esc(k.kod + ' ' + k.teks)}"><b>${esc(k.kod)}</b><span dir="auto">${esc(k.teks)}</span><small class="${c}">${st}</small></button>`; }).join('')}</div></div>`).join('')}</div>
+      ${S.murid.map((mm, p) => { const nm = hurufBesarAwal(mm.nama); return `<div class="brs" data-brs="${p}"><button class="nama ${pp === p ? 'on' : ''}" data-a="row" data-p="${p}" title="Isi semua kemahiran ${esc(nm)}"><span>${esc(nm)}</span><b>${purata(mm.noKp)}</b></button>${T.s.map((k, i) => {
+        const v = nilai(k, mm.noKp);
+        if (buka(i)) return `<div class="sel enam isi ${pp === p ? 'on' : ''}" id="c-${i}-${p}" tabindex="${pp === p ? 0 : -1}" role="group" aria-label="${esc(nm + ', ' + (v ? 'TP ' + v : 'belum diisi'))}">${enam(z => `data-a="isi" data-p="${p}" tabindex="-1" aria-pressed="${v === z}" aria-label="${esc(nm)}, TP ${z}"`, v)}</div>`;
+        return `<button class="sel tp${v} ${j === 'row' && pp === p && !v ? 'on' : ''}" id="c-${i}-${p}" data-a="cell" data-s="${i}" data-p="${p}" aria-label="${esc(nm + ', ' + k.kod + ', ' + (v ? 'TP ' + v : 'belum diisi'))}">${v || ''}</button>`; }).join('')}</div>`; }).join('')}
     </div></div>
-    <section class="panel tepi" aria-label="Isi TP">
-      <div class="apa"><h2>${esc(tajuk)}</h2><p dir="auto">${esc(huraian)}</p>${r && j !== 'row' ? `<a href="rekod.html?id=${esc(r.id)}">Buka rekod ini untuk PDF atau padam</a>` : ''}</div>
-      <div class="palet">${[1, 2, 3, 4, 5, 6].map(n => `<button class="pal tp${n} ${kini === n ? 'on' : ''}" data-a="tp" data-v="${n}" ${kunci ? 'disabled' : ''}><b>${n}</b><span>${NAMA_TP[n]}</span></button>`).join('')}
-        ${j === 'cell' ? `<button class="pal kosong" data-a="tp" data-v="0" ${kunci || !kini ? 'disabled' : ''}>Kosongkan</button>` : ''}</div>
-      ${j === 'row' ? '' : `<div class="medan">${medanTarikh(x)}
-        ${j === 'cell' ? `<label for="f-cat">Catatan murid<input id="f-cat" data-i="cat" value="${esc(cat)}" placeholder="Pilihan" ${kunci ? 'disabled' : ''}></label>`
-        : medanAktiviti(x)}</div>`}
+    <section class="panel tepi" aria-label="Butiran">${j === 'row' ? panelMurid(T, m, nama, mati) : `
+      <div class="apa"><p class="erti">${NAMA_TP.slice(1).map((n, i) => `<span><b class="tp${i + 1}">${i + 1}</b>${n}</span>`).join('')}</p>${r ? `<a href="rekod.html?id=${esc(r.id)}">Buka rekod ini untuk PDF atau padam</a>` : ''}</div>
+      <div class="medan">${medanTarikh(x)}${medanAktiviti(x)}<label for="f-cat">Catatan untuk ${esc(nama)}<input id="f-cat" data-i="cat" value="${esc(cat)}" placeholder="Pilihan" ${kunci ? 'disabled' : ''}></label></div>`}
     </section>`;
+}
+function panelMurid(T, m, nama, mati) {
+    const n = T.s.filter(k => !nilai(k, m.noKp)).length;
+    return `<div class="apa"><h2>${esc(nama)}, semua kemahiran</h2><p>${n ? 'TP yang dipilih mengisi ' + n + ' kemahiran yang masih kosong dalam topik ini.' : 'Semua kemahiran dalam topik ini sudah diisi.'}</p></div>
+      ${n ? `<div class="palet">${[1, 2, 3, 4, 5, 6].map(z => `<button class="pal tp${z}" data-a="tp" data-v="${z}" ${mati}><b>${z}</b><span>${NAMA_TP[z]}</span></button>`).join('')}</div>` : ''}<button class="btn" data-a="tutup-murid">Tutup</button>`;
 }
 
 function telefonHTML() {
@@ -438,21 +540,47 @@ function telefonHTML() {
 
 // ── Kawalan ──────────────────────────────────────────────────────────────────
 const pusing = (i, d, n) => (i + d + n) % n;
+let seret = null, abaiKlik = false;
 document.addEventListener('click', e => {
+    if (abaiKlik) { abaiKlik = false; return; }
     const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     const a = b.dataset.a, v = b.dataset.v, s = +b.dataset.s, p = +b.dataset.p, T = S.topik[S.t];
     S.papan = false;
     if (a === 'tp') return tetapTP(+v);
+    if (a === 'faham') tulisStor('pbd_tahu_buku', 1);
     if (a === 'simpan') return simpan();
+    if (a === 'simpan-terus') return simpanTerus();
+    if (a === 'terus') { const n = kemSeterusnya(); return n && keKem(n[0], n[1]); }
+    if (a === 'geser') { const L = semuaKem(), n = L[kemKini(L) + +v]; return n && keKem(n[0], n[1]); }
+    if (a === 'papar') { S.papar = v; tulisStor('pbd_papar', v); S.sel.j = 'cell'; S.senarai = false; lukis(); scrollTo(0, 0); return; }
+    if (a === 'satu-satu') { S.satuSatu = true; lukis(); const m = $('m-0'); if (m) m.focus(); return; }
+    if (a === 'ramai' || a === 'sama') return isiKosong(a === 'sama' ? kemSebelum() : null, +v);
     if (a === 'hantar') return hantarSemula();
     if (a === 'undo') { if (S.hist.length) { S.ubah = JSON.parse(S.hist.pop()); simpanDraf(); } }
     if (a === 'buang-draf') { Object.keys(S.ubah).forEach(k => { if (k.startsWith(S.pen)) delete S.ubah[k]; }); S.hist = []; simpanDraf(); }
     if (a === 'pen') { S.pen = v; }
     if (a === 'mod') { S.senarai = v === 'senarai'; if (!S.senarai) S.mod = v; scrollTo(0, 0); }
-    if (a === 'topik') { S.t = +v; S.sel = { j: 'cell', s: 0, p: 0 }; const j = document.querySelector('.jadual'); if (j) j.scrollLeft = 0; }
+    if (a === 'topik') { S.t = +v; S.sel = { j: 'cell', s: 0, p: 0 }; const j = document.querySelector('.jadual'); if (j) j.scrollLeft = j.scrollTop = 0; }
     if (a === 'lompat') { S.t = +v; S.sel = { j: 'cell', s, p: 0 }; S.senarai = false; S.mod = 'kemahiran'; scrollTo(0, 0); }
-    if (a === 'cell') S.sel = { j: 'cell', s, p };
-    if (a === 'col') S.sel = { j: 'col', s, p: 0 };
+    if (a === 'cell' || a === 'col') {      // buka lajur itu tepat di bawah tetikus
+        const kiri = b.getBoundingClientRect().left, x = T.s[s];
+        S.sel = { j: 'cell', s, p: a === 'cell' ? p : Math.max(0, S.murid.findIndex(m => !nilai(x, m.noKp))) };
+        return lukisDiSini(kiri);
+    }
+    if (a === 'maju') {
+        const n = kemSeterusnya(), k = document.querySelector('.kem.buka').getBoundingClientRect().left;
+        if (!n) { showToast('Semua kemahiran sudah diisi', 'success'); return; }
+        S.t = n[0]; S.sel = { j: 'cell', s: n[1], p: Math.max(0, S.murid.findIndex(m => !nilai(n[2], m.noKp))) };
+        return lukisDiSini(k);
+    }
+    if (a === 'tutup-murid') { letakPada(S.t, S.sel.s); return lukisDiSini(); }
+    if (a === 'isi' || a === 'pukal-kem') {
+        if (dikunci() || S.simpan) return;
+        const x = T.s[S.sel.s]; rekodUndo();
+        if (a === 'isi') { const kp = S.murid[p].noKp; letakTP(x, kp, nilai(x, kp) === +v ? 0 : +v); S.sel.p = p; }
+        else S.murid.forEach(m => { if (!nilai(x, m.noKp)) letakTP(x, m.noKp, +v); });
+        simpanDraf();
+    }
     if (a === 'row') S.sel = { j: 'row', s: 0, p };
     if (a === 'arah') { const d = +v; if (S.mod === 'murid') S.sel.p = pusing(S.sel.p, d, S.murid.length);
         else { let n = S.sel.s + d; if (n < 0) { S.t = pusing(S.t, -1, S.topik.length); n = S.topik[S.t].s.length - 1; }
@@ -467,9 +595,44 @@ document.addEventListener('click', e => {
     lukis();
 });
 
+/* Seret tetikus ke bawah pada satu nombor: setiap murid KOSONG yang dilalui
+   mendapat TP yang sama. Murid yang sudah ada TP tidak ditimpa. Sentuhan jari
+   tidak dikira, supaya tablet masih boleh ditatal. */
+document.addEventListener('pointerdown', e => {
+    abaiKlik = false; seret = null;
+    const b = e.target.closest('[data-a="isi"]');
+    if (!b || b.disabled || e.button || e.pointerType === 'touch' || dikunci() || S.simpan) return;
+    seret = { v: +b.dataset.v, mula: +b.dataset.p, kini: +b.dataset.p, kena: new Set() };
+});
+document.addEventListener('pointermove', e => {
+    if (!seret) return;
+    if (!(e.buttons & 1)) { seret = null; lukis(); return; }
+    const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest('[data-brs]'); if (!b) return;
+    const p = +b.dataset.brs; if (p === seret.kini) return;
+    const x = S.topik[S.t].s[S.sel.s], [a, z] = [Math.min(seret.kini, p), Math.max(seret.kini, p)];
+    for (let i = a; i <= z; i++) if (!nilai(x, S.murid[i].noKp)) { seret.kena.add(i);
+        const t = document.querySelector(`#c-${S.sel.s}-${i} [data-v="${seret.v}"]`); if (t) t.className = 'tp' + seret.v; }
+    seret.gerak = true; seret.kini = p;
+    const n = $('c-' + S.sel.s + '-' + Math.max(0, Math.min(S.murid.length - 1, p + Math.sign(p - seret.mula)))); if (n) n.scrollIntoView({ block: 'nearest' });
+});
+document.addEventListener('pointerup', () => {
+    const d = seret; seret = null; if (!d || !d.gerak) return;
+    abaiKlik = true; setTimeout(() => { abaiKlik = false; }, 0);
+    if (!d.kena.size) return;
+    const x = S.topik[S.t].s[S.sel.s]; rekodUndo();
+    d.kena.forEach(i => letakTP(x, S.murid[i].noKp, d.v)); S.sel.p = d.kini; simpanDraf(); lukis();
+});
+document.addEventListener('pointercancel', () => { if (seret) { seret = null; lukis(); } });
+
 document.addEventListener('change', e => {
     const i = e.target.dataset && e.target.dataset.i; if (!i) return;
     const v = e.target.value.trim();
+    if (i === 'kelas') { if (v) location.href = v; return; }   // draf sudah disimpan pada peranti
+    if (i === 'kem') { const [t, k] = v.split('-').map(Number); keKem(t, k); return; }
+    if (i === 'tp') { ubahSatu(+e.target.dataset.p, +v); lukis(); return; }
+    if (i === 'salin') { S.salin = e.target.checked; lukis(); return; }
+    if (i === 'siapa') { S.sel.p = +v; S.butir = true; lukis(); return; }
+    if (S.papar === 'mudah' && i !== 'guru') S.butir = true;
     if (i === 'guru') { S.guru = v.toUpperCase(); simpanNamaGuru(S.guru); }
     else {
         if (dikunci() || S.simpan) return;
@@ -486,12 +649,20 @@ document.addEventListener('change', e => {
 });
 
 document.addEventListener('keydown', e => {
-    if (!e.target.classList || !e.target.classList.contains('sel') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (S.papar === 'mudah') {
+        if (!/^[0-6]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || !S.murid.length || !S.topik.length) return;
+        if (e.target.dataset && e.target.dataset.i === 'tp') { e.preventDefault(); const p = +e.target.dataset.p; ubahSatu(p, +e.key); lukis();
+            const m = $('m-' + Math.min(S.murid.length - 1, p + 1)); if (m) m.focus(); }
+        else if (e.target === document.body && +e.key && !bil(S.topik[S.t].s[S.sel.s]) && !S.satuSatu) isiKosong(null, +e.key);
+        return;
+    }
+    if (telefon.matches || !S.murid.length || !S.topik.length || S.sel.j !== 'cell' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target !== document.body && !(e.target.closest && e.target.closest('.sel'))) return;
     if (/^[0-6]$/.test(e.key)) { e.preventDefault(); S.papan = true; tetapTP(+e.key); return; }
     const d = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] }[e.key]; if (!d) return;
     e.preventDefault(); S.papan = true;
     S.sel = { j: 'cell', s: Math.max(0, Math.min(S.topik[S.t].s.length - 1, S.sel.s + d[0])), p: Math.max(0, Math.min(S.murid.length - 1, S.sel.p + d[1])) };
-    lukis(); nampakPilihan();
+    lukisDiSini(d[0] ? document.querySelector('.kem.buka').getBoundingClientRect().left : undefined); nampakPilihan();
 });
 telefon.addEventListener('change', () => { if (S.sesi) { if (telefon.matches && S.sel.j !== 'cell') S.sel = { j: 'cell', s: S.sel.s, p: S.sel.p }; lukis(); } });
 addEventListener('pagehide', () => { if (S.topik.length && S.murid.length) simpanKemajuan(); });

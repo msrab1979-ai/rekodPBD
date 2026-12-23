@@ -23,6 +23,7 @@ firebase deploy --only hosting
 | `public/rekod.html` + `js/rekod.js` | Rekod terperinci satu kemahiran, PDF, padam (`?id=<docId>`) |
 | `public/log-masuk.html` + `js/log-masuk.js` + `js/keselamatan.js` | Log masuk Google (suis `KESELAMATAN_AKTIF`) |
 | `public/js/akaun-guru.js` + `css/akaun-guru.css` | Tab GURU admin: salin staf Thumbin, pilih peranan |
+| `public/js/agihan.js` | Cadangan kelas guru daripada jadual waktu MyClass (Thumbin), baca sahaja |
 | `public/js/paparan.js` · `css/pbd.css` | Nama paparan, storan peranti · gaya halaman guru |
 | `firestore.selamat.rules` | Peraturan Firestore selamat — menunggu langkah 6 § Keselamatan |
 | `public/analisa.html` + `js/analisa.js` | 6 tab analisis + Isi Pantas PBD |
@@ -66,9 +67,42 @@ hantu dalam 1,459 rekod merentasi 13 kelas** — warisan padaman sebelum
    semula 100 pada satu masa. Menyimpan 1,459 dokumen (array 33 murid setiap
    satu) dalam memori sekali gus ialah punca yang sama.
 
+## Halaman utama — untuk guru yang tidak biasa
+
+Tiga langkah: Log masuk (nama guru) → pilih kelas → isi TP. Jangan kembalikan menu di atas, kotak TP
+kosong tanpa penjelasan, atau "Sambung" bagi kelas yang belum ada isian. "Kerja lain" = kad bergambar
+yang sentiasa kelihatan (pengguna menolak menu lipat). "Untuk pentadbir" disorok daripada peranan `guru`.
+
+**Pemilih kelas:** satu subjek → tanda SEMUA kelasnya → Simpan sekali. Tahun tanpa topik tidak ditawarkan
+(`tahunAda`, satu dokumen setiap tahun; membaca topik satu tahun penuh ialah ~1,100 dokumen).
+**Buang kelas** (pada kad) hanya mengubah `pbd_kelas_saya` pada peranti; `rekod_pbd` tidak disentuh.
+**Senarai kelas milik satu sesi** (`mulaSesiKelas`): bila `tahunSemasa` bertukar, senarai lama masuk arkib
+peranti dan guru ditanya kelas baharu.
+
+**Cadangan kelas daripada MyClass** (`js/agihan.js`): bila senarai kosong, baca dokumen awam `myclass/config`
+dan `myclass/induk` di projek Thumbin (REST, 2 bacaan, tiada No. KP). Hanya jika sesi MyClass = sesi PBD.
+Guru dikenali melalui SHA-256 e-mel (10 aksara), atau nama yang sepadan tepat. Cadangan sahaja; guru
+menekan Simpan. Kelas DLP → MATHEMATICS/SCEINCE jika topiknya ada, selain itu SAINS. Diuji pada data sebenar
+2026-12-23: 77/85 guru, 38/38 nama kelas sepadan. `AM` (Alam dan Manusia, Tahun 1 2027) dan `PBK` belum ada
+dalam PBD, jadi dilangkau.
+
+## Isi mudah — paparan LALAI `buku.html` (`mudahHTML`)
+
+Satu kemahiran, dua soalan: "Kebanyakan murid dapat TP berapa?" → "Ada murid yang berbeza?".
+Pengguna mengadu jadual penuh susah difahami; jadual kini hanya melalui pautan di bawah.
+- Tiada TP dipilih awal. Soalan 1 dan "Sama seperti <kod>" hanya mengisi murid KOSONG.
+- Kad murid = `<select>` asli menutup seluruh kad. Papan kekunci: 1–6 terus ke murid seterusnya.
+- "Guna TP yang sama untuk N kemahiran lain" lalai TIDAK ditanda; hanya kemahiran KOSONG sepenuhnya
+  dalam kumpulan yang sama; butang Simpan menunjukkan bilangan sebenar.
+- `simpanTerus` hanya bergerak ke kemahiran seterusnya jika tiada draf tertinggal.
+
 ## Buku Rekod — pagar yang mesti dikekalkan
 
 - Dokumen SAMA bentuk dengan `rekod.js`; TP 0 = belum dinilai. Tiada TP dipilih awal.
+- Jadual penuh, komputer: lajur kemahiran yang dipilih dibuka lebar dengan butang 1–6 di sebelah setiap murid.
+  Jangan pindahkan butang TP ke bawah skrin semula (guru mengadu tetikus ulang-alik). Lajur yang
+  dibuka MESTI kekal di tempat yang sama bila kemahiran bertukar (`lukisDiSini`).
+- Seret tetikus ke bawah = murid kosong yang dilalui mendapat TP sama. Sentuhan jari tidak dikira.
 - Isi seluruh kelas / seluruh murid hanya mengisi sel yang KOSONG.
 - Simpan = transaksi yang menggabungkan perubahan ikut No. KP. Catatan, aktiviti dan
   nama guru sedia ada kekal. Jangan tukar kepada `set` seluruh dokumen.
@@ -92,7 +126,7 @@ Nov–Dis bukan P1 atau P2: rekod bertarikh itu tidak dikira di mana-mana.
 
 **Thumbin (`thumbin-9a08d`, kod `~/Desktop/SKGS-PWA`) ialah punca tunggal senarai staf.**
 Rules tidak boleh membaca projek lain, jadi admin menyalinnya: `admin.html` → GURU →
-"Semak senarai Thumbin" (`js/akaun-guru.js`). Baca koleksi `profil` sahaja, BUKAN `users`
+"Semak senarai Thumbin" (`js/akaun-guru.js`). Untuk senarai staf, baca koleksi `profil` sahaja, BUKAN `users`
 (IC, PIN, peranti). Jangan tulis apa-apa ke Thumbin. Kedua-dua projek Spark: tiada Cloud Functions.
 
 Status 2026-12-23: langkah 4 SIAP (hosting + rules peralihan). Langkah 1–3 BELUM dibuat pengguna;
