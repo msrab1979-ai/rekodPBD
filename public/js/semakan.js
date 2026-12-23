@@ -143,6 +143,59 @@ async function rekodSesi(sesi) {
     return senarai;
 }
 
+/* Selepas "Kira semula sesi semasa" (dan sentiasa mulai 2027) kiraan datang daripada
+   ringkasan_pbd: ~500 dokumen, bukan 16,000. Rekod penuh satu kelas hanya dibaca
+   apabila penyemak membukanya (loadMuridData). */
+var cacheRingkas = { sesi: null, pada: 0, docs: null };
+async function comboSesi(sesi, penilaian) {
+    var combo = {};
+    if (await rkLengkap(sesi)) {
+        if (cacheRingkas.sesi !== sesi || Date.now() - cacheRingkas.pada > 300000) {
+            var docs = [];
+            (await firestoreRetry(function() { return db.collection('ringkasan_pbd').where('sesi', '==', sesi).get(); }))
+                .forEach(function(d) { var x = d.data(); docs.push({ kelas: x.kelas, subjek: x.subjek, tahun: x.tahun, tempoh: x.tempoh || {} }); });
+            cacheRingkas = { sesi: sesi, pada: Date.now(), docs: docs };
+        }
+        cacheRingkas.docs.forEach(function(d) {
+            var t = d.tempoh[penilaian];
+            if (t && t.n) combo[d.kelas + '||' + d.subjek] = { kelas: d.kelas, subjek: d.subjek, tahun: d.tahun || '',
+                namaGuru: t.guru || '', jumlahRekod: t.n, jumlahMurid: t.m };
+        });
+        return combo;
+    }
+    var startDate = penilaian === 'P1' ? sesi + '-01-01' : sesi + '-06-01';
+    var endDate   = penilaian === 'P1' ? sesi + '-05-31' : sesi + '-10-31';
+    (await rekodSesi(sesi)).forEach(function(d) {
+        if (!d.tarikh_string || d.tarikh_string < startDate || d.tarikh_string > endDate) return;
+        var c = combo[d.kelas + '||' + d.subjek] || (combo[d.kelas + '||' + d.subjek] = { kelas: d.kelas, subjek: d.subjek,
+            tahun: d.tahun || '', namaGuru: '', jumlahRekod: 0, set: new Set() });
+        if (!c.namaGuru && d.nama_guru) c.namaGuru = d.nama_guru;
+        c.jumlahRekod++;
+        d.kp.forEach(function(kp) { c.set.add(kp); });
+    });
+    Object.values(combo).forEach(function(c) { c.jumlahMurid = c.set.size; delete c.set; });
+    return combo;
+}
+
+/* Keputusan semakan satu sesi (boleh mencecah ~1,000 dokumen), disimpan 5 minit.
+   Selepas penyemak menyimpan, hanya dokumen itu dibaca semula. */
+var cacheSemak = { sesi: null, pada: 0, ikutId: {} };
+async function semakSesi(sesi) {
+    if (cacheSemak.sesi !== sesi || Date.now() - cacheSemak.pada > 300000) {
+        var ikutId = {};
+        (await firestoreRetry(function() { return db.collection('semakan_penilaian').where('tahun_rekod', '==', sesi).get(); }))
+            .forEach(function(d) { ikutId[d.id] = d.data(); });
+        cacheSemak = { sesi: sesi, pada: Date.now(), ikutId: ikutId };
+    }
+    return cacheSemak.ikutId;
+}
+async function kemasSemak(ref) {
+    try {
+        var d = await ref.get({ source: 'server' });
+        if (d.exists && d.data().tahun_rekod === cacheSemak.sesi) cacheSemak.ikutId[d.id] = d.data();
+    } catch (e) { cacheSemak.sesi = null; }   // baca semula semuanya
+}
+
 async function loadDashboard() {
     var tahunRekod = document.getElementById('filterTahunRekod').value;
     var penilaian  = document.getElementById('filterPenilaian').value;
@@ -151,54 +204,21 @@ async function loadDashboard() {
     document.getElementById('loadingText').style.display = 'inline';
 
     try {
-        var startDate = penilaian === 'P1' ? tahunRekod + '-01-01' : tahunRekod + '-06-01';
-        var endDate   = penilaian === 'P1' ? tahunRekod + '-05-31' : tahunRekod + '-10-31';
-
-        // Query serentak — rekod_pbd satu where sahaja, tapis tarikh dalam JS
-        var results = await Promise.all([
-            rekodSesi(tahunRekod),
-            firestoreRetry(function() {
-                return db.collection('semakan_penilaian')
-                    .where('tahun_rekod', '==', tahunRekod)
-                    .get();
-            })
-        ]);
-
-        var rekodSenarai = results[0];
-        var allSemakSnap = results[1];
+        var results = await Promise.all([comboSesi(tahunRekod, penilaian), semakSesi(tahunRekod)]);
+        var comboMap = results[0];
+        var allSemak = results[1];
 
         // Pisah semakan ikut keperluan
         var semakDocs = [];       // penilaian semasa sahaja
         var semakActiveDocs = []; // PERLU_BAIKI / MENUNGGU dari semua penilaian
 
-        allSemakSnap.forEach(function(doc) {
-            var d = doc.data();
-            var item = { id: doc.id, ...d };
+        Object.keys(allSemak).forEach(function(id) {
+            var d = allSemak[id];
+            var item = { id: id, ...d };
             if (d.penilaian === penilaian) semakDocs.push(item);
             if (d.status_semak === 'PERLU_BAIKI' || d.status_semak === 'MENUNGGU_SEMAKAN') {
                 semakActiveDocs.push(item);
             }
-        });
-
-        // Group by kelas||subjek — tapis tarikh dalam JS
-        var comboMap = {};
-        rekodSenarai.forEach(function(d) {
-            if (!d.tarikh_string) return;
-            if (d.tarikh_string < startDate || d.tarikh_string > endDate) return;
-            var key = d.kelas + '||' + d.subjek;
-            if (!comboMap[key]) {
-                comboMap[key] = {
-                    kelas:       d.kelas,
-                    subjek:      d.subjek,
-                    tahun:       d.tahun || '',
-                    namaGuru:    d.nama_guru || '',
-                    jumlahRekod: 0,
-                    muridSet:    new Set()
-                };
-            }
-            if (!comboMap[key].namaGuru && d.nama_guru) comboMap[key].namaGuru = d.nama_guru;
-            comboMap[key].jumlahRekod++;
-            d.kp.forEach(function(kp) { comboMap[key].muridSet.add(kp); });
         });
 
         var semakMap = {};
@@ -226,7 +246,7 @@ async function loadDashboard() {
                 penilaian:        penilaian,
                 tahunRekod:       tahunRekod,
                 jumlahRekod:      combo.jumlahRekod,
-                jumlahMurid:      combo.muridSet.size,
+                jumlahMurid:      combo.jumlahMurid,
                 semakId:          semak ? semak.id : null,
                 status:           status,
                 disemak_oleh:     semak ? semak.disemak_oleh : null,
@@ -931,9 +951,10 @@ async function simpanSemakan(keputusan) {
 
         if (item.semakId) {
             await db.collection('semakan_penilaian').doc(item.semakId).update(semakData);
+            await kemasSemak(db.collection('semakan_penilaian').doc(item.semakId));
         } else {
             semakData.createdAt = getTimestamp();
-            await db.collection('semakan_penilaian').add(semakData);
+            await kemasSemak(await db.collection('semakan_penilaian').add(semakData));
         }
 
         hideLoading();
@@ -984,6 +1005,7 @@ async function confirmReset() {
                 sejarah_semakan: [],
                 updatedAt:     getTimestamp()
             });
+            await kemasSemak(db.collection('semakan_penilaian').doc(resetTarget.semakId));
         }
         resetTarget = null;
         hideLoading();

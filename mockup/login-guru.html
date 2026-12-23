@@ -507,24 +507,111 @@ function tarikhLalai(penilaian, sesi) {
 
 function penguasaanTP(tp) { return tp >= 3 ? 'Menguasai' : 'Belum Menguasai'; }
 
-/* Senarai kelas {TAHUN: [kelas]} daripada koleksi murid, disimpan sepanjang
-   sesi pelayar. Dahulu Analisa membaca ~1,000 rekod PBD (setiap satu dengan
-   array murid) semata-mata untuk mengisi satu dropdown. */
-async function pbdSenaraiKelas() {
-    try {
-        const c = JSON.parse(sessionStorage.getItem('pbd_kelas') || 'null');
-        if (c && Date.now() - c.pada < 3600000) return c.peta;
-    } catch (e) { /* storan disekat — baca semula */ }
-    const snap = await firestoreRetry(() => db.collection('murid').where('status', '==', 'AKTIF').get());
+// ============================================================================
+// PILIHAN KONGSI — jimat bacaan Firestore (had percuma: 50,000 sehari)
+// ----------------------------------------------------------------------------
+// config/pilihan = { kelas: {SATU: [...], ...}, versi: <masa>, dikemas }
+//   kelas  senarai kelas, supaya dropdown tidak membaca ~1,100 dokumen murid
+//   versi  bertukar setiap kali topik atau subjek diubah; pelayar menyimpan
+//          topik dan subjek sehingga nombor ini berubah
+// SESIAPA YANG MENULIS koleksi murid MESTI memanggil pbdKemasKelas(), dan yang
+// menulis topik_pembelajaran atau subjek MESTI memanggil pbdKemasVersi().
+// ============================================================================
+const _rujPilihan = () => db.collection('config').doc('pilihan');
+let _janjiPilihan = null, _janjiKelas = null;
+/* Satu bacaan bagi setiap halaman. null = tidak dapat dibaca, jadi jangan percaya simpanan. */
+function _pilihan() {
+    return _janjiPilihan || (_janjiPilihan = firestoreRetry(() => _rujPilihan().get(), 2)
+        .then(d => (d.exists && d.data()) || {})
+        .catch(e => { console.warn('Pilihan kongsi:', e.message); _janjiPilihan = null; return null; }));
+}
+
+function _petaKelas(snap) {
     const peta = {};
-    snap.forEach(d => {
-        const m = d.data();
-        if (!m.tahun || !m.kelas) return;
-        (peta[m.tahun] = peta[m.tahun] || new Set()).add(m.kelas);
-    });
+    snap.forEach(d => { const m = d.data(); if (m.tahun && m.kelas && m.status === 'AKTIF') (peta[m.tahun] = peta[m.tahun] || new Set()).add(m.kelas); });
     Object.keys(peta).forEach(t => { peta[t] = Array.from(peta[t]).sort(); });
-    try { sessionStorage.setItem('pbd_kelas', JSON.stringify({ pada: Date.now(), peta })); } catch (e) { /* abaikan */ }
     return peta;
+}
+const _adaIsi = peta => Object.fromEntries(Object.entries(peta).filter(([, k]) => k.length));
+/* Semua tahun ditulis, termasuk yang kosong: `merge` menggabungkan peta ikut kunci. */
+const _tulisKelas = peta => _rujPilihan().set({ kelas: Object.fromEntries(TAHUN_LIST.map(t => [t, peta[t] || []])), dikemas: getTimestamp() }, { merge: true });
+
+/* Senarai kelas {TAHUN: [kelas]}. Kali pertama (atau selepas reset) ia dibina
+   daripada koleksi murid, kemudian semua orang membaca satu dokumen sahaja. */
+function pbdSenaraiKelas() {
+    return _janjiKelas || (_janjiKelas = (async () => {
+        const p = await _pilihan();
+        if (p && p.kelas) return _adaIsi(p.kelas);
+        const peta = _petaKelas(await firestoreRetry(() => db.collection('murid').where('status', '==', 'AKTIF').get()));
+        if (p && Object.keys(peta).length) _tulisKelas(peta).catch(e => console.warn('Senarai kelas tidak disimpan:', e.message));
+        return peta;
+    })().catch(e => { _janjiKelas = null; throw e; }));
+}
+
+/* Selepas murid ditambah, dipindah atau dipadam. `pasangan` = [[tahun, kelas], ...]
+   yang terjejas; satu bacaan setiap satu. Tanpa `pasangan`, senarai dibina semula
+   oleh pembaca seterusnya. Tidak pernah membuang ralat: murid sudah disimpan. */
+async function pbdKemasKelas(pasangan) {
+    try {
+        if (pasangan) {
+            const unik = Object.values(Object.fromEntries(pasangan.filter(([t, k]) => t && k).map(x => [x.join('|'), x])));
+            const ada = await Promise.all(unik.map(async ([t, k]) => [t, k, !(await firestoreRetry(() => db.collection('murid')
+                .where('tahun', '==', t).where('kelas', '==', k).where('status', '==', 'AKTIF').limit(1).get({ source: 'server' }))).empty]));
+            await db.runTransaction(async tx => {
+                const d = await tx.get(_rujPilihan()), lama = d.exists && d.data().kelas;
+                if (!lama) return;                       // belum dibina: pembaca pertama membinanya
+                const peta = {}; TAHUN_LIST.forEach(t => { peta[t] = new Set(lama[t] || []); });
+                ada.forEach(([t, k, wujud]) => { if (peta[t]) peta[t][wujud ? 'add' : 'delete'](k); });
+                TAHUN_LIST.forEach(t => { peta[t] = Array.from(peta[t]).sort(); });
+                tx.update(_rujPilihan(), { kelas: peta, dikemas: getTimestamp() });
+            });
+        } else await _rujPilihan().set({ kelas: null, dikemas: getTimestamp() }, { merge: true });
+    } catch (e) {
+        console.warn('Senarai kelas:', e.message);
+        await _rujPilihan().set({ kelas: null }, { merge: true }).catch(x => console.warn('Senarai kelas mungkin lapuk:', x.message));
+    }
+    _janjiPilihan = _janjiKelas = null;
+}
+
+async function pbdKemasVersi() {
+    try { await _rujPilihan().set({ versi: Date.now(), dikemas: getTimestamp() }, { merge: true }); }
+    catch (e) { console.warn('Versi topik:', e.message); }
+    _janjiPilihan = null;
+}
+
+/* Simpan pada peranti sehingga `versi` bertukar (paling lama 7 hari). Hasil kosong
+   tidak disimpan. Paling banyak 12 simpanan, supaya draf guru tidak kesempitan. */
+async function _ikutVersi(kunci, ambil) {
+    const p = await _pilihan(), v = (p && p.versi) || 0, K = 'pbd_simpan_' + kunci;
+    if (p) try { const c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && c.v === v && Date.now() - c.pada < 6048e5) return c.isi; } catch (e) { /* baca semula */ }
+    const isi = await ambil();
+    if (p && isi.length) try {
+        const lama = Object.keys(localStorage).filter(k => k.startsWith('pbd_simpan_') && k !== K).map(k => { let n = 0; try { n = JSON.parse(localStorage.getItem(k)).pada; } catch (e) { /* buang dahulu */ } return [n, k]; }).sort((a, b) => b[0] - a[0]);
+        lama.slice(11).forEach(([, k]) => localStorage.removeItem(k));
+        localStorage.setItem(K, JSON.stringify({ v, pada: Date.now(), isi }));
+    } catch (e) { try { Object.keys(localStorage).filter(k => k.startsWith('pbd_simpan_')).forEach(k => localStorage.removeItem(k)); } catch (x) { /* storan disekat */ } }
+    return isi;
+}
+/* Semua topik dan subtopik satu subjek satu tahun: [{id, topik, ...}] (~100 dokumen). */
+function pbdTopik(subjek, tahun) {
+    return _ikutVersi('topik_' + subjek + '_' + tahun, async () => {
+        const out = []; (await firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', tahun).get()))
+            .forEach(d => { const { createdAt, updatedAt, ...x } = d.data(); out.push({ id: d.id, ...x }); });
+        return out;
+    });
+}
+/* Semua subjek, termasuk yang tidak aktif. */
+function pbdSubjek() {
+    return _ikutVersi('subjek', async () => {
+        const out = []; (await firestoreRetry(() => db.collection('subjek').get())).forEach(d => { const { createdAt, updatedAt, ...x } = d.data(); out.push({ id: d.id, ...x }); });
+        return out;
+    });
+}
+const pbdSubjekAktif = async () => (await pbdSubjek()).filter(s => s.aktif === true).sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+/* Tahun yang mempunyai topik bagi satu subjek. Satu dokumen setiap tahun. */
+function pbdTahunAda(subjek) {
+    return _ikutVersi('tahun_' + subjek, async () => (await Promise.all(TAHUN_LIST.map(async t =>
+        (await firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', t).limit(1).get())).empty ? '' : t))).filter(Boolean));
 }
 
 /* Tempah n nombor rekod dalam transaksi. Dahulu lastRekodId dibaca kemudian
@@ -1045,8 +1132,8 @@ const terbanyak = s => { const n = {}; s.forEach(k => { n[k.subjek] = (n[k.subje
 async function bukaPilih() {
     memuat = true; showLoading('Memuatkan kelas...');
     try {
-        const [peta, sj] = await Promise.all([pbdSenaraiKelas(), firestoreRetry(() => db.collection('subjek').where('aktif', '==', true).get())]);
-        const nama = []; sj.forEach(d => nama.push(d.data().subjek));
+        const [peta, sj] = await Promise.all([pbdSenaraiKelas(), pbdSubjekAktif()]);
+        const nama = sj.map(s => s.subjek);
         const x = { peta, ada: {}, subjek: nama.sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b))), pilih: senaraiKelas(), cadang: 0, tolak: [] };
         if (daftarAktif(sesi)) { saya = await daftarSaya(emel, namaGuruTersimpan()); D = await daftarBaca(sesi); }
         /* Jadual waktu MyClass: cadangan sahaja. Jika gagal, guru memilih sendiri. */
@@ -1061,11 +1148,10 @@ async function bukaPilih() {
     memuat = false; hideLoading();
 }
 /* Tahun yang mempunyai topik bagi satu subjek. Tahun tanpa topik ialah jalan mati,
-   jadi ia tidak ditawarkan. Satu dokumen setiap tahun; satu tahun penuh ~1,100. */
+   jadi ia tidak ditawarkan. */
 function tahunAda(x, subjek) {
-    return x.ada[subjek] || (x.ada[subjek] = Promise.all(TAHUN_LIST.map(async t =>
-        (await db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', t).limit(1).get()).empty ? '' : t))
-        .then(a => (x.ada[subjek].siap = new Set(a.filter(Boolean)))).catch(e => { console.warn('Tahun bagi subjek:', e.message); return (x.ada[subjek].siap = new Set(TAHUN_LIST)); }));
+    return x.ada[subjek] || (x.ada[subjek] = pbdTahunAda(subjek)
+        .then(a => (x.ada[subjek].siap = new Set(a))).catch(e => { console.warn('Tahun bagi subjek:', e.message); return (x.ada[subjek].siap = new Set(TAHUN_LIST)); }));
 }
 function lukisPilih() {
     const el = $('s-pilih'); el.hidden = !P || !namaGuruTersimpan() || tukarNama; if (el.hidden) { el.innerHTML = ''; return; }
@@ -1100,6 +1186,7 @@ async function pilih(a, b) {
         tulisStor('pbd_kelas_saya', s);
         if (tolak.length) { P.pilih = s; P.tolak = tolak; P.cadang = 0; lukis(); scrollTo(0, 0); return; }   // guru lain mendaftar sebentar tadi
         P = null; lukis(); scrollTo(0, 0); showToast(s.length + ' kelas disimpan dalam senarai anda', 'success');
+        muatSemakan().catch(e => console.warn('Status semakan:', e.message));
     }
     if (a === 'p-subjek') { const x = P; x.s = b.dataset.v; const janji = tahunAda(x, x.s); lukisPilih(); await janji; if (P !== x || x.s !== b.dataset.v) return; lukisPilih();
         $('p-kelas').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
@@ -1127,6 +1214,18 @@ $('laman').addEventListener('click', e => {
     if (b.dataset.a === 'buang') buangKelas(JSON.parse(b.dataset.k));
 });
 
+/* Status semakan kelas guru ini sahaja. Membaca seluruh sesi boleh mencecah ~1,000
+   dokumen setiap kali seorang guru membuka halaman utama. */
+const semakanSiap = {};
+async function muatSemakan() {
+    await Promise.all(senaraiKelas().map(async k => {
+        const id = [k.tahun, k.kelas, k.subjek].join('|'); if (semakanSiap[id]) return; semakanSiap[id] = 1;
+        try { const s = await statusSemakan(k.tahun + ' ' + k.kelas, k.subjek, sesi); semakan.push(...Object.values(s).filter(Boolean)); }
+        catch (e) { delete semakanSiap[id]; throw e; }
+    }));
+    lukisSenarai();
+}
+
 async function mula(akaun) {
     /* Guru biasa tidak perlu melihat pautan yang akan menolaknya. */
     admin = !akaun || akaun.peranan !== 'guru'; emel = (akaun && akaun.emel) || '';
@@ -1136,8 +1235,7 @@ async function mula(akaun) {
         // Kali pertama log masuk pada peranti ini: cari kelas atas nama akaun
         else if (KESELAMATAN_AKTIF && namaGuruTersimpan() && !senaraiKelas().length && bacaStor('pbd_dicari', '') !== namaGuruTersimpan() + sesi) { tulisStor('pbd_dicari', namaGuruTersimpan() + sesi); await cariKelas(namaGuruTersimpan()); }
         sedia = true; lukis();
-        (await firestoreRetry(() => db.collection('semakan_penilaian').where('tahun_rekod', '==', sesi).get())).forEach(d => semakan.push(d.data()));
-        lukisSenarai();
+        await muatSemakan();
         if (location.hash === '#tambah' && namaGuruTersimpan()) { history.replaceState(null, '', location.pathname); bukaPilih(); }
     } catch (e) { sesi = sesi || String(new Date().getFullYear()); sedia = true; lukis(); showToast('Sebahagian maklumat tidak dapat dimuatkan: ' + e.message, 'error'); }
 }
@@ -1277,12 +1375,14 @@ async function agSimpan() {
 // dikira semula setiap kali rekod kelas itu disimpan, dijana atau dipadam.
 // Dashboard membaca ringkasan ini (~500 dokumen) dan bukan rekod_pbd (16,000+).
 //
-//   rkKemas(kelas, subjek, sesi)  selepas menulis atau memadam rekod
+//   rkKemas(kelas, subjek, sesi)  selepas menulis atau memadam rekod secara pukal
+//   rkTunda(kelas, subjek, sesi)  selepas guru menyimpan: beberapa simpanan = satu kiraan
+//   rkKelasSesi(sesi, subjek)     kelas yang ada rekod, untuk dropdown sesi lama
 //   rkSemua(sesi)                 kira semula semuanya (Tetapan sistem)
 //   rkGabung(docs, sesi)          ringkasan → bentuk DATA dashboard
 //
 // SESIAPA YANG MENAMBAH TEMPAT BAHARU YANG MENULIS rekod_pbd MESTI memanggil
-// rkKemas selepasnya, jika tidak dashboard ketinggalan.
+// rkKemas atau rkTunda selepasnya, jika tidak dashboard dan Semakan ketinggalan.
 // Fail ini juga dibaca oleh dashboard/jana-data.mjs (RK_KOD, RK_TERAS).
 // ============================================================================
 
@@ -1312,9 +1412,12 @@ const rkId = (kelas, subjek, sesi) => sesi + '_' + rkCincang(kelas + '|' + subje
 /* Rekod satu kelas + satu subjek → satu ringkasan. TP 0 = belum dinilai. */
 function rkBina(kelas, subjek, sesi, rekod, jantina) {
   const hist = [0, 0, 0, 0, 0, 0], murid = {}, unit = {};
+  const tempoh = { P1: [0, new Set(), ''], P2: [0, new Set(), ''] };   // untuk halaman Semakan
   let tahun = kelas.split(' ')[0];
   rekod.forEach(r => {
     if (r.tahun) tahun = r.tahun;
+    const tk = r.tarikh_string || '', T = tk.slice(0, 4) !== String(sesi) ? null : tk.slice(5) <= '05-31' ? tempoh.P1 : tk.slice(5) >= '06-01' && tk.slice(5) <= '10-31' ? tempoh.P2 : null;
+    if (T) { T[0]++; T[2] = T[2] || r.nama_guru || ''; (r.murid || []).forEach(m => T[1].add(m.noKp)); }
     const utama = r.topik_pembelajaran_main;
     const nama = String((utama && utama !== r.sub_topik ? utama : r.topik) || '-').replace(/\s+/g, ' ').trim();
     const u = unit[nama] || (unit[nama] = { nama, s: 0, n: 0, l: 0 });
@@ -1326,7 +1429,8 @@ function rkBina(kelas, subjek, sesi, rekod, jantina) {
       x[0] += tp; x[1]++;
     });
   });
-  return { sesi: String(sesi), tahun, kelas, subjek, rekod: rekod.length, hist, murid, unit: Object.values(unit).filter(u => u.n) };
+  return { sesi: String(sesi), tahun, kelas, subjek, rekod: rekod.length, hist, murid,
+    tempoh: Object.fromEntries(Object.entries(tempoh).map(([k, [n, m, guru]]) => [k, { n, m: m.size, guru }])), unit: Object.values(unit).filter(u => u.n) };
 }
 
 /* Sama seperti kptPurataMurid: purata topik yang dinilai sahaja, dibundarkan. */
@@ -1375,43 +1479,94 @@ function rkJantinaKelas(kelas) {
   })().catch(e => { delete rkJantina[kelas]; throw e; }));
 }
 
+const RK_VERSI = 2;   // 2 = ada `tempoh`, diperlukan oleh halaman Semakan
+
+/* Kelas yang ringkasannya belum dikira, disimpan pada peranti. Jika halaman ditutup
+   atau rangkaian terputus, ia dikira pada kali seterusnya PBD dibuka. */
+const rkBaca = () => { try { return JSON.parse(localStorage.getItem('pbd_rk_tunggu')) || {}; } catch (e) { return {}; } };
+const rkTulis = o => { try { localStorage.setItem('pbd_rk_tunggu', JSON.stringify(o)); } catch (e) { /* storan disekat */ } };
+const rkTanda = (kelas, subjek, sesi) => { const k = [sesi, kelas, subjek].join('|'), o = rkBaca(); o[k] = Date.now(); rkTulis(o); return [k, o[k]]; };
+
 /* Tidak pernah membuang ralat: rekod guru sudah selamat disimpan, dan kegagalan
-   di sini hanya bermakna dashboard lewat sehingga simpanan seterusnya. */
+   di sini hanya bermakna dashboard lewat sehingga percubaan seterusnya. */
 async function rkKemas(kelas, subjek, sesi) {
+  if (!kelas || !subjek || !sesi) return false;
+  const [kunci, masa] = rkTanda(kelas, subjek, sesi);
   try {
-    if (!kelas || !subjek || !sesi) return;
     const [snap, jantina] = await Promise.all([
-      db.collection('rekod_pbd').where('kelas', '==', kelas).where('subjek', '==', subjek).where('tahun_rekod', '==', String(sesi)).get(),
+      db.collection('rekod_pbd').where('kelas', '==', kelas).where('subjek', '==', subjek).where('tahun_rekod', '==', String(sesi)).get({ source: 'server' }),
       rkJantinaKelas(kelas)]);
     const d = rkBina(kelas, subjek, sesi, snap.docs.map(x => x.data()), jantina);
     await db.collection('ringkasan_pbd').doc(rkId(kelas, subjek, sesi)).set({ ...d, dikemas: getTimestamp() });
-  } catch (e) { console.warn('Ringkasan dashboard tidak dikemas kini:', kelas, subjek, e.message); }
+    const o = rkBaca(); if (o[kunci] === masa) { delete o[kunci]; rkTulis(o); }   // disimpan lagi semasa mengira → kekal menunggu
+    return true;
+  } catch (e) { console.warn('Ringkasan dashboard tidak dikemas kini:', kelas, subjek, e.message); return false; }
+}
+
+/* Mengira semula membaca SEMUA rekod kelas itu (sehingga ~70 dokumen). Guru menyimpan
+   satu kemahiran pada satu masa, jadi kiraan menunggu sehingga guru berhenti 90 saat
+   atau beralih daripada halaman ini. */
+let rkJam = 0, rkSibuk = null;
+function rkJadual(ms) { clearTimeout(rkJam); rkJam = setTimeout(rkSelesai, ms); }
+function rkTunda(kelas, subjek, sesi) { if (kelas && subjek && sesi) { rkTanda(kelas, subjek, sesi); rkJadual(90000); } }
+function rkSelesai() {
+  return rkSibuk || (rkSibuk = (async () => {
+    for (const k of Object.keys(rkBaca())) { const [sesi, kelas, subjek] = k.split('|'); if (!await rkKemas(kelas, subjek, sesi)) break; }
+  })().finally(() => { rkSibuk = null; }));
+}
+if (typeof document !== 'undefined') {
+  const ada = () => Object.keys(rkBaca()).length;
+  // Beralih tab atau mengunci telefon. Jika halaman ditinggalkan terus, pemasa mati dan halaman seterusnya menyambung.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ada()) rkJadual(1500); });
+  if (typeof pbdSesiLog !== 'undefined') pbdSesiLog.then(() => { if (ada()) rkJadual(8000); });
 }
 
 async function rkKemasBanyak(pasangan) {           // [{kelas, subjek, tahun_rekod}]
   const unik = {}; pasangan.forEach(r => { unik[[r.kelas, r.subjek, r.tahun_rekod].join('|')] = r; });
+  Object.values(unik).forEach(r => rkTanda(r.kelas, r.subjek, r.tahun_rekod));
   for (const r of Object.values(unik)) { await rkKemas(r.kelas, r.subjek, r.tahun_rekod); await new Promise(z => setTimeout(z, 0)); }
+}
+
+/* Sejak 2027 setiap simpanan mengemas kini ringkasan, jadi ia lengkap dari hari pertama.
+   2026 bermula sebelum ringkasan wujud: lengkap hanya selepas "Kira semula". */
+let rkLengkapSesi = {};
+function rkLengkap(sesi) {
+  return rkLengkapSesi[sesi] || (rkLengkapSesi[sesi] = +sesi >= 2027 ? Promise.resolve(true)
+    : db.collection('config').doc('ringkasan_' + sesi).get().then(d => d.exists && !!d.data().lengkap && d.data().versi >= RK_VERSI)
+      .catch(() => { delete rkLengkapSesi[sesi]; return false; }));
+}
+/* {TAHUN: [kelas]} bagi kelas yang ada rekod dalam satu sesi; null jika ringkasan belum lengkap. */
+const rkPeta = {};
+function rkKelasSesi(sesi, subjek) {
+  const k = sesi + '|' + subjek;
+  return rkPeta[k] || (rkPeta[k] = (async () => {
+    if (!await rkLengkap(sesi)) return null;
+    const peta = {}; (await db.collection('ringkasan_pbd').where('sesi', '==', String(sesi)).where('subjek', '==', subjek).get()).forEach(d => {
+      const r = d.data(); if (r.rekod > 0) (peta[r.tahun] = peta[r.tahun] || []).push(r.kelas.replace(r.tahun + ' ', '')); });
+    Object.values(peta).forEach(a => a.sort()); return peta;
+  })().catch(e => { delete rkPeta[k]; throw e; }));
 }
 
 /* Kira semula seluruh sesi, satu kelas pada satu masa (lihat Pantang Firestore). */
 async function rkSemua(sesi, kemajuan) {
   const lama = new Set(); (await db.collection('ringkasan_pbd').where('sesi', '==', String(sesi)).get()).forEach(d => lama.add(d.id));
-  const kelasSemua = new Set(); (await db.collection('murid').get()).forEach(d => { const m = d.data(); if (m.tahun && m.kelas) kelasSemua.add(m.tahun + ' ' + m.kelas); });
-  let i = 0, n = 0;
-  for (const kelas of [...kelasSemua].sort()) {
-    if (kemajuan) kemajuan(++i, kelasSemua.size);
-    const jantina = await rkJantinaKelas(kelas), ikut = {};
+  const jantinaKelas = {}; (await db.collection('murid').get()).forEach(d => { const m = d.data(); if (m.tahun && m.kelas) { const k = m.tahun + ' ' + m.kelas; (jantinaKelas[k] = jantinaKelas[k] || {})[m.noKp || d.id] = m.jantina; } });
+  const kelasSemua = Object.keys(jantinaKelas).sort(); let i = 0, n = 0;
+  for (const kelas of kelasSemua) {
+    if (kemajuan) kemajuan(++i, kelasSemua.length);
+    const ikut = {};
     (await db.collection('rekod_pbd').where('kelas', '==', kelas).where('tahun_rekod', '==', String(sesi)).get())
       .forEach(d => { const r = d.data(); (ikut[r.subjek] = ikut[r.subjek] || []).push(r); });
     for (const subjek of Object.keys(ikut)) {
       const id = rkId(kelas, subjek, sesi); lama.delete(id); n++;
-      await db.collection('ringkasan_pbd').doc(id).set({ ...rkBina(kelas, subjek, sesi, ikut[subjek], jantina), dikemas: getTimestamp() });
+      await db.collection('ringkasan_pbd').doc(id).set({ ...rkBina(kelas, subjek, sesi, ikut[subjek], jantinaKelas[kelas]), dikemas: getTimestamp() });
     }
     await new Promise(r => setTimeout(r, 0));
   }
   for (const id of lama) await db.collection('ringkasan_pbd').doc(id).delete();   // kelas/subjek yang rekodnya sudah tiada
-  // Menandakan sesi ini lengkap: dashboard berhenti menggunakan fail statik
-  await db.collection('config').doc('ringkasan_' + sesi).set({ lengkap: true, dikemas: getTimestamp() });
+  // Menandakan sesi ini lengkap: dashboard berhenti menggunakan fail statik, Semakan berhenti membaca semua rekod
+  await db.collection('config').doc('ringkasan_' + sesi).set({ lengkap: true, versi: RK_VERSI, dikemas: getTimestamp() });
+  rkLengkapSesi = {};
   return n;
 }
 
@@ -1492,18 +1647,18 @@ async function muat() {
     try {
         S.sesi = await dapatkanTahunSemasa();
         const [sTopik, sMurid, sRekod, sSubjek, semak] = await Promise.all([
-            firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', K.subjek).where('tahun', '==', K.tahun).get()),
+            pbdTopik(K.subjek, K.tahun),
             firestoreRetry(() => db.collection('murid').where('tahun', '==', K.tahun).where('kelas', '==', K.kelas).where('status', '==', 'AKTIF').get()),
             firestoreRetry(() => db.collection('rekod_pbd').where('kelas', '==', fullKelas).where('subjek', '==', K.subjek).where('tahun_rekod', '==', S.sesi).get()),
-            firestoreRetry(() => db.collection('subjek').where('subjek', '==', K.subjek).get()),
+            pbdSubjek(),
             statusSemakan(fullKelas, K.subjek, S.sesi)
         ]);
-        const sj = sSubjek.empty ? {} : sSubjek.docs[0].data();
+        const sj = sSubjek.find(s => s.subjek === K.subjek) || {};
         S.idSubjek = sj.id_subjek || '';
         S.semak = semak;
 
         const induk = [], sub = [];
-        sTopik.forEach(d => { const x = { id: d.id, ...d.data() }; if (x.aktif !== false) (x.is_subtopik ? sub : induk).push(x); });
+        sTopik.forEach(x => { if (x.aktif !== false) (x.is_subtopik ? sub : induk).push(x); });
         const urut = (a, b) => (a.urutan || 0) - (b.urutan || 0);
         induk.sort(urut); sub.sort(urut);
         const ada = new Set(induk.map(t => t.id));
@@ -1736,7 +1891,7 @@ async function simpan() {
     if (tanpaTP.length) showToast('Isi TP dahulu untuk ' + tanpaTP.slice(0, 4).join(', '), 'error');
     if (gagal.length) showToast('Tidak dapat disimpan: ' + gagal[0] + '. Draf masih ada, cuba lagi.', 'error');
     simpanKemajuan(); lukis();
-    if (siap) rkKemas(fullKelas, K.subjek, S.sesi);
+    if (siap) rkTunda(fullKelas, K.subjek, S.sesi);
 }
 
 /* Halaman utama memaparkan kemajuan daripada sini, tanpa membaca rekod semula. */

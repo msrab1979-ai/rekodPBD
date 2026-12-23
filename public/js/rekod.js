@@ -114,13 +114,10 @@ async function onTahunChange() {
 
     showLoading('Memuatkan kelas...');
     try {
-        const snap = await firestoreRetry(() =>
-            db.collection('murid').where('tahun', '==', tahun).where('status', '==', 'AKTIF').get());
-        const set = new Set();
-        snap.forEach(d => set.add(d.data().kelas));
+        const senarai = (await pbdSenaraiKelas())[tahun] || [];
         const sel = document.getElementById('inputKelas');
         sel.innerHTML = '<option value="">Pilih Kelas</option>';
-        Array.from(set).sort().forEach(k => sel.add(new Option(k, k)));
+        senarai.forEach(k => sel.add(new Option(k, k)));
         sel.disabled = false;
     } catch (e) { showToast('Error: ' + e.message, 'error'); }
     hideLoading();
@@ -139,23 +136,20 @@ async function onKelasChange() {
         const [muridSnap, subjekSnap] = await Promise.all([
             firestoreRetry(() =>
                 db.collection('murid')
-                    .where('tahun', '==', tahun)
+                    .where('tahun', '==', tahun).where('kelas', '==', kelas)
                     .where('status', '==', 'AKTIF').get()),
-            firestoreRetry(() => db.collection('subjek').where('aktif', '==', true).get())
+            pbdSubjekAktif()
         ]);
 
         allMurid = [];
         muridSnap.forEach(d => {
             const data = d.data();
-            if (data.kelas !== kelas) return;
             data.agama = data.agama || 'ISLAM';
             allMurid.push({ noKp: d.id, ...data });
         });
         allMurid.sort((a, b) => a.namaMurid.localeCompare(b.namaMurid));
 
-        allSubjekData = [];
-        subjekSnap.forEach(d => allSubjekData.push({ id: d.id, ...d.data() }));
-        allSubjekData.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+        allSubjekData = subjekSnap;
 
         // Load semak status untuk semua subjek kelas ini
         const semakSnapKelas = await firestoreRetry(() =>
@@ -180,8 +174,9 @@ async function onKelasChange() {
         });
         sel.disabled = false;
 
-        // Load senarai rekod untuk kelas ini (background)
-        loadSenaraiRekod(tahun + ' ' + kelas, '', tahunSemasa);
+        // Senarai rekod dimuatkan selepas subjek dipilih; semua subjek satu kelas ialah ~400 dokumen
+        allSenaraiRekod = [];
+        document.getElementById('senaraiSection').style.display = 'none';
     } catch (e) { showToast('Error: ' + e.message, 'error'); }
     hideLoading();
 }
@@ -206,16 +201,10 @@ async function onSubjekChange() {
     const subjekName = subjekVal.split('|')[1];
     showLoading('Memuatkan topik...');
     try {
-        const snap = await firestoreRetry(() =>
-            db.collection('topik_pembelajaran')
-                .where('subjek', '==', subjekName)
-                .where('tahun', '==', tahun)
-                .where('is_subtopik', '==', false).get());
+        const list = (await pbdTopik(subjekName, tahun)).filter(t => t.is_subtopik === false);
         const sel = document.getElementById('inputTopik');
         sel.innerHTML = '<option value="">Pilih Topik</option>';
-        if (snap.empty) { showToast('Tiada topik untuk ' + subjekName + ' Tahun ' + tahun, 'warning'); hideLoading(); return; }
-        const list = [];
-        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        if (!list.length) { showToast('Tiada topik untuk ' + subjekName + ' Tahun ' + tahun, 'warning'); hideLoading(); return; }
         list.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
         list.forEach(t => {
             const txt = t.topik + (t.topik_pembelajaran ? ' - ' + t.topik_pembelajaran : '');
@@ -225,8 +214,8 @@ async function onSubjekChange() {
 
         // Kemaskini senarai rekod & notifikasi semakan
         const kelas = document.getElementById('inputKelas').value;
-        loadSenaraiRekod(tahun + ' ' + kelas, subjekName, tahunSemasa);
-        renderNotiSemakan(tahun + ' ' + kelas, subjekName, tahunSemasa);
+        renderNotiSemakan(tahun + ' ' + kelas, subjekName, tahunSemasa,
+            loadSenaraiRekod(tahun + ' ' + kelas, subjekName, tahunSemasa));
     } catch (e) { showToast('Error: ' + e.message, 'error'); }
     hideLoading();
 }
@@ -243,20 +232,11 @@ async function onTopikChange() {
 
     showLoading('Memuatkan sub-topik...');
     try {
-        const snap = await firestoreRetry(() =>
-            db.collection('topik_pembelajaran')
-                .where('parent_topik_id', '==', topikVal.split('|')[0])
-                .where('is_subtopik', '==', true).get());
+        const list = (await pbdTopik(subjekName, tahun))
+            .filter(s => s.is_subtopik === true && s.parent_topik_id === topikVal.split('|')[0]);
         const sel = document.getElementById('inputSubtopik');
         sel.innerHTML = '<option value="">Pilih Sub-Topik</option>';
-        if (snap.empty) { showToast('Tiada sub-topik', 'warning'); hideLoading(); return; }
-        let list = [];
-        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
-        list = list.filter(s => {
-            if (subjekName && s.subjek !== subjekName) return false;
-            if (tahun && s.tahun !== tahun) return false;
-            return true;
-        });
+        if (!list.length) { showToast('Tiada sub-topik', 'warning'); hideLoading(); return; }
         list.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
         list.forEach(st => sel.add(new Option(st.topik_pembelajaran, st.topik_pembelajaran)));
         sel.disabled = false;
@@ -580,7 +560,7 @@ async function simpanRekodBaru() {
             updatedAt: getTimestamp()
         });
         showToast('✅ Rekod berjaya disimpan! (' + rekodId + ')', 'success');
-        rkKemas(fullKelas, subjekName, tahunSemasa);
+        rkTunda(fullKelas, subjekName, tahunSemasa);
 
         // Refresh senarai dan tukar badge ke edit
         await loadSenaraiRekod(fullKelas, subjekName, tahunSemasa);
@@ -626,7 +606,7 @@ async function kemaskiniRekod() {
 
         const fullKelas  = document.getElementById('inputTahun').value + ' ' + document.getElementById('inputKelas').value;
         const subjekName = document.getElementById('inputSubjek').value.split('|')[1];
-        rkKemas(currentPDFData.kelas || fullKelas, currentPDFData.subjek || subjekName, currentPDFData.tahun_rekod || tahunSemasa);
+        rkTunda(currentPDFData.kelas || fullKelas, currentPDFData.subjek || subjekName, currentPDFData.tahun_rekod || tahunSemasa);
         await loadSenaraiRekod(fullKelas, subjekName, tahunSemasa);
 
     } catch (e) {
@@ -668,12 +648,14 @@ async function loadSenaraiRekod(fullKelas, subjek, tahunRekod) {
 
         if (!allSenaraiRekod.length) {
             section.style.display = 'none';
-            return;
+            return [];
         }
+        const senarai = allSenaraiRekod;
 
         await loadSemakStatus(fullKelas, subjek, tahunRekod);
         renderSenarai();
         section.style.display = 'block';
+        return senarai;
     } catch (e) {
         console.warn('Gagal load senarai:', e.message);
     }
@@ -863,13 +845,9 @@ async function loadRekodKeForm(rekodId) {
         document.getElementById('inputTahun').value = tahun;
 
         // ── STEP 2: Load & set Kelas ──────────────────────────────
-        const muridKelasSnap = await firestoreRetry(() =>
-            db.collection('murid').where('tahun', '==', tahun).where('status', '==', 'AKTIF').get());
-        const kelasSet = new Set();
-        muridKelasSnap.forEach(d => kelasSet.add(d.data().kelas));
         const selKelas = document.getElementById('inputKelas');
         selKelas.innerHTML = '<option value="">Pilih Kelas</option>';
-        Array.from(kelasSet).sort().forEach(k => selKelas.add(new Option(k, k)));
+        ((await pbdSenaraiKelas())[tahun] || []).forEach(k => selKelas.add(new Option(k, k)));
         selKelas.value = kelasOnly;
         selKelas.disabled = false;
         console.log('Kelas set:', kelasOnly, '| dropdown value:', selKelas.value);
@@ -891,11 +869,8 @@ async function loadRekodKeForm(rekodId) {
         console.log('Murid loaded:', allMurid.length);
 
         // ── STEP 4: Load & set Subjek ─────────────────────────────
-        const subjekSnap = await firestoreRetry(() =>
-            db.collection('subjek').where('aktif', '==', true).get());
-        allSubjekData = [];
-        subjekSnap.forEach(d => allSubjekData.push({ id: d.id, ...d.data() }));
-        allSubjekData.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+        const subjekSnap = await pbdSubjekAktif();
+        allSubjekData = subjekSnap;
 
         const selSubjek = document.getElementById('inputSubjek');
         selSubjek.innerHTML = '<option value="">Pilih Subjek</option>';
@@ -916,13 +891,8 @@ async function loadRekodKeForm(rekodId) {
         else allMuridFiltered = [...allMurid];
 
         // ── STEP 5: Load & set Topik ──────────────────────────────
-        const topikSnap = await firestoreRetry(() =>
-            db.collection('topik_pembelajaran')
-                .where('subjek', '==', data.subjek)
-                .where('tahun', '==', tahun)
-                .where('is_subtopik', '==', false).get());
-        const topikList = [];
-        topikSnap.forEach(d => topikList.push({ id: d.id, ...d.data() }));
+        const semuaTopik = await pbdTopik(data.subjek, tahun);
+        const topikList = semuaTopik.filter(t => t.is_subtopik === false);
         topikList.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
 
         const selTopik = document.getElementById('inputTopik');
@@ -943,13 +913,7 @@ async function loadRekodKeForm(rekodId) {
         const selSubtopik = document.getElementById('inputSubtopik');
         selSubtopik.innerHTML = '<option value="">Pilih Sub-Topik</option>';
         if (topikId) {
-            const stSnap = await firestoreRetry(() =>
-                db.collection('topik_pembelajaran')
-                    .where('parent_topik_id', '==', topikId)
-                    .where('is_subtopik', '==', true).get());
-            let stList = [];
-            stSnap.forEach(d => stList.push({ id: d.id, ...d.data() }));
-            stList = stList.filter(s => s.subjek === data.subjek && s.tahun === tahun);
+            const stList = semuaTopik.filter(s => s.is_subtopik === true && s.parent_topik_id === topikId);
             stList.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
             stList.forEach(st => selSubtopik.add(new Option(st.topik_pembelajaran, st.topik_pembelajaran)));
         }
@@ -1013,7 +977,7 @@ async function confirmHapus() {
     try {
         const dihapus = (await db.collection('rekod_pbd').doc(hapusTargetId).get()).data();
         await db.collection('rekod_pbd').doc(hapusTargetId).delete();
-        if (dihapus) rkKemas(dihapus.kelas, dihapus.subjek, dihapus.tahun_rekod);
+        if (dihapus) rkTunda(dihapus.kelas, dihapus.subjek, dihapus.tahun_rekod);
         showToast('✅ Rekod berjaya dipadamkan', 'success');
 
         // Jika rekod yang dipadam adalah yang sedang diedit, reset
@@ -1133,7 +1097,7 @@ async function janaPDF() {
 }
 
 // ── NOTIFIKASI SEMAKAN — SENARAI PERLU DIPERBAIKI ────────────────────────────
-async function renderNotiSemakan(kelas, subjek, tahunRekod) {
+async function renderNotiSemakan(kelas, subjek, tahunRekod, janjiSenarai) {
     const panel = document.getElementById('notiSemakanPanel');
     if (!panel) return;
     panel.style.display = 'none';
@@ -1141,42 +1105,13 @@ async function renderNotiSemakan(kelas, subjek, tahunRekod) {
     if (!kelas || !subjek) return;
 
     try {
-        // Query semakan tanpa filter kelas — tapis dalam JS untuk handle format kelas berbeza
-        const [rekodSnap, semakSnap] = await Promise.all([
-            firestoreRetry(() =>
-                db.collection('rekod_pbd')
-                    .where('kelas', '==', kelas)
-                    .where('subjek', '==', subjek)
-                    .where('tahun_rekod', '==', tahunRekod)
-                    .get()),
-            firestoreRetry(() =>
-                db.collection('semakan_penilaian')
-                    .where('subjek', '==', subjek)
-                    .where('tahun_rekod', '==', tahunRekod)
-                    .get())
-        ]);
-
-        // Normalkan kelas untuk perbandingan — buang perbezaan format (nombor vs perkataan)
-        const kelasNorm = kelas.trim().toUpperCase();
-        const kelasParts = kelasNorm.split(' ');
-        const kelasNama = kelasParts.length > 1 ? kelasParts.slice(1).join(' ') : kelasNorm;
-
-        // Bina map semakan
-        // Tapis semakan — match kelas penuh ATAU kelas nama sahaja (handle format nombor vs perkataan)
-        const semakMap = {};
-        semakSnap.forEach(d => {
-            const data = d.data();
-            const dKelas = (data.kelas || '').trim().toUpperCase();
-            const dKelasNama = dKelas.includes(' ') ? dKelas.split(' ').slice(1).join(' ') : dKelas;
-            if (dKelas === kelasNorm || dKelasNama === kelasNama) {
-                semakMap[data.penilaian] = { id: d.id, ...data };
-            }
-        });
+        /* Padanan tepat ikut kelas penuh. Dahulu dipadankan ikut nama kelas sahaja, jadi
+           LIMA INTEL menerima notis semakan EMPAT INTEL. */
+        const [rekodList, semakMap] = await Promise.all([janjiSenarai, statusSemakan(kelas, subjek, tahunRekod)]);
 
         // Kira rekod PERLU_BAIKI dan status setiap penilaian
         const perluBaiki = [];
-        rekodSnap.forEach(d => {
-            const data = d.data();
+        (rekodList || []).forEach(data => {
             const bulan = data.tarikh_string ? parseInt(data.tarikh_string.substring(5,7)) : 0;
             const penilaian = bulan >= 1 && bulan <= 5 ? 'P1' : bulan >= 6 && bulan <= 10 ? 'P2' : null;
             if (!penilaian) return;
@@ -1186,7 +1121,7 @@ async function renderNotiSemakan(kelas, subjek, tahunRekod) {
                 if (!perluBaiki.find(x => x.key === key)) {
                     perluBaiki.push({
                         key,
-                        rekodId:   d.id,
+                        rekodId:   data.id,
                         topik:     data.topik || '-',
                         topikDesc: data.topik_pembelajaran_main || '',
                         subTopik:  data.sub_topik || '-',

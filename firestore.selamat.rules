@@ -95,6 +95,13 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
     }
 
+    // Senarai kelas dan versi topik (jimat bacaan). Guru sudah boleh menulis murid
+    // dan topik, jadi ini tidak menambah kuasa.
+    match /config/pilihan {
+      allow create, update: if isGuru()
+        && request.resource.data.keys().hasOnly(['kelas', 'versi', 'dikemas']);
+    }
+
     match /semakan_penilaian/{id} {
       allow read: if isGuru();
       allow create, delete: if isPenyemak();

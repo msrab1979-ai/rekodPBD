@@ -5,6 +5,7 @@
 
 let allMurid = [];
 let deleteItem = null;
+let paparSemua = false;   // seluruh sekolah ialah ~1,100 bacaan, jadi hanya bila diminta
 
 // ============================================================================
 // INITIALIZE
@@ -31,17 +32,7 @@ async function loadKelasList() {
     }
     
     try {
-        const snapshot = await db.collection('murid')
-            .where('tahun', '==', tahun)
-            .where('status', '==', 'AKTIF')
-            .get();
-        
-        const kelasSet = new Set();
-        snapshot.forEach(doc => {
-            kelasSet.add(doc.data().kelas);
-        });
-        
-        const kelasList = Array.from(kelasSet).sort();
+        const kelasList = (await pbdSenaraiKelas())[tahun] || [];
         kelasList.forEach(kelas => {
             const option = new Option(kelas, kelas);
             selectKelas.add(option);
@@ -58,7 +49,15 @@ async function loadKelasList() {
 // LOAD MURID LIST
 // ============================================================================
 
+function paparSemuaMurid() { paparSemua = true; return loadMuridList(); }
+
 async function loadMuridList() {
+    if (!document.getElementById('filterTahun').value && !paparSemua) {
+        allMurid = [];
+        document.getElementById('muridCount').style.display = 'none';
+        document.getElementById('muridTableBody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#555;"><p style="margin-bottom:14px;">Pilih Tahun dan Kelas di atas untuk melihat senarai murid, atau taip nama murid.</p><button class="btn btn-primary" onclick="paparSemuaMurid()">Papar semua murid</button></td></tr>';
+        return;
+    }
     showLoading('Loading murid...');
     
     try {
@@ -144,7 +143,12 @@ function searchMurid() {
     const searchTerm = document.getElementById('searchNama').value.trim().toLowerCase();
     
     if (!searchTerm) {
-        displayMuridTable(allMurid);
+        if (allMurid.length) displayMuridTable(allMurid); else loadMuridList();
+        return;
+    }
+    // Belum pilih tahun: cari dalam seluruh sekolah, dibaca sekali sahaja
+    if (!allMurid.length && !paparSemua && !document.getElementById('filterTahun').value) {
+        if (searchTerm.length >= 3) paparSemuaMurid().then(searchMurid);
         return;
     }
     
@@ -275,7 +279,9 @@ async function saveMurid() {
         };
         
         if (editNoKp) {
+            const asal = allMurid.find(m => m.noKp === editNoKp) || {};
             await db.collection('murid').doc(editNoKp).update(muridData);
+            await pbdKemasKelas([[tahun, kelas], [asal.tahun, asal.kelas]]);
             showToast('✅ Murid berjaya dikemaskini', 'success');
         } else {
             const existingDoc = await db.collection('murid').doc(noKp).get();
@@ -287,6 +293,7 @@ async function saveMurid() {
             
             muridData.tarikhDaftar = getTimestamp();
             await db.collection('murid').doc(noKp).set(muridData);
+            await pbdKemasKelas([[tahun, kelas]]);
 
             /* Masukkan ke semua rekod sedia ada kelasnya dengan TP 0
                (belum dinilai) — guru mengisinya melalui Isi Pantas PBD. */
@@ -326,6 +333,7 @@ async function confirmDelete() {
     
     try {
         await db.collection('murid').doc(deleteItem.noKp).delete();
+        await pbdKemasKelas([[deleteItem.tahun, deleteItem.kelas]]);
 
         /* Rekod PBD menyimpan salinan senarai murid. Tanpa langkah ini murid
            yang dipadam terus muncul dalam Analisa. */

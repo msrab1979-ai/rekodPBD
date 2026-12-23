@@ -150,10 +150,26 @@ Turutan WAJIB (terbalik = semua orang terkunci keluar):
 6. `KESELAMATAN_AKTIF = true` → deploy hosting → uji → salin `firestore.selamat.rules` ke `firestore.rules` → deploy rules.
 7. Padam `adminPassword`/`semakPassword` daripada `config/system_settings`.
 
-Rules diuji 2026-12-23 melalui Rules Test API (tanpa deploy): 131/131 selamat (termasuk `kelas_guru`), 19/19 peralihan.
+Rules diuji 2026-12-23 melalui Rules Test API (tanpa deploy): 137/137 selamat (termasuk `kelas_guru`, `config/pilihan`), 19/19 peralihan.
 Selepas aktif, `jana-data.mjs` dengan `PBD_EMEL`/`PBD_KOD` TIDAK lagi berfungsi (Google sahaja);
 guna "Kira semula sesi semasa".
 Mockup: `node mockup/bina-login.mjs` (kod sebenar + Google/Thumbin tiruan).
+
+## Jimat bacaan Firestore (had percuma 50,000 sehari)
+
+- `config/pilihan` = `{kelas: {SATU: [...]}, versi, dikemas}`. Dropdown kelas = `pbdSenaraiKelas()` (1 bacaan, dahulu ~1,100).
+  **Yang menulis `murid` MESTI memanggil `pbdKemasKelas([[tahun, kelas], ...])`; yang menulis topik atau subjek
+  MESTI memanggil `pbdKemasVersi()`.** Kini: `murid.js`, `admin.js`, `daftar-topik.js`. Mengubah murid terus
+  dalam Console tidak dikesan: padam medan `kelas` dalam `config/pilihan` dan ia dibina semula sendiri.
+- `pbdTopik`, `pbdSubjek`, `pbdTahunAda` disimpan pada peranti (`pbd_simpan_*`) sehingga `versi` bertukar.
+- `rkTunda` (simpanan guru) mengira ringkasan 90 saat selepas simpanan terakhir atau bila beralih tab; giliran
+  dalam `pbd_rk_tunggu` disambung oleh halaman seterusnya. `rkKemas` = terus (tulisan pukal).
+- `semakan.js` membaca `ringkasan_pbd` (medan `tempoh`), bukan 16,000 rekod. Sesi 2026 hanya selepas "Kira semula
+  sesi semasa" ditekan (`config/ringkasan_2026.versi` ≥ 2); 2027 sentiasa. Sebelum itu ia masih membaca semua rekod.
+- `ringkasan_pbd.tempoh.*.guru` mengandungi nama guru untuk Semakan. Jangan paparkannya pada dashboard.
+- `analisa.js`: rekod kelas disimpan 5 minit dalam halaman (`anaAmbil`); tulis pukal mesti memanggil `anaLupa()`.
+  **Keputusan Kelas (SPPB) sentiasa membaca baharu. Jangan simpan.**
+- Halaman utama membaca semakan ikut kelas guru sahaja; jangan baca satu sesi (~1,000 dokumen kelak).
 
 ## Pantang Firestore
 
@@ -466,8 +482,9 @@ Semua tajuk DIKIRA daripada data — jangan tulis angka terus.
 - **2026** dibaca daripada `dashboard-data.js` (statik) sehingga `config/ringkasan_2026` wujud.
 - **2027 dan seterusnya** dibaca daripada koleksi `ringkasan_pbd`: satu dokumen bagi setiap
   sesi+kelas+subjek (~500), dikira semula oleh `rkKemas()` selepas setiap simpan/padam.
-- **Setiap tempat yang menulis `rekod_pbd` MESTI memanggil `rkKemas`.** Kini: `buku.js`,
+- **Setiap tempat yang menulis `rekod_pbd` MESTI memanggil `rkKemas` atau `rkTunda`.** Kini: `buku.js`,
   `rekod.js`, `rekod-pbd.js`, `isipantas.js`, `sync-murid.js`, `admin.js` (reset).
+- Dashboard menyimpan agregat pada peranti (`pbd_dash_*`): 15 minit sesi semasa, 7 hari sesi lepas.
 - Tetapan sistem → "Kira semula sesi semasa" membina semula semuanya (~16,000 bacaan).
 - `ringkasan_pbd` perlukan peraturan Firestore (sudah ditambah dalam kedua-dua fail rules);
   tanpa deploy rules, ringkasan gagal senyap dan dashboard 2027 kekal kosong.

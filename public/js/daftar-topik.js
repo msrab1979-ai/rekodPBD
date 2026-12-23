@@ -208,10 +208,12 @@ async function saveTopik() {
 
         if (topikId) {
             await db.collection('topik_pembelajaran').doc(topikId).update(topikData);
+            await pbdKemasVersi();
             showToast('✅ Topik dikemaskini', 'success');
         } else {
             topikData.createdAt = getTimestamp();
             await db.collection('topik_pembelajaran').add(topikData);
+            await pbdKemasVersi();
             showToast('✅ Topik ditambah', 'success');
         }
         closeModal('modalTopik');
@@ -427,10 +429,12 @@ async function saveSubtopik() {
 
         if (subtopikId) {
             await db.collection('topik_pembelajaran').doc(subtopikId).update(subtopikData);
+            await pbdKemasVersi();
             showToast('✅ Sub-topik dikemaskini', 'success');
         } else {
             subtopikData.createdAt = getTimestamp();
             await db.collection('topik_pembelajaran').add(subtopikData);
+            await pbdKemasVersi();
             showToast('✅ Sub-topik ditambah', 'success');
         }
         closeModal('modalSubtopik');
@@ -455,6 +459,7 @@ async function confirmDelete() {
     closeModal('modalConfirmDelete');
     try {
         await db.collection('topik_pembelajaran').doc(deleteItem.id).delete();
+        await pbdKemasVersi();
         showToast('✅ Berjaya dipadam', 'success');
         if (deleteItem.type === 'topik') loadTopikList();
         else loadSubtopikList();

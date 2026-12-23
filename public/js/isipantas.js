@@ -159,13 +159,7 @@ async function ipLoadTahun() {
     document.getElementById('ip-kelas').innerHTML = '<option value="">Pilih Kelas</option>';
     if (!subjek) return;
     try {
-        const snap = await firestoreRetry(() =>
-            db.collection('topik_pembelajaran').where('subjek','==',subjek).get());
-        const set = new Set();
-        snap.forEach(d => { if (d.data().tahun) set.add(d.data().tahun); });
-        const urut = ['SATU','DUA','TIGA','EMPAT','LIMA','ENAM'];
-        Array.from(set).sort((a,b) => urut.indexOf(a) - urut.indexOf(b))
-            .forEach(t => sel.add(new Option(t, t)));
+        (await pbdTahunAda(subjek)).forEach(t => sel.add(new Option(t, t)));
     } catch(e) { console.error(e); showToast('Gagal memuat darjah', 'error'); }
 }
 
@@ -175,11 +169,7 @@ async function ipLoadKelas() {
     sel.innerHTML = '<option value="">Pilih Kelas</option>';
     if (!tahun) return;
     try {
-        const snap = await firestoreRetry(() =>
-            db.collection('murid').where('tahun','==',tahun).where('status','==','AKTIF').get());
-        const set = new Set();
-        snap.forEach(d => { if (d.data().kelas) set.add(d.data().kelas); });
-        Array.from(set).sort().forEach(k => sel.add(new Option(k, k)));
+        ((await pbdSenaraiKelas())[tahun] || []).forEach(k => sel.add(new Option(k, k)));
     } catch(e) { console.error(e); showToast('Gagal memuat kelas', 'error'); }
 }
 
@@ -212,8 +202,7 @@ async function ipJana() {
 
         // Tiga query serentak — elak menunggu berturutan
         const [snapTopik, snapRekod, snapMurid] = await Promise.all([
-            firestoreRetry(() => db.collection('topik_pembelajaran')
-                .where('subjek','==',subjek).where('tahun','==',tahun).get()),
+            pbdTopik(subjek, tahun),
             firestoreRetry(() => db.collection('rekod_pbd')
                 .where('subjek','==',subjek).where('kelas','==',fullKelas)
                 .where('tahun_rekod','==',sesi).get()),
@@ -223,9 +212,8 @@ async function ipJana() {
 
         // Subtopik sahaja — itulah unit rekod PBD
         const topik = [], induk = {};
-        snapTopik.forEach(d => {
-            const t = d.data();
-            if (!t.is_subtopik) induk[d.id] = t;
+        snapTopik.forEach(t => {
+            if (!t.is_subtopik) induk[t.id] = t;
             else if (t.aktif !== false) topik.push(t);
         });
         /* Topik utama datang daripada dokumen INDUK, sama seperti rekod.html.
@@ -805,6 +793,7 @@ async function ipSimpan() {
         if (pilihSah.length) lapor.push(pilihSah.length + ' dijana');
         if (ditulis)      lapor.push(ditulis + ' ditulis semula');
         showToast('✅ ' + lapor.join(' · ') + '. Semak di tab Keputusan Kelas.', 'success');
+        anaLupa();
         rkKemas(k.fullKelas, k.subjek, k.sesi);   // dashboard
 
     } catch(e) {
@@ -1032,6 +1021,7 @@ async function ipBuangPilihan() {
         hideLoading();
         ipTutup();
         showToast('✅ ' + semua.length + ' rekod dibuang', 'success');
+        anaLupa();
         const sesiBuang = await dapatkanTahunSemasa();
         rkKemasBanyak(dipilih.map(k => ({ kelas: k.kelas, subjek: k.subjek, tahun_rekod: sesiBuang })));
 

@@ -106,8 +106,8 @@ const terbanyak = s => { const n = {}; s.forEach(k => { n[k.subjek] = (n[k.subje
 async function bukaPilih() {
     memuat = true; showLoading('Memuatkan kelas...');
     try {
-        const [peta, sj] = await Promise.all([pbdSenaraiKelas(), firestoreRetry(() => db.collection('subjek').where('aktif', '==', true).get())]);
-        const nama = []; sj.forEach(d => nama.push(d.data().subjek));
+        const [peta, sj] = await Promise.all([pbdSenaraiKelas(), pbdSubjekAktif()]);
+        const nama = sj.map(s => s.subjek);
         const x = { peta, ada: {}, subjek: nama.sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b))), pilih: senaraiKelas(), cadang: 0, tolak: [] };
         if (daftarAktif(sesi)) { saya = await daftarSaya(emel, namaGuruTersimpan()); D = await daftarBaca(sesi); }
         /* Jadual waktu MyClass: cadangan sahaja. Jika gagal, guru memilih sendiri. */
@@ -122,11 +122,10 @@ async function bukaPilih() {
     memuat = false; hideLoading();
 }
 /* Tahun yang mempunyai topik bagi satu subjek. Tahun tanpa topik ialah jalan mati,
-   jadi ia tidak ditawarkan. Satu dokumen setiap tahun; satu tahun penuh ~1,100. */
+   jadi ia tidak ditawarkan. */
 function tahunAda(x, subjek) {
-    return x.ada[subjek] || (x.ada[subjek] = Promise.all(TAHUN_LIST.map(async t =>
-        (await db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', t).limit(1).get()).empty ? '' : t))
-        .then(a => (x.ada[subjek].siap = new Set(a.filter(Boolean)))).catch(e => { console.warn('Tahun bagi subjek:', e.message); return (x.ada[subjek].siap = new Set(TAHUN_LIST)); }));
+    return x.ada[subjek] || (x.ada[subjek] = pbdTahunAda(subjek)
+        .then(a => (x.ada[subjek].siap = new Set(a))).catch(e => { console.warn('Tahun bagi subjek:', e.message); return (x.ada[subjek].siap = new Set(TAHUN_LIST)); }));
 }
 function lukisPilih() {
     const el = $('s-pilih'); el.hidden = !P || !namaGuruTersimpan() || tukarNama; if (el.hidden) { el.innerHTML = ''; return; }
@@ -161,6 +160,7 @@ async function pilih(a, b) {
         tulisStor('pbd_kelas_saya', s);
         if (tolak.length) { P.pilih = s; P.tolak = tolak; P.cadang = 0; lukis(); scrollTo(0, 0); return; }   // guru lain mendaftar sebentar tadi
         P = null; lukis(); scrollTo(0, 0); showToast(s.length + ' kelas disimpan dalam senarai anda', 'success');
+        muatSemakan().catch(e => console.warn('Status semakan:', e.message));
     }
     if (a === 'p-subjek') { const x = P; x.s = b.dataset.v; const janji = tahunAda(x, x.s); lukisPilih(); await janji; if (P !== x || x.s !== b.dataset.v) return; lukisPilih();
         $('p-kelas').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
@@ -188,6 +188,18 @@ $('laman').addEventListener('click', e => {
     if (b.dataset.a === 'buang') buangKelas(JSON.parse(b.dataset.k));
 });
 
+/* Status semakan kelas guru ini sahaja. Membaca seluruh sesi boleh mencecah ~1,000
+   dokumen setiap kali seorang guru membuka halaman utama. */
+const semakanSiap = {};
+async function muatSemakan() {
+    await Promise.all(senaraiKelas().map(async k => {
+        const id = [k.tahun, k.kelas, k.subjek].join('|'); if (semakanSiap[id]) return; semakanSiap[id] = 1;
+        try { const s = await statusSemakan(k.tahun + ' ' + k.kelas, k.subjek, sesi); semakan.push(...Object.values(s).filter(Boolean)); }
+        catch (e) { delete semakanSiap[id]; throw e; }
+    }));
+    lukisSenarai();
+}
+
 async function mula(akaun) {
     /* Guru biasa tidak perlu melihat pautan yang akan menolaknya. */
     admin = !akaun || akaun.peranan !== 'guru'; emel = (akaun && akaun.emel) || '';
@@ -197,8 +209,7 @@ async function mula(akaun) {
         // Kali pertama log masuk pada peranti ini: cari kelas atas nama akaun
         else if (KESELAMATAN_AKTIF && namaGuruTersimpan() && !senaraiKelas().length && bacaStor('pbd_dicari', '') !== namaGuruTersimpan() + sesi) { tulisStor('pbd_dicari', namaGuruTersimpan() + sesi); await cariKelas(namaGuruTersimpan()); }
         sedia = true; lukis();
-        (await firestoreRetry(() => db.collection('semakan_penilaian').where('tahun_rekod', '==', sesi).get())).forEach(d => semakan.push(d.data()));
-        lukisSenarai();
+        await muatSemakan();
         if (location.hash === '#tambah' && namaGuruTersimpan()) { history.replaceState(null, '', location.pathname); bukaPilih(); }
     } catch (e) { sesi = sesi || String(new Date().getFullYear()); sedia = true; lukis(); showToast('Sebahagian maklumat tidak dapat dimuatkan: ' + e.message, 'error'); }
 }

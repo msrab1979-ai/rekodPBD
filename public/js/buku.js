@@ -74,18 +74,18 @@ async function muat() {
     try {
         S.sesi = await dapatkanTahunSemasa();
         const [sTopik, sMurid, sRekod, sSubjek, semak] = await Promise.all([
-            firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', K.subjek).where('tahun', '==', K.tahun).get()),
+            pbdTopik(K.subjek, K.tahun),
             firestoreRetry(() => db.collection('murid').where('tahun', '==', K.tahun).where('kelas', '==', K.kelas).where('status', '==', 'AKTIF').get()),
             firestoreRetry(() => db.collection('rekod_pbd').where('kelas', '==', fullKelas).where('subjek', '==', K.subjek).where('tahun_rekod', '==', S.sesi).get()),
-            firestoreRetry(() => db.collection('subjek').where('subjek', '==', K.subjek).get()),
+            pbdSubjek(),
             statusSemakan(fullKelas, K.subjek, S.sesi)
         ]);
-        const sj = sSubjek.empty ? {} : sSubjek.docs[0].data();
+        const sj = sSubjek.find(s => s.subjek === K.subjek) || {};
         S.idSubjek = sj.id_subjek || '';
         S.semak = semak;
 
         const induk = [], sub = [];
-        sTopik.forEach(d => { const x = { id: d.id, ...d.data() }; if (x.aktif !== false) (x.is_subtopik ? sub : induk).push(x); });
+        sTopik.forEach(x => { if (x.aktif !== false) (x.is_subtopik ? sub : induk).push(x); });
         const urut = (a, b) => (a.urutan || 0) - (b.urutan || 0);
         induk.sort(urut); sub.sort(urut);
         const ada = new Set(induk.map(t => t.id));
@@ -318,7 +318,7 @@ async function simpan() {
     if (tanpaTP.length) showToast('Isi TP dahulu untuk ' + tanpaTP.slice(0, 4).join(', '), 'error');
     if (gagal.length) showToast('Tidak dapat disimpan: ' + gagal[0] + '. Draf masih ada, cuba lagi.', 'error');
     simpanKemajuan(); lukis();
-    if (siap) rkKemas(fullKelas, K.subjek, S.sesi);
+    if (siap) rkTunda(fullKelas, K.subjek, S.sesi);
 }
 
 /* Halaman utama memaparkan kemajuan daripada sini, tanpa membaca rekod semula. */

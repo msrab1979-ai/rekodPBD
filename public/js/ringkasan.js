@@ -5,12 +5,14 @@
 // dikira semula setiap kali rekod kelas itu disimpan, dijana atau dipadam.
 // Dashboard membaca ringkasan ini (~500 dokumen) dan bukan rekod_pbd (16,000+).
 //
-//   rkKemas(kelas, subjek, sesi)  selepas menulis atau memadam rekod
+//   rkKemas(kelas, subjek, sesi)  selepas menulis atau memadam rekod secara pukal
+//   rkTunda(kelas, subjek, sesi)  selepas guru menyimpan: beberapa simpanan = satu kiraan
+//   rkKelasSesi(sesi, subjek)     kelas yang ada rekod, untuk dropdown sesi lama
 //   rkSemua(sesi)                 kira semula semuanya (Tetapan sistem)
 //   rkGabung(docs, sesi)          ringkasan → bentuk DATA dashboard
 //
 // SESIAPA YANG MENAMBAH TEMPAT BAHARU YANG MENULIS rekod_pbd MESTI memanggil
-// rkKemas selepasnya, jika tidak dashboard ketinggalan.
+// rkKemas atau rkTunda selepasnya, jika tidak dashboard dan Semakan ketinggalan.
 // Fail ini juga dibaca oleh dashboard/jana-data.mjs (RK_KOD, RK_TERAS).
 // ============================================================================
 
@@ -40,9 +42,12 @@ const rkId = (kelas, subjek, sesi) => sesi + '_' + rkCincang(kelas + '|' + subje
 /* Rekod satu kelas + satu subjek → satu ringkasan. TP 0 = belum dinilai. */
 function rkBina(kelas, subjek, sesi, rekod, jantina) {
   const hist = [0, 0, 0, 0, 0, 0], murid = {}, unit = {};
+  const tempoh = { P1: [0, new Set(), ''], P2: [0, new Set(), ''] };   // untuk halaman Semakan
   let tahun = kelas.split(' ')[0];
   rekod.forEach(r => {
     if (r.tahun) tahun = r.tahun;
+    const tk = r.tarikh_string || '', T = tk.slice(0, 4) !== String(sesi) ? null : tk.slice(5) <= '05-31' ? tempoh.P1 : tk.slice(5) >= '06-01' && tk.slice(5) <= '10-31' ? tempoh.P2 : null;
+    if (T) { T[0]++; T[2] = T[2] || r.nama_guru || ''; (r.murid || []).forEach(m => T[1].add(m.noKp)); }
     const utama = r.topik_pembelajaran_main;
     const nama = String((utama && utama !== r.sub_topik ? utama : r.topik) || '-').replace(/\s+/g, ' ').trim();
     const u = unit[nama] || (unit[nama] = { nama, s: 0, n: 0, l: 0 });
@@ -54,7 +59,8 @@ function rkBina(kelas, subjek, sesi, rekod, jantina) {
       x[0] += tp; x[1]++;
     });
   });
-  return { sesi: String(sesi), tahun, kelas, subjek, rekod: rekod.length, hist, murid, unit: Object.values(unit).filter(u => u.n) };
+  return { sesi: String(sesi), tahun, kelas, subjek, rekod: rekod.length, hist, murid,
+    tempoh: Object.fromEntries(Object.entries(tempoh).map(([k, [n, m, guru]]) => [k, { n, m: m.size, guru }])), unit: Object.values(unit).filter(u => u.n) };
 }
 
 /* Sama seperti kptPurataMurid: purata topik yang dinilai sahaja, dibundarkan. */
@@ -103,42 +109,93 @@ function rkJantinaKelas(kelas) {
   })().catch(e => { delete rkJantina[kelas]; throw e; }));
 }
 
+const RK_VERSI = 2;   // 2 = ada `tempoh`, diperlukan oleh halaman Semakan
+
+/* Kelas yang ringkasannya belum dikira, disimpan pada peranti. Jika halaman ditutup
+   atau rangkaian terputus, ia dikira pada kali seterusnya PBD dibuka. */
+const rkBaca = () => { try { return JSON.parse(localStorage.getItem('pbd_rk_tunggu')) || {}; } catch (e) { return {}; } };
+const rkTulis = o => { try { localStorage.setItem('pbd_rk_tunggu', JSON.stringify(o)); } catch (e) { /* storan disekat */ } };
+const rkTanda = (kelas, subjek, sesi) => { const k = [sesi, kelas, subjek].join('|'), o = rkBaca(); o[k] = Date.now(); rkTulis(o); return [k, o[k]]; };
+
 /* Tidak pernah membuang ralat: rekod guru sudah selamat disimpan, dan kegagalan
-   di sini hanya bermakna dashboard lewat sehingga simpanan seterusnya. */
+   di sini hanya bermakna dashboard lewat sehingga percubaan seterusnya. */
 async function rkKemas(kelas, subjek, sesi) {
+  if (!kelas || !subjek || !sesi) return false;
+  const [kunci, masa] = rkTanda(kelas, subjek, sesi);
   try {
-    if (!kelas || !subjek || !sesi) return;
     const [snap, jantina] = await Promise.all([
-      db.collection('rekod_pbd').where('kelas', '==', kelas).where('subjek', '==', subjek).where('tahun_rekod', '==', String(sesi)).get(),
+      db.collection('rekod_pbd').where('kelas', '==', kelas).where('subjek', '==', subjek).where('tahun_rekod', '==', String(sesi)).get({ source: 'server' }),
       rkJantinaKelas(kelas)]);
     const d = rkBina(kelas, subjek, sesi, snap.docs.map(x => x.data()), jantina);
     await db.collection('ringkasan_pbd').doc(rkId(kelas, subjek, sesi)).set({ ...d, dikemas: getTimestamp() });
-  } catch (e) { console.warn('Ringkasan dashboard tidak dikemas kini:', kelas, subjek, e.message); }
+    const o = rkBaca(); if (o[kunci] === masa) { delete o[kunci]; rkTulis(o); }   // disimpan lagi semasa mengira → kekal menunggu
+    return true;
+  } catch (e) { console.warn('Ringkasan dashboard tidak dikemas kini:', kelas, subjek, e.message); return false; }
+}
+
+/* Mengira semula membaca SEMUA rekod kelas itu (sehingga ~70 dokumen). Guru menyimpan
+   satu kemahiran pada satu masa, jadi kiraan menunggu sehingga guru berhenti 90 saat
+   atau beralih daripada halaman ini. */
+let rkJam = 0, rkSibuk = null;
+function rkJadual(ms) { clearTimeout(rkJam); rkJam = setTimeout(rkSelesai, ms); }
+function rkTunda(kelas, subjek, sesi) { if (kelas && subjek && sesi) { rkTanda(kelas, subjek, sesi); rkJadual(90000); } }
+function rkSelesai() {
+  return rkSibuk || (rkSibuk = (async () => {
+    for (const k of Object.keys(rkBaca())) { const [sesi, kelas, subjek] = k.split('|'); if (!await rkKemas(kelas, subjek, sesi)) break; }
+  })().finally(() => { rkSibuk = null; }));
+}
+if (typeof document !== 'undefined') {
+  const ada = () => Object.keys(rkBaca()).length;
+  // Beralih tab atau mengunci telefon. Jika halaman ditinggalkan terus, pemasa mati dan halaman seterusnya menyambung.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ada()) rkJadual(1500); });
+  if (typeof pbdSesiLog !== 'undefined') pbdSesiLog.then(() => { if (ada()) rkJadual(8000); });
 }
 
 async function rkKemasBanyak(pasangan) {           // [{kelas, subjek, tahun_rekod}]
   const unik = {}; pasangan.forEach(r => { unik[[r.kelas, r.subjek, r.tahun_rekod].join('|')] = r; });
+  Object.values(unik).forEach(r => rkTanda(r.kelas, r.subjek, r.tahun_rekod));
   for (const r of Object.values(unik)) { await rkKemas(r.kelas, r.subjek, r.tahun_rekod); await new Promise(z => setTimeout(z, 0)); }
+}
+
+/* Sejak 2027 setiap simpanan mengemas kini ringkasan, jadi ia lengkap dari hari pertama.
+   2026 bermula sebelum ringkasan wujud: lengkap hanya selepas "Kira semula". */
+let rkLengkapSesi = {};
+function rkLengkap(sesi) {
+  return rkLengkapSesi[sesi] || (rkLengkapSesi[sesi] = +sesi >= 2027 ? Promise.resolve(true)
+    : db.collection('config').doc('ringkasan_' + sesi).get().then(d => d.exists && !!d.data().lengkap && d.data().versi >= RK_VERSI)
+      .catch(() => { delete rkLengkapSesi[sesi]; return false; }));
+}
+/* {TAHUN: [kelas]} bagi kelas yang ada rekod dalam satu sesi; null jika ringkasan belum lengkap. */
+const rkPeta = {};
+function rkKelasSesi(sesi, subjek) {
+  const k = sesi + '|' + subjek;
+  return rkPeta[k] || (rkPeta[k] = (async () => {
+    if (!await rkLengkap(sesi)) return null;
+    const peta = {}; (await db.collection('ringkasan_pbd').where('sesi', '==', String(sesi)).where('subjek', '==', subjek).get()).forEach(d => {
+      const r = d.data(); if (r.rekod > 0) (peta[r.tahun] = peta[r.tahun] || []).push(r.kelas.replace(r.tahun + ' ', '')); });
+    Object.values(peta).forEach(a => a.sort()); return peta;
+  })().catch(e => { delete rkPeta[k]; throw e; }));
 }
 
 /* Kira semula seluruh sesi, satu kelas pada satu masa (lihat Pantang Firestore). */
 async function rkSemua(sesi, kemajuan) {
   const lama = new Set(); (await db.collection('ringkasan_pbd').where('sesi', '==', String(sesi)).get()).forEach(d => lama.add(d.id));
-  const kelasSemua = new Set(); (await db.collection('murid').get()).forEach(d => { const m = d.data(); if (m.tahun && m.kelas) kelasSemua.add(m.tahun + ' ' + m.kelas); });
-  let i = 0, n = 0;
-  for (const kelas of [...kelasSemua].sort()) {
-    if (kemajuan) kemajuan(++i, kelasSemua.size);
-    const jantina = await rkJantinaKelas(kelas), ikut = {};
+  const jantinaKelas = {}; (await db.collection('murid').get()).forEach(d => { const m = d.data(); if (m.tahun && m.kelas) { const k = m.tahun + ' ' + m.kelas; (jantinaKelas[k] = jantinaKelas[k] || {})[m.noKp || d.id] = m.jantina; } });
+  const kelasSemua = Object.keys(jantinaKelas).sort(); let i = 0, n = 0;
+  for (const kelas of kelasSemua) {
+    if (kemajuan) kemajuan(++i, kelasSemua.length);
+    const ikut = {};
     (await db.collection('rekod_pbd').where('kelas', '==', kelas).where('tahun_rekod', '==', String(sesi)).get())
       .forEach(d => { const r = d.data(); (ikut[r.subjek] = ikut[r.subjek] || []).push(r); });
     for (const subjek of Object.keys(ikut)) {
       const id = rkId(kelas, subjek, sesi); lama.delete(id); n++;
-      await db.collection('ringkasan_pbd').doc(id).set({ ...rkBina(kelas, subjek, sesi, ikut[subjek], jantina), dikemas: getTimestamp() });
+      await db.collection('ringkasan_pbd').doc(id).set({ ...rkBina(kelas, subjek, sesi, ikut[subjek], jantinaKelas[kelas]), dikemas: getTimestamp() });
     }
     await new Promise(r => setTimeout(r, 0));
   }
   for (const id of lama) await db.collection('ringkasan_pbd').doc(id).delete();   // kelas/subjek yang rekodnya sudah tiada
-  // Menandakan sesi ini lengkap: dashboard berhenti menggunakan fail statik
-  await db.collection('config').doc('ringkasan_' + sesi).set({ lengkap: true, dikemas: getTimestamp() });
+  // Menandakan sesi ini lengkap: dashboard berhenti menggunakan fail statik, Semakan berhenti membaca semua rekod
+  await db.collection('config').doc('ringkasan_' + sesi).set({ lengkap: true, versi: RK_VERSI, dikemas: getTimestamp() });
+  rkLengkapSesi = {};
   return n;
 }

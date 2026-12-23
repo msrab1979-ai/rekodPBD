@@ -181,24 +181,111 @@ function tarikhLalai(penilaian, sesi) {
 
 function penguasaanTP(tp) { return tp >= 3 ? 'Menguasai' : 'Belum Menguasai'; }
 
-/* Senarai kelas {TAHUN: [kelas]} daripada koleksi murid, disimpan sepanjang
-   sesi pelayar. Dahulu Analisa membaca ~1,000 rekod PBD (setiap satu dengan
-   array murid) semata-mata untuk mengisi satu dropdown. */
-async function pbdSenaraiKelas() {
-    try {
-        const c = JSON.parse(sessionStorage.getItem('pbd_kelas') || 'null');
-        if (c && Date.now() - c.pada < 3600000) return c.peta;
-    } catch (e) { /* storan disekat — baca semula */ }
-    const snap = await firestoreRetry(() => db.collection('murid').where('status', '==', 'AKTIF').get());
+// ============================================================================
+// PILIHAN KONGSI — jimat bacaan Firestore (had percuma: 50,000 sehari)
+// ----------------------------------------------------------------------------
+// config/pilihan = { kelas: {SATU: [...], ...}, versi: <masa>, dikemas }
+//   kelas  senarai kelas, supaya dropdown tidak membaca ~1,100 dokumen murid
+//   versi  bertukar setiap kali topik atau subjek diubah; pelayar menyimpan
+//          topik dan subjek sehingga nombor ini berubah
+// SESIAPA YANG MENULIS koleksi murid MESTI memanggil pbdKemasKelas(), dan yang
+// menulis topik_pembelajaran atau subjek MESTI memanggil pbdKemasVersi().
+// ============================================================================
+const _rujPilihan = () => db.collection('config').doc('pilihan');
+let _janjiPilihan = null, _janjiKelas = null;
+/* Satu bacaan bagi setiap halaman. null = tidak dapat dibaca, jadi jangan percaya simpanan. */
+function _pilihan() {
+    return _janjiPilihan || (_janjiPilihan = firestoreRetry(() => _rujPilihan().get(), 2)
+        .then(d => (d.exists && d.data()) || {})
+        .catch(e => { console.warn('Pilihan kongsi:', e.message); _janjiPilihan = null; return null; }));
+}
+
+function _petaKelas(snap) {
     const peta = {};
-    snap.forEach(d => {
-        const m = d.data();
-        if (!m.tahun || !m.kelas) return;
-        (peta[m.tahun] = peta[m.tahun] || new Set()).add(m.kelas);
-    });
+    snap.forEach(d => { const m = d.data(); if (m.tahun && m.kelas && m.status === 'AKTIF') (peta[m.tahun] = peta[m.tahun] || new Set()).add(m.kelas); });
     Object.keys(peta).forEach(t => { peta[t] = Array.from(peta[t]).sort(); });
-    try { sessionStorage.setItem('pbd_kelas', JSON.stringify({ pada: Date.now(), peta })); } catch (e) { /* abaikan */ }
     return peta;
+}
+const _adaIsi = peta => Object.fromEntries(Object.entries(peta).filter(([, k]) => k.length));
+/* Semua tahun ditulis, termasuk yang kosong: `merge` menggabungkan peta ikut kunci. */
+const _tulisKelas = peta => _rujPilihan().set({ kelas: Object.fromEntries(TAHUN_LIST.map(t => [t, peta[t] || []])), dikemas: getTimestamp() }, { merge: true });
+
+/* Senarai kelas {TAHUN: [kelas]}. Kali pertama (atau selepas reset) ia dibina
+   daripada koleksi murid, kemudian semua orang membaca satu dokumen sahaja. */
+function pbdSenaraiKelas() {
+    return _janjiKelas || (_janjiKelas = (async () => {
+        const p = await _pilihan();
+        if (p && p.kelas) return _adaIsi(p.kelas);
+        const peta = _petaKelas(await firestoreRetry(() => db.collection('murid').where('status', '==', 'AKTIF').get()));
+        if (p && Object.keys(peta).length) _tulisKelas(peta).catch(e => console.warn('Senarai kelas tidak disimpan:', e.message));
+        return peta;
+    })().catch(e => { _janjiKelas = null; throw e; }));
+}
+
+/* Selepas murid ditambah, dipindah atau dipadam. `pasangan` = [[tahun, kelas], ...]
+   yang terjejas; satu bacaan setiap satu. Tanpa `pasangan`, senarai dibina semula
+   oleh pembaca seterusnya. Tidak pernah membuang ralat: murid sudah disimpan. */
+async function pbdKemasKelas(pasangan) {
+    try {
+        if (pasangan) {
+            const unik = Object.values(Object.fromEntries(pasangan.filter(([t, k]) => t && k).map(x => [x.join('|'), x])));
+            const ada = await Promise.all(unik.map(async ([t, k]) => [t, k, !(await firestoreRetry(() => db.collection('murid')
+                .where('tahun', '==', t).where('kelas', '==', k).where('status', '==', 'AKTIF').limit(1).get({ source: 'server' }))).empty]));
+            await db.runTransaction(async tx => {
+                const d = await tx.get(_rujPilihan()), lama = d.exists && d.data().kelas;
+                if (!lama) return;                       // belum dibina: pembaca pertama membinanya
+                const peta = {}; TAHUN_LIST.forEach(t => { peta[t] = new Set(lama[t] || []); });
+                ada.forEach(([t, k, wujud]) => { if (peta[t]) peta[t][wujud ? 'add' : 'delete'](k); });
+                TAHUN_LIST.forEach(t => { peta[t] = Array.from(peta[t]).sort(); });
+                tx.update(_rujPilihan(), { kelas: peta, dikemas: getTimestamp() });
+            });
+        } else await _rujPilihan().set({ kelas: null, dikemas: getTimestamp() }, { merge: true });
+    } catch (e) {
+        console.warn('Senarai kelas:', e.message);
+        await _rujPilihan().set({ kelas: null }, { merge: true }).catch(x => console.warn('Senarai kelas mungkin lapuk:', x.message));
+    }
+    _janjiPilihan = _janjiKelas = null;
+}
+
+async function pbdKemasVersi() {
+    try { await _rujPilihan().set({ versi: Date.now(), dikemas: getTimestamp() }, { merge: true }); }
+    catch (e) { console.warn('Versi topik:', e.message); }
+    _janjiPilihan = null;
+}
+
+/* Simpan pada peranti sehingga `versi` bertukar (paling lama 7 hari). Hasil kosong
+   tidak disimpan. Paling banyak 12 simpanan, supaya draf guru tidak kesempitan. */
+async function _ikutVersi(kunci, ambil) {
+    const p = await _pilihan(), v = (p && p.versi) || 0, K = 'pbd_simpan_' + kunci;
+    if (p) try { const c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && c.v === v && Date.now() - c.pada < 6048e5) return c.isi; } catch (e) { /* baca semula */ }
+    const isi = await ambil();
+    if (p && isi.length) try {
+        const lama = Object.keys(localStorage).filter(k => k.startsWith('pbd_simpan_') && k !== K).map(k => { let n = 0; try { n = JSON.parse(localStorage.getItem(k)).pada; } catch (e) { /* buang dahulu */ } return [n, k]; }).sort((a, b) => b[0] - a[0]);
+        lama.slice(11).forEach(([, k]) => localStorage.removeItem(k));
+        localStorage.setItem(K, JSON.stringify({ v, pada: Date.now(), isi }));
+    } catch (e) { try { Object.keys(localStorage).filter(k => k.startsWith('pbd_simpan_')).forEach(k => localStorage.removeItem(k)); } catch (x) { /* storan disekat */ } }
+    return isi;
+}
+/* Semua topik dan subtopik satu subjek satu tahun: [{id, topik, ...}] (~100 dokumen). */
+function pbdTopik(subjek, tahun) {
+    return _ikutVersi('topik_' + subjek + '_' + tahun, async () => {
+        const out = []; (await firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', tahun).get()))
+            .forEach(d => { const { createdAt, updatedAt, ...x } = d.data(); out.push({ id: d.id, ...x }); });
+        return out;
+    });
+}
+/* Semua subjek, termasuk yang tidak aktif. */
+function pbdSubjek() {
+    return _ikutVersi('subjek', async () => {
+        const out = []; (await firestoreRetry(() => db.collection('subjek').get())).forEach(d => { const { createdAt, updatedAt, ...x } = d.data(); out.push({ id: d.id, ...x }); });
+        return out;
+    });
+}
+const pbdSubjekAktif = async () => (await pbdSubjek()).filter(s => s.aktif === true).sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+/* Tahun yang mempunyai topik bagi satu subjek. Satu dokumen setiap tahun. */
+function pbdTahunAda(subjek) {
+    return _ikutVersi('tahun_' + subjek, async () => (await Promise.all(TAHUN_LIST.map(async t =>
+        (await firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', t).limit(1).get())).empty ? '' : t))).filter(Boolean));
 }
 
 /* Tempah n nombor rekod dalam transaksi. Dahulu lastRekodId dibaca kemudian

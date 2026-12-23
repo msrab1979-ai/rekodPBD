@@ -31,11 +31,16 @@ let D = null, Dlepas = null, sesi = '', tapis = 0, ukur = 'cem', pilih = '', bab
 async function muatSesi(y) {
   if (simpanan[y] !== undefined) return simpanan[y];
   if (window.PBD_STATIK) return simpanan[y] = PBD_STATIK[y] || null;
-  const penuh = await db.collection('config').doc('ringkasan_' + y).get().then(d => d.exists && d.data().lengkap);
+  const meta = await db.collection('config').doc('ringkasan_' + y).get().then(d => (d.exists && d.data()) || {}), penuh = meta.lengkap;
   if (!penuh && typeof DATA !== 'undefined' && DATA.tahunRekod === y) return simpanan[y] = DATA;
+  /* Satu sesi = ~500 dokumen. Agregat (tiada nama atau No. KP) disimpan pada peranti:
+     15 minit bagi sesi semasa, 7 hari bagi sesi lepas. "Kira semula" membatalkannya. */
+  const K = 'pbd_dash_' + y, v = meta.dikemas && meta.dikemas.toMillis ? meta.dikemas.toMillis() : 0, had = +y < +(await dapatkanTahunSemasa()) ? 6048e5 : 9e5;
+  try { const c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && c.v === v && Date.now() - c.pada < had) return simpanan[y] = c.out; } catch (e) { /* baca semula */ }
   const docs = []; (await db.collection('ringkasan_pbd').where('sesi', '==', y).get()).forEach(d => docs.push(d.data()));
   const kemas = Math.max(0, ...docs.map(d => d.dikemas && d.dikemas.toMillis ? d.dikemas.toMillis() : 0));
   const out = rkGabung(docs, y); if (kemas) out.dijana = new Date(kemas).toISOString();
+  if (out.rekodN) try { localStorage.setItem(K, JSON.stringify({ v, pada: Date.now(), out })); } catch (e) { /* storan disekat */ }
   return simpanan[y] = out.rekodN ? out : null;
 }
 const subjek = d => d.subjek.filter(s => jum(s.muridHist) >= MIN).sort((a, b) => cem(b.muridHist) - cem(a.muridHist));

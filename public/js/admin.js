@@ -377,11 +377,13 @@ async function importCSV() {
             await batch.commit();
             showLoading('Menyimpan senarai... ' + Math.min(i + 400, kerja.length) + '/' + kerja.length);
         }
+        const pecah = s => { const [t, ...k] = String(s || '').split(' '); return [t, k.join(' ')]; };
+        await pbdKemasKelas([...P.pindah.flatMap(m => [[m.tahun, m.kelas], pecah(m.dari)]), ...P.baharu.map(m => [m.tahun, m.kelas]), ...tamat.map(m => [m.tahun, m.kelas])]);
         hideLoading();
         showToast(`Siap. ${P.pindah.length} bertukar kelas, ${P.baharu.length} baharu, ${tamat.length} tamat.`, 'success');
         loadMuridStats();
     } catch (error) {
-        console.error('Error:', error); hideLoading();
+        console.error('Error:', error); await pbdKemasKelas(); hideLoading();
         showToast('Import terhenti: ' + error.message + '. Import semula fail yang sama untuk menyambung.', 'error');
     }
 }
@@ -543,6 +545,8 @@ async function executeReset() {
             await resetCollection('topik_pembelajaran');
         }
         
+        if (resetType === 'murid' || resetType === 'semua') await pbdKemasKelas();
+        if (resetType === 'subjek' || resetType === 'semua') await pbdKemasVersi();
         showToast('✅ Reset berjaya', 'success');
         loadMuridStats();
         hideLoading();
@@ -740,6 +744,7 @@ async function saveSubjek() {
         
         if (subjekId) {
             await db.collection('subjek').doc(subjekId).update(subjekData);
+            await pbdKemasVersi();
             showToast('✅ Subjek dikemaskini', 'success');
         } else {
             const allSubjek = await db.collection('subjek').get();
@@ -753,6 +758,7 @@ async function saveSubjek() {
             subjekData.createdAt = getTimestamp();
             
             await db.collection('subjek').add(subjekData);
+            await pbdKemasVersi();
             showToast('✅ Subjek ditambah', 'success');
         }
         
@@ -788,6 +794,7 @@ async function deleteSubjek(subjekId, subjekNama) {
         if (confirm('Padam subjek "' + subjekNama + '"?')) {
             showLoading('Deleting...');
             await db.collection('subjek').doc(subjekId).delete();
+            await pbdKemasVersi();
             showToast('✅ Subjek dipadam', 'success');
             loadSubjekList();
             hideLoading();

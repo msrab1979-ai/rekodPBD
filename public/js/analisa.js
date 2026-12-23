@@ -22,6 +22,26 @@ let anaSesi = '';
 let anaSesiSemasa = '';
 function anaRekod() { return db.collection('rekod_pbd').where('tahun_rekod', '==', anaSesi); }
 
+/* Tab Individu, Kelas dan Intervensi memaparkan rekod kelas yang SAMA. Dahulu ia
+   dibaca semula bagi setiap murid yang dipilih: 33 murid x 66 rekod. Disimpan 5
+   minit dalam halaman ini; dibuang bila guru kembali daripada tab lain (mungkin
+   baru mengisi TP) dan selepas Isi Pantas menulis.
+   Keputusan Kelas TIDAK menggunakannya: angka itu disalin ke SPPB. */
+let anaSimpanan = {};
+function anaLupa() { anaSimpanan = {}; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) anaLupa(); });
+function anaAmbil(kunci, query) {
+    const ada = anaSimpanan[kunci];
+    if (ada && Date.now() - ada.pada < 300000) return ada.janji;
+    const x = { pada: Date.now(), janji: firestoreRetry(() => query.get()) };
+    x.janji.catch(() => { if (anaSimpanan[kunci] === x) delete anaSimpanan[kunci]; });
+    anaSimpanan[kunci] = x;
+    return x.janji;
+}
+const anaRekodKelas = (subjek, kelas) => anaAmbil(['k', anaSesi, subjek, kelas].join('|'), anaRekod().where('subjek','==',subjek).where('kelas','==',kelas));
+const anaRekodTahun = (subjek, tahun, sesi) => anaAmbil(['t', sesi, subjek, tahun].join('|'),
+    db.collection('rekod_pbd').where('tahun_rekod', '==', sesi).where('subjek','==',subjek).where('tahun','==',tahun));
+
 /* Muat semula halaman: tiada jadual atau pilihan sesi lama boleh tertinggal di
    bawah label sesi baharu, terutama sebelum "Salin untuk SPPB". */
 function anaTukarSesi(sesi) { location.search = '?sesi=' + encodeURIComponent(sesi); }
@@ -29,8 +49,8 @@ function anaTukarSesi(sesi) { location.search = '?sesi=' + encodeURIComponent(se
 /* Darjah dan kelas untuk dropdown. Sesi semasa: daripada senarai murid (dicache).
    Sesi lama: daripada rekod itu sendiri, kerana murid sudah bertukar kelas. */
 async function anaDarjah(subjek) {
-    let ada;
-    if (anaSesi === anaSesiSemasa) ada = new Set(Object.keys(await pbdSenaraiKelas()));
+    let ada; const peta = anaSesi === anaSesiSemasa ? await pbdSenaraiKelas() : await rkKelasSesi(anaSesi, subjek);
+    if (peta) ada = new Set(Object.keys(peta));
     else {
         ada = new Set();
         (await firestoreRetry(() => anaRekod().where('subjek','==',subjek).get())).forEach(d => ada.add(d.data().tahun));
@@ -39,7 +59,8 @@ async function anaDarjah(subjek) {
 }
 
 async function anaKelas(subjek, tahun) {      // nama kelas tanpa darjah, cth "INTEL"
-    if (anaSesi === anaSesiSemasa) return (await pbdSenaraiKelas())[tahun] || [];
+    const peta = anaSesi === anaSesiSemasa ? await pbdSenaraiKelas() : await rkKelasSesi(anaSesi, subjek);
+    if (peta) return peta[tahun] || [];
     const set = new Set();
     (await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('tahun','==',tahun).get()))
         .forEach(d => { const k = d.data().kelas; if (k) set.add(k.replace(tahun + ' ', '')); });
@@ -83,12 +104,9 @@ function switchAnalisaTab(tabName, btn) {
 
 async function loadSubjekInto(selectId) {
     try {
-        const snap = await firestoreRetry(() => db.collection('subjek').where('aktif','==',true).get());
+        const list = await pbdSubjekAktif();
         const sel = document.getElementById(selectId);
         sel.innerHTML = '<option value="">Pilih Subjek</option>';
-        const list = [];
-        snap.forEach(doc => list.push({...doc.data()}));
-        list.sort((a,b) => (a.urutan||0) - (b.urutan||0));
         list.forEach(s => sel.add(new Option(s.subjek, s.subjek)));
     } catch(e) { console.error(e); }
 }
@@ -218,7 +236,7 @@ async function indLoadMurid() {
     if (!subjek || !tahun || !kelas) return;
     try {
         const fullKelas = tahun + ' ' + kelas;
-        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('kelas','==',fullKelas).get());
+        const snap = await anaRekodKelas(subjek, fullKelas);
         const map = {};
         snap.forEach(doc => { (doc.data().murid||[]).forEach(m => { if(!map[m.noKp]) map[m.noKp] = m.namaMurid; }); });
         Object.keys(map).sort((a,b) => map[a].localeCompare(map[b])).forEach(noKp => sel.add(new Option(map[noKp], noKp)));
@@ -237,7 +255,7 @@ async function indLoadData() {
     try {
         const fullKelas = tahun + ' ' + kelas;
         const penilaian = document.getElementById('ind-penilaian').value;
-        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('kelas','==',fullKelas).get());
+        const snap = await anaRekodKelas(subjek, fullKelas);
         const namaSelected = document.getElementById('ind-murid').options[document.getElementById('ind-murid').selectedIndex].text;
 
         // *** GROUP BY TOPIK ***
@@ -394,7 +412,7 @@ async function klsLoadData() {
     try {
         const fullKelas = tahun+' '+kelas;
         const penilaian = document.getElementById('kls-penilaian').value;
-        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('kelas','==',fullKelas).get());
+        const snap = await anaRekodKelas(subjek, fullKelas);
 
         // *** GROUP BY TOPIK ***
         const topikMap = {};
@@ -547,7 +565,7 @@ async function intLoadData() {
     try {
         const fullKelas = tahun+' '+kelas;
         const penilaian = document.getElementById('int-penilaian').value;
-        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('kelas','==',fullKelas).get());
+        const snap = await anaRekodKelas(subjek, fullKelas);
         const muridMap = {};
         const filteredDocs = filterSnapByPenilaian(snap, penilaian);
         filteredDocs.forEach(data => {
@@ -636,7 +654,7 @@ async function prbLoadData() {
     showLoading('Analysing...');
     try {
         const penilaian = document.getElementById('prb-penilaian').value;
-        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('tahun','==',tahun).get());
+        const snap = await anaRekodTahun(subjek, tahun, anaSesi);
         const kelasMap = {};
         const filteredDocs = filterSnapByPenilaian(snap, penilaian);
         filteredDocs.forEach(data => {
@@ -760,7 +778,7 @@ async function trnLoadData() {
     showLoading('Analysing...');
     try {
         const penilaian = document.getElementById('trn-penilaian').value;
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('tahun_rekod','==',tahunRekod).where('subjek','==',subjek).where('tahun','==',tahun).get());
+        const snap = await anaRekodTahun(subjek, tahun, tahunRekod);
 
         const kelasSet = new Set(), topikSet = new Set(), kelasTopikMap = {}, topikOrder = {}, totalMurid = new Set();
         let allTP = [];

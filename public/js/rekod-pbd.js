@@ -55,13 +55,17 @@ async function loadSubjekList() {
     document.getElementById('filterKelas').innerHTML = '<option value="">Pilih Kelas</option>';
     if (!tahunRekod) return;
     try {
-        var snapshot = await db.collection('subjek').where('aktif', '==', true).get();
-        var subjekSet = new Set();
-        snapshot.forEach(function(doc) { subjekSet.add(doc.data().subjek); });
+        var subjekSet = new Set((await pbdSubjekAktif()).map(function(s) { return s.subjek; }));
         Array.from(subjekSet).sort().forEach(function(s) { selectSubjek.add(new Option(s, s)); });
     } catch (error) {
         console.error('Error loading subjek:', error);
     }
+}
+
+/* {TAHUN: [kelas]} untuk dropdown. Sesi semasa: senarai kelas (1 bacaan). Sesi lama:
+   ringkasan. Dahulu membaca semua rekod subjek itu, ~1,000 dokumen, dua kali. */
+function petaKelasRekod(tahunRekod, subjek) {
+    return tahunRekod === tahunSemasa ? pbdSenaraiKelas() : rkKelasSesi(tahunRekod, subjek);
 }
 
 async function loadTahunDarjahList() {
@@ -72,10 +76,10 @@ async function loadTahunDarjahList() {
     document.getElementById('filterKelas').innerHTML = '<option value="">Pilih Kelas</option>';
     if (!tahunRekod || !subjek) return;
     try {
-        var snapshot = await db.collection('rekod_pbd').where('tahun_rekod', '==', tahunRekod).where('subjek', '==', subjek).get();
-        var tahunSet = new Set();
-        snapshot.forEach(function(doc) { tahunSet.add(doc.data().tahun); });
-        Array.from(tahunSet).sort().forEach(function(t) { selectTahun.add(new Option(t, t)); });
+        var peta = await petaKelasRekod(tahunRekod, subjek), tahunSet = new Set(Object.keys(peta || {}));
+        if (!peta) (await db.collection('rekod_pbd').where('tahun_rekod', '==', tahunRekod).where('subjek', '==', subjek).get())
+            .forEach(function(doc) { tahunSet.add(doc.data().tahun); });
+        TAHUN_LIST.filter(function(t) { return tahunSet.has(t); }).forEach(function(t) { selectTahun.add(new Option(t, t)); });
     } catch (error) {
         console.error('Error loading tahun darjah:', error);
     }
@@ -89,9 +93,8 @@ async function loadKelasList() {
     selectKelas.innerHTML = '<option value="">Pilih Kelas</option>';
     if (!tahunRekod || !subjek || !tahun) return;
     try {
-        var snapshot = await db.collection('rekod_pbd').where('tahun_rekod', '==', tahunRekod).where('subjek', '==', subjek).where('tahun', '==', tahun).get();
-        var kelasSet = new Set();
-        snapshot.forEach(function(doc) {
+        var peta = await petaKelasRekod(tahunRekod, subjek), kelasSet = new Set((peta && peta[tahun]) || []);
+        if (!peta) (await db.collection('rekod_pbd').where('tahun_rekod', '==', tahunRekod).where('subjek', '==', subjek).where('tahun', '==', tahun).get()).forEach(function(doc) {
             var kelas = doc.data().kelas;
             if (kelas) kelasSet.add(kelas.replace(tahun + ' ', ''));
         });
@@ -404,7 +407,7 @@ async function saveEditedRekod() {
             updatedAt: getTimestamp()
         });
         currentRekodData.murid = updatedMurid;
-        rkKemas(currentRekodData.kelas, currentRekodData.subjek, currentRekodData.tahun_rekod);
+        rkTunda(currentRekodData.kelas, currentRekodData.subjek, currentRekodData.tahun_rekod);
         showToast('✅ Perubahan berjaya disimpan', 'success');
         await loadRekodList();
         hideLoading();
@@ -575,7 +578,7 @@ async function confirmDelete() {
     try {
         var dihapus = (await db.collection('rekod_pbd').doc(deleteItem).get()).data();
         await db.collection('rekod_pbd').doc(deleteItem).delete();
-        if (dihapus) rkKemas(dihapus.kelas, dihapus.subjek, dihapus.tahun_rekod);
+        if (dihapus) rkTunda(dihapus.kelas, dihapus.subjek, dihapus.tahun_rekod);
         showToast('✅ Rekod berjaya dipadamkan', 'success');
         deleteItem = null;
         await loadRekodList();
