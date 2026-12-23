@@ -138,8 +138,8 @@ Rules tidak boleh membaca projek lain, jadi admin menyalinnya: `admin.html` → 
 "Semak senarai Thumbin" (`js/akaun-guru.js`). Untuk senarai staf, baca koleksi `profil` sahaja, BUKAN `users`
 (IC, PIN, peranti). Jangan tulis apa-apa ke Thumbin. Kedua-dua projek Spark: tiada Cloud Functions.
 
-Status 2026-12-23: langkah 4 SIAP (hosting + rules peralihan). Langkah 1–3 BELUM dibuat pengguna;
-sehingga itu butang Google memaparkan "belum dihidupkan". Langkah 5–7 menunggu 1–3.
+Status 2026-12-23: langkah 1, 3 dan 4 SIAP (Google dihidupkan melalui `firebase deploy --only auth` dengan fail
+konfigurasi di luar repo; super admin pertama didaftarkan). Langkah 2 BELUM: tanpanya "Semak senarai Thumbin" gagal.
 
 **Super admin = peranan `admin`.** `admin.html` dibuka dengan akaun Google super admin, tanpa kata laluan, walaupun
 `KESELAMATAN_AKTIF` masih false (`mulaAdmin`). Kata laluan lama hanya diterima selagi `pbdGoogleHidup()` pulang false,
@@ -149,7 +149,7 @@ E-mel super admin tidak perlu ada dalam Thumbin; "Semak senarai Thumbin" tidak m
 perkataan PADAM + pengesahan Google. Jangan tulis e-mel sebenar dalam repo (PUBLIC).
 
 Turutan WAJIB (terbalik = semua orang terkunci keluar):
-1. Pengguna, Firebase PBD: Authentication → Get started → Google → Enable (kini belum wujud langsung).
+1. Pengguna, Firebase PBD: Authentication → Get started → Google → Enable. SIAP.
 2. Pengguna, Firebase Thumbin: Authentication → Settings → Authorized domains → tambah `hipersispbd.web.app`.
 3. Pengguna, Firestore PBD: cipta `pengguna/<e-mel admin, huruf kecil>` = nama, peranan `admin`, status `aktif`.
 4. Deploy hosting + `firestore.rules` (data masih terbuka, tetapi `pengguna` sudah berpagar).
