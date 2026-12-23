@@ -24,10 +24,10 @@ const telefon = matchMedia('(max-width: 760px)');
 const q = new URLSearchParams(location.search);
 const K = { tahun: q.get('tahun') || '', kelas: q.get('kelas') || '', subjek: q.get('subjek') || '' };
 const S = {
-    sesi: '', pen: q.get('pen'), t: 0, sel: { j: 'cell', s: 0, p: 0 }, mod: 'kemahiran', senarai: false,
+    sesi: '', pen: q.get('pen'), t: 0, sel: { j: 'cell', s: 0, p: 0 }, mod: 'kemahiran', senarai: telefon.matches,
     topik: [], murid: [], rek: { P1: {}, P2: {} }, semak: { P1: null, P2: null },
     ubah: {}, hist: [], guru: namaGuruTersimpan(), idSubjek: '', simpan: false, papan: false,
-    papar: bacaStor('pbd_papar', 'mudah'), satuSatu: false, salin: false
+    papar: bacaStor('pbd_paparan', 'jadual'), satuSatu: false, salin: false
 };
 const fullKelas = K.tahun + ' ' + K.kelas;
 let kunciDraf = '';
@@ -360,8 +360,8 @@ function kepala() {
     return `<header class="buku-atas tepi">
       <div><a class="balik" href="index.html"><span aria-hidden="true">←</span>Kelas saya</a><h1>${esc(namaKelas(K.tahun, K.kelas))}, ${esc(namaSubjek(K.subjek))}</h1>${pilihKelas()}</div>
       <div>${suis([['P1', 'Penilaian 1'], ['P2', 'Penilaian 2']], S.pen, 'pen')}
-      ${mudah ? '' : '<button class="btn gelap" data-a="papar" data-v="mudah">Kembali ke isi mudah</button>'}
-      ${mudah ? '' : tel ? suis([['kemahiran', 'Ikut kemahiran'], ['murid', 'Ikut murid'], ['senarai', 'Semua topik']], S.senarai ? 'senarai' : S.mod, 'mod') : `
+      ${tel && !mudah ? '' : suis([['jadual', 'Semua kemahiran'], ['mudah', 'Satu kemahiran']], mudah ? 'mudah' : 'jadual', 'papar')}
+      ${mudah ? '' : tel ? suis([['senarai', 'Semua'], ['kemahiran', 'Ikut kemahiran'], ['murid', 'Ikut murid']], S.senarai ? 'senarai' : S.mod, 'mod') : `
         <button class="btn gelap" data-a="undo" ${S.hist.length ? '' : 'disabled'}>Buat asal</button>
         <button class="btn ${n ? 'emas' : 'gelap'}" data-a="simpan" ${n && !S.simpan ? '' : 'disabled'}>${teksSimpan(n)}</button>`}</div>
     </header>`;
@@ -377,7 +377,7 @@ function notis() {
     if (st === 'PERLU_BAIKI') h = `<div class="nota baiki"><div><b>Penyemak minta ${p} dibaiki.</b> ${esc(d.catatan_semak || '')}</div><button class="btn awas" data-a="hantar">Hantar semula</button></div>`;
     if (st === 'MENUNGGU_SEMAKAN') h = `<div class="nota"><div>${p} sudah dihantar semula dan sedang menunggu penyemak.</div></div>`;
     /* Kali pertama sahaja: satu ayat, tepat di tempat guru perlu menekan. */
-    if (S.papar !== 'mudah' && !bacaStor('pbd_tahu_buku', 0) && st !== 'DISEMAK') h += `<div class="nota"><div><b>Tekan TP di ${telefon.matches ? 'bawah' : 'sebelah'} nama murid.</b> ${telefon.matches ? 'Kemudian tekan Simpan.' : 'Ramai murid sama TP? Tekan nombor berwarna di atas untuk isi semua yang kosong, kemudian ubah yang berbeza sahaja. Tekan Simpan apabila selesai.'}</div><button class="btn" data-a="faham">Faham</button></div>`;
+    if (S.papar !== 'mudah' && !bacaStor('pbd_tahu_buku', 0) && st !== 'DISEMAK') h += `<div class="nota"><div><b>${telefon.matches ? 'Tekan kemahiran yang diajar.' : 'Tekan TP di sebelah nama murid.'}</b> ${telefon.matches ? 'Kemudian pilih TP di bawah nama murid dan tekan Simpan.' : 'Ramai murid sama TP? Tekan nombor berwarna di atas untuk isi semua yang kosong, kemudian ubah yang berbeza sahaja. Tekan Simpan apabila selesai.'}</div><button class="btn" data-a="faham">Faham</button></div>`;
     return h ? `<div class="tepi" style="padding-top:12px">${h}</div>` : '';
 }
 const barisGuru = () => S.guru ? '' :
@@ -411,7 +411,7 @@ function medanAktiviti(x) {
     return `<label for="f-akt">Aktiviti kelas<input id="f-akt" data-i="aktiviti" value="${esc(akt)}" placeholder="Pilihan" ${dikunci() ? 'disabled' : ''}></label>`;
 }
 
-// ── Isi mudah: satu kemahiran, dua soalan ────────────────────────────────────
+// ── Satu subtopik: satu kemahiran, dua soalan (lalai ialah jadual semua subtopik) ────────────────────────────────────
 /* 1. "Kebanyakan murid dapat TP berapa?"  → satu klik mengisi semua yang KOSONG.
    2. "Siapa yang berbeza?"                → tekan nama, pilih TP daripada senarai.
    Setiap kad murid ialah <select> asli yang menutup seluruh kad: sasaran besar,
@@ -453,7 +453,6 @@ function mudahHTML() {
         <div><button class="arah" data-a="geser" data-v="-1" ${i ? '' : 'disabled'} aria-label="Kemahiran sebelum">‹</button><select id="f-kem" data-i="kem">${S.topik.map((t, a) => `<optgroup label="${esc(t.nama)}">${t.s.map((k, b) => `<option value="${a}-${b}" ${a === S.t && b === S.sel.s ? 'selected' : ''}>${bil(k) === jum ? '✓ ' : bil(k) ? '… ' : ''}${esc(k.kod + ' ' + k.teks)}</option>`).join('')}</optgroup>`).join('')}</select><button class="arah" data-a="geser" data-v="1" ${i < L.length - 1 ? '' : 'disabled'} aria-label="Kemahiran seterusnya">›</button></div>
         <h1 dir="auto" class="${(x.kod + x.teks).length < 105 ? 'muat' : ''}">${esc(x.kod)} ${esc(x.teks)}</h1></section>
       ${soalan}${kad}${lagi}
-      <button class="pautan jadual-pautan" data-a="papar" data-v="jadual">Lihat semua kemahiran dalam satu jadual</button>
     </div></main>
     <footer class="mudah-kaki tepi"><div class="mudah-dlm"><div class="ringkas">${n ? ringkas : `<span>${siapTopik(T)} daripada ${T.s.length} kemahiran siap dalam topik ini</span>`}</div>
       ${S.hist.length ? '<button class="btn" data-a="undo">Buat asal</button>' : ''}
@@ -527,7 +526,7 @@ function telefonHTML() {
     const T = S.topik[S.t], kunci = dikunci(), n = bilUbah();
     const kaki = `<footer class="tel-kaki tepi"><button class="btn" data-a="undo" ${S.hist.length ? '' : 'disabled'}>Buat asal</button><button class="btn utama" data-a="simpan" ${n && !S.simpan ? '' : 'disabled'}>${teksSimpan(n)}</button></footer>`;
     if (S.senarai) return `<div class="tepi">${S.topik.map((t, i) => `<details ${i === S.t ? 'open' : ''}><summary><b dir="auto">${esc(t.nama)}</b><span>${siapTopik(t)}/${t.s.length}</span></summary>${t.s.map((x, s) => { const [c, st] = statusKem(x);
-        return `<button class="snr ${i === S.t && s === S.sel.s ? 'on' : ''}" data-a="lompat" data-v="${i}" data-s="${s}"><b>${esc(x.kod)}</b><span dir="auto">${esc(x.teks)}</span><small class="${c}">${st}</small></button>`; }).join('')}</details>`).join('')}</div>` + kaki;
+        return `<button class="snr ${i === S.t && s === S.sel.s ? 'on' : ''}" data-a="lompat" data-v="${i}" data-s="${s}"><b>${esc(x.kod)}</b><span dir="auto">${esc(x.teks)}</span><small class="${c}">${st}</small></button>`; }).join('')}</details>`).join('')}<button class="pautan" data-a="papar" data-v="mudah">Isi satu kemahiran satu skrin</button></div>` + kaki;
     const km = S.mod === 'kemahiran', { s, p } = S.sel, x = T.s[s], m = S.murid[p];
     const baris = km ? S.murid.map((mm, i) => [hurufBesarAwal(mm.nama), nilai(x, mm.noKp), s, i]) : T.s.map((k, i) => [k.kod + ' ' + k.teks, nilai(k, m.noKp), i, p]);
     const kosong = baris.filter(b => !b[1]).length;
@@ -552,7 +551,7 @@ document.addEventListener('click', e => {
     if (a === 'simpan-terus') return simpanTerus();
     if (a === 'terus') { const n = kemSeterusnya(); return n && keKem(n[0], n[1]); }
     if (a === 'geser') { const L = semuaKem(), n = L[kemKini(L) + +v]; return n && keKem(n[0], n[1]); }
-    if (a === 'papar') { S.papar = v; tulisStor('pbd_papar', v); S.sel.j = 'cell'; S.senarai = false; lukis(); scrollTo(0, 0); return; }
+    if (a === 'papar') { S.papar = v; tulisStor('pbd_paparan', v); S.sel.j = 'cell'; S.senarai = v === 'jadual' && telefon.matches; lukis(); scrollTo(0, 0); return; }
     if (a === 'satu-satu') { S.satuSatu = true; lukis(); const m = $('m-0'); if (m) m.focus(); return; }
     if (a === 'ramai' || a === 'sama') return isiKosong(a === 'sama' ? kemSebelum() : null, +v);
     if (a === 'hantar') return hantarSemula();

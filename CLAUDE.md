@@ -95,10 +95,16 @@ menekan Simpan. Kelas DLP → MATHEMATICS/SCEINCE jika topiknya ada, selain itu 
 2026-12-23: 77/85 guru, 38/38 nama kelas sepadan. `AM` (Alam dan Manusia, Tahun 1 2027) dan `PBK` belum ada
 dalam PBD, jadi dilangkau.
 
-## Isi mudah — paparan LALAI `buku.html` (`mudahHTML`)
+## Paparan LALAI `buku.html` = satu topik, SEMUA kemahiran (jadual)
+
+Keputusan pengguna 2026-12-23 selepas mencuba kedua-duanya: jadual semua subtopik lebih mudah daripada satu
+kemahiran satu skrin. Suis "Semua kemahiran | Satu kemahiran" di atas; pilihan diingat (`pbd_paparan`; kunci lama
+`pbd_papar` diabaikan). Telefon: lalai ialah senarai topik dengan semua kemahirannya (`S.senarai`), tekan satu untuk isi.
+
+## Isi mudah — pilihan "Satu kemahiran" (`mudahHTML`)
 
 Satu kemahiran, dua soalan: "Kebanyakan murid dapat TP berapa?" → "Ada murid yang berbeza?".
-Pengguna mengadu jadual penuh susah difahami; jadual kini hanya melalui pautan di bawah.
+Bukan lagi paparan lalai (lihat di atas).
 - Tiada TP dipilih awal. Soalan 1 dan "Sama seperti <kod>" hanya mengisi murid KOSONG.
 - Kad murid = `<select>` asli menutup seluruh kad. Papan kekunci: 1–6 terus ke murid seterusnya.
 - "Guna TP yang sama untuk N kemahiran lain" lalai TIDAK ditanda; hanya kemahiran KOSONG sepenuhnya
@@ -138,8 +144,8 @@ Rules tidak boleh membaca projek lain, jadi admin menyalinnya: `admin.html` → 
 "Semak senarai Thumbin" (`js/akaun-guru.js`). Untuk senarai staf, baca koleksi `profil` sahaja, BUKAN `users`
 (IC, PIN, peranti). Jangan tulis apa-apa ke Thumbin. Kedua-dua projek Spark: tiada Cloud Functions.
 
-Status 2026-12-23: langkah 1, 3 dan 4 SIAP (Google dihidupkan melalui `firebase deploy --only auth` dengan fail
-konfigurasi di luar repo; super admin pertama didaftarkan). Langkah 2 BELUM: tanpanya "Semak senarai Thumbin" gagal.
+Status 2026-12-23: langkah 1 hingga 4 SIAP (Google dihidupkan melalui `firebase deploy --only auth` dengan fail
+konfigurasi di luar repo; super admin pertama didaftarkan). Seterusnya langkah 5.
 
 **Super admin = peranan `admin`.** `admin.html` dibuka dengan akaun Google super admin, tanpa kata laluan, walaupun
 `KESELAMATAN_AKTIF` masih false (`mulaAdmin`). Kata laluan lama hanya diterima selagi `pbdGoogleHidup()` pulang false,
@@ -150,7 +156,7 @@ perkataan PADAM + pengesahan Google. Jangan tulis e-mel sebenar dalam repo (PUBL
 
 Turutan WAJIB (terbalik = semua orang terkunci keluar):
 1. Pengguna, Firebase PBD: Authentication → Get started → Google → Enable. SIAP.
-2. Pengguna, Firebase Thumbin: Authentication → Settings → Authorized domains → tambah `hipersispbd.web.app`.
+2. Pengguna, Firebase Thumbin: Authentication → Settings → Authorized domains → tambah `hipersispbd.web.app`. SIAP.
 3. Pengguna, Firestore PBD: cipta `pengguna/<e-mel admin, huruf kecil>` = nama, peranan `admin`, status `aktif`.
 4. Deploy hosting + `firestore.rules` (data masih terbuka, tetapi `pengguna` sudah berpagar).
 5. Admin menyalin senarai Thumbin dan memilih peranan. Guru menguji di `log-masuk.html` (mod ujian, tiada yang terkunci).

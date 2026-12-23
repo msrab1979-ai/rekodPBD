@@ -142,6 +142,7 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 @media(max-width:1100px){.erti{display:none}.panel .apa{flex:0 1 auto}.panel .apa:empty,.panel .apa:not(:has(a,h2)){display:none}.panel .medan{flex:1 1 100%;flex-wrap:nowrap}}
 @media(max-width:760px){.tukar{display:none}.buku-atas{gap:8px}.buku-atas h1{font-size:20px}.buku-atas>div{width:100%;gap:8px}.suis{flex:1 1 100%;min-width:0}.suis button{padding:0 4px;font-size:15px}.guru label{flex:1 1 100%}}
 @media(min-width:761px){.buku-atas{position:sticky;top:0;z-index:20}}
+@media(min-width:761px) and (max-width:1100px){.buku-atas>div{gap:8px}.suis button{padding:0 9px;font-size:15px}.buku-atas .btn{padding:0 10px;font-size:15px}}
 @media print{.panel,.topik,.guru{display:none}}
 
 /* ── Isi mudah: satu kemahiran, dua soalan ── */
@@ -164,7 +165,6 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 .mrd:hover{border-color:var(--utama);background:var(--pudar)}.mrd:focus-within{outline:3px solid #e08a1e;outline-offset:1px}.mrd.beza{border:2px solid var(--ink);padding:0 5px 0 11px}
 .salin{flex-direction:row;align-items:center;gap:12px;margin-top:14px;padding:12px 16px;border-radius:10px;background:var(--pudar);color:var(--ink);font-size:17px;cursor:pointer}.salin input{flex:none;width:24px;height:24px;accent-color:var(--utama)}
 .butir{margin-top:10px;border:0}.butir summary{min-height:44px;font-weight:400;color:var(--sub);text-decoration:underline;justify-content:flex-start}.butir .medan{margin-bottom:8px}
-.jadual-pautan{padding:0;color:var(--sub);margin-top:2px}
 .mudah-kaki{position:sticky;bottom:0;z-index:3;background:#fff;border-top:1px solid #c3ccd9;padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}.mudah-kaki .mudah-dlm{display:flex;align-items:center;gap:12px}
 .mudah-kaki .btn{min-height:54px;white-space:nowrap}.mudah-kaki .btn:last-child{font-size:18px;min-width:230px}
 .ringkas{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--sub)}.ringkas b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;margin-right:6px}
