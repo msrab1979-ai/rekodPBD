@@ -160,7 +160,7 @@ function switchAdminTab(tabName) {
     } else if (tabName === 'subjek') {
         loadSubjekList();
     } else if (tabName === 'sistem') {
-        loadSystemSettings();
+        loadSystemSettings(); ttMuat();
     }
 }
 

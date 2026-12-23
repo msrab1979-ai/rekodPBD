@@ -291,12 +291,7 @@ async function editRekod(rekodId) {
                     '<td style="padding:8px;text-align:center;">' +
                         '<select class="form-control tp-dropdown" data-index="' + index + '" style="width:70px;padding:5px;" onchange="updateTPAnalysis()">' +
                         '<option value="0"' + (!murid.tp ? ' selected' : '') + '>–</option>' +   // 0 = belum dinilai
-                        '<option value="1"' + (murid.tp == 1 ? ' selected' : '') + '>1</option>' +
-                        '<option value="2"' + (murid.tp == 2 ? ' selected' : '') + '>2</option>' +
-                        '<option value="3"' + (murid.tp == 3 ? ' selected' : '') + '>3</option>' +
-                        '<option value="4"' + (murid.tp == 4 ? ' selected' : '') + '>4</option>' +
-                        '<option value="5"' + (murid.tp == 5 ? ' selected' : '') + '>5</option>' +
-                        '<option value="6"' + (murid.tp == 6 ? ' selected' : '') + '>6</option>' +
+                        skalaRekod(currentRekodData).nom.map(function(v) { return '<option value="' + v + '"' + (murid.tp == v ? ' selected' : '') + '>' + v + '</option>'; }).join('') +
                         '</select></td>' +
                     '<td style="padding:8px;text-align:center;">' +
                         '<select class="form-control penguasaan-dropdown" data-index="' + index + '" style="padding:5px;" onchange="updatePenguasaanAnalysis()">' +
@@ -329,7 +324,7 @@ function updateTPAnalysis() {
     });
     var total = tpDropdowns.length;
     var html = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;">';
-    for (var i = 1; i <= 6; i++) {
+    for (var i = 1; i <= skalaRekod(currentRekodData).maks; i++) {
         var count = tpCount[i];
         var pct = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
         html +=
@@ -495,7 +490,7 @@ async function generatePDF() {
         var tpColors = { 1:'#dc2626', 2:'#ea580c', 3:'#d97706', 4:'#65a30d', 5:'#16a34a', 6:'#0d9488' };
         var maxCount = Math.max.apply(null, Object.values(tpCount)) || 1;
         var barHtml = '<table class="pdh-bar-tbl">';
-        for (var i = 1; i <= 6; i++) {
+        for (var i = 1; i <= skalaRekod(currentRekodData).maks; i++) {
             var cnt = tpCount[i];
             var pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
             var barW = total > 0 ? Math.round((cnt / total) * 100) : 0;

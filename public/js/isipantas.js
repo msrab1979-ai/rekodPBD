@@ -310,13 +310,14 @@ async function ipJana() {
             return;
         }
 
+        const sk = skalaTP(sesi, tahun);
         ipMuridSenarai = [];
         snapMurid.forEach(d => {
             const m = d.data();
             const lepas = tpLepas[m.noKp] || [];
             const purata = lepas.length
                 ? lepas.reduce((a,b) => a+b, 0) / lepas.length : null;
-            const cadang = purata === null ? 4 : Math.min(6, Math.max(1, Math.round(purata)));
+            const cadang = purata === null ? Math.min(4, sk.maks) : Math.min(sk.maks, Math.max(1, Math.round(purata)));
             ipMuridSenarai.push({
                 noKp: m.noKp, nama: m.namaMurid,
                 tp: cadang,
@@ -331,7 +332,7 @@ async function ipJana() {
             return;
         }
 
-        ipKonteks = { subjek, tahun, kelas, fullKelas, penilaian, label, sesi, namaGuru,
+        ipKonteks = { subjek, tahun, kelas, fullKelas, penilaian, label, sesi, namaGuru, sk,
                       jumlahTopik: topik.length };
         hideLoading();
         ipPaparTP();
@@ -372,7 +373,7 @@ function ipPaparTP() {
           <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span style="font-size:13px;color:#475569;">Set semua kepada:</span>
             <select id="ip-set-semua" class="form-control" style="width:auto;padding:4px 8px;">
-              ${[1,2,3,4,5,6].map(v => `<option value="${v}"${v===5?' selected':''}>TP${v}</option>`).join('')}
+              ${k.sk.nom.map(v => `<option value="${v}"${v===Math.min(5, k.sk.maks)?' selected':''}>TP${v}</option>`).join('')}
             </select>
             <button class="form-control" style="width:auto;padding:5px 14px;cursor:pointer;"
                     onclick="ipSetSemua()">Guna</button>
@@ -397,7 +398,7 @@ function ipPaparTP() {
               <select class="form-control ip-tp" data-i="${i}"
                       style="padding:3px 6px;font-size:13px;font-weight:700;"
                       onchange="ipMuridSenarai[${i}].tp=parseInt(this.value)">
-                ${[1,2,3,4,5,6].map(v => `<option value="${v}"${v===m.tp?' selected':''}>TP${v}</option>`).join('')}
+                ${k.sk.nom.map(v => `<option value="${v}"${v===m.tp?' selected':''}>TP${v}</option>`).join('')}
               </select></td>
           </tr>`;
     });
@@ -702,7 +703,7 @@ async function ipSimpan() {
             noKp: m.noKp,
             namaMurid: m.nama,
             tp: m.tp,
-            penguasaan: m.tp >= 3 ? 'Menguasai' : 'Belum Menguasai',
+            penguasaan: penguasaanTP(m.tp, k.sk.lulus),
             catatan: ''
         }));
         const totalM = muridArr.filter(m => m.penguasaan === 'Menguasai').length;
@@ -735,6 +736,7 @@ async function ipSimpan() {
                     tarikh: firebase.firestore.Timestamp.fromDate(new Date(tarikh + 'T00:00:00')),
                     tarikh_string: tarikh,
                     aktiviti_kelas: '',
+                    tp_maks: k.sk.maks, tp_lulus: k.sk.lulus,
                     murid: muridArr,
                     jumlah_murid: muridArr.length,
                     jumlah_menguasai: totalM,
@@ -772,14 +774,14 @@ async function ipSimpan() {
             docs.forEach((d, j) => {
                 if (!d.exists) return;
                 const r = d.data();
-                const muridLama = r.murid || [];
+                const muridLama = r.murid || [], lulus = skalaRekod(r).lulus;
 
                 const muridBaru = muridLama.map(m => {
                     const tpBaru = tpIkutKp[m.noKp];
                     if (tpBaru === undefined) return m;   // murid tiada dalam senarai — jangan sentuh
                     return Object.assign({}, m, {
                         tp: tpBaru,
-                        penguasaan: tpBaru >= 3 ? 'Menguasai' : 'Belum Menguasai'
+                        penguasaan: penguasaanTP(tpBaru, lulus)
                     });
                 });
 

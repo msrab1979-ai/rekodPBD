@@ -134,15 +134,40 @@ function esc(s) {
 /* config.tahunSemasa ialah suis tahun. JANGAN guna new Date().getFullYear()
    untuk tahun_rekod: pada Januari kalendar sudah bertukar sedangkan sekolah
    mungkin masih melengkapkan sesi lama. */
-let _janjiSesi = null;
+let _janjiSesi = null, _skalaTP = {};
 function dapatkanTahunSemasa() {
     if (!_janjiSesi) {
         _janjiSesi = firestoreRetry(() => db.collection('config').doc('system_settings').get())
-            .then(d => String((d.exists && d.data().tahunSemasa) || new Date().getFullYear()))
+            .then(d => { const c = (d.exists && d.data()) || {}; _skalaTP = c.skalaTP || {}; return String(c.tahunSemasa || new Date().getFullYear()); })
             .catch(e => { _janjiSesi = null; throw e; });
     }
     return _janjiSesi;
 }
+
+// ============================================================================
+// SKALA TP — berapa TP, dan TP berapa dikira menguasai. SATU sumber sahaja.
+// ----------------------------------------------------------------------------
+// Tahun 1 mulai 2027 (KP2027): TP1 Tahu, TP2 Faham, TP3 Buat. Tahun lain: 1–6.
+// Pentadbir menetapkannya ikut sesi dan Tahun (js/tetapan-tp.js), disimpan dalam
+// config/system_settings.skalaTP = { '2027': { SATU: { maks: 3, lulus: 3 } } }.
+// Setiap rekod baharu menyimpan tp_maks dan tp_lulus, jadi rekod lama sentiasa
+// dibaca dengan skala asalnya. JANGAN tulis 1–6 atau `tp >= 3` terus dalam halaman.
+// ============================================================================
+const TP_NAMA = { 3: ['', 'Tahu', 'Faham', 'Buat'], 4: ['', 'Tahu', 'Faham', 'Buat', 'Amal'],
+                  6: ['', 'Tahu', 'Faham', 'Boleh buat', 'Beradab', 'Terpuji', 'Mithali'] };
+const _skala = (maks, lulus) => ({ maks, lulus, nama: TP_NAMA[maks], nom: Array.from({ length: maks }, (_, i) => i + 1) });
+/* Panggil selepas `await dapatkanTahunSemasa()`: tetapan dibaca bersama-samanya. */
+function skalaTP(sesi, tahun) {
+    const x = (_skalaTP[sesi] || {})[tahun];
+    if (x && TP_NAMA[x.maks] && x.lulus >= 1 && x.lulus <= x.maks) return _skala(x.maks, x.lulus);
+    return tahun === 'SATU' && +sesi >= 2027 ? _skala(3, 3) : _skala(6, 3);
+}
+/* Skala satu rekod sedia ada. Rekod tanpa tp_maks (sebelum ciri ini) ikut sesinya. */
+function skalaRekod(r) {
+    return TP_NAMA[r.tp_maks] ? _skala(r.tp_maks, r.tp_lulus || 3) : skalaTP(r.tahun_rekod, r.tahun || String(r.kelas || '').split(' ')[0]);
+}
+/* Nombor warna 1–6: tahap tertinggi skala pendek mesti kelihatan tinggi. */
+const warnaTP = (v, maks) => maks === 3 ? [0, 1, 3, 5][v] || 0 : v;
 
 /* Sesi bermula 2026. config.tahunList menyimpan darjah (SATU–ENAM), bukan sesi. */
 function senaraiSesi(tahunSemasa) {
@@ -179,7 +204,7 @@ function tarikhLalai(penilaian, sesi) {
     return tarikhTempatan(d);
 }
 
-function penguasaanTP(tp) { return tp >= 3 ? 'Menguasai' : 'Belum Menguasai'; }
+function penguasaanTP(tp, lulus) { return tp >= lulus ? 'Menguasai' : 'Belum Menguasai'; }
 
 // ============================================================================
 // PILIHAN KONGSI — jimat bacaan Firestore (had percuma: 50,000 sehari)

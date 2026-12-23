@@ -12,6 +12,7 @@ let semakStatusMap = { P1: null, P2: null };
 let currentRekodId = null;   // null = rekod baru, string = update rekod sedia ada
 let hapusTargetId = null;
 let currentPDFData = null;
+let skala = skalaTP('', '');  // skala TP rekod yang sedang dibuka (firebase-config.js)
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async function () {
@@ -24,11 +25,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     catch (e) { tahunSemasa = new Date().getFullYear().toString(); }
     document.getElementById('inputTarikh').value = tarikhLalaiBorang();
 
-    // Penguasaan dikira daripada TP: TP1–2 belum, TP3–6 menguasai
+    // Penguasaan dikira daripada TP mengikut skala Tahun itu
     document.getElementById('muridBody').addEventListener('change', function (e) {
         if (e.target.classList.contains('tp-dropdown')) selaraskanPenguasaan(e.target);
         updateAnalisis();
     });
+    document.getElementById('muridBody').addEventListener('input', e => { if (e.target.classList.contains('catatan-input')) tinggiCatatan([e.target]); });
 
     // rekod.html?id=<docId> — dibuka terus daripada Buku Rekod
     const id = new URLSearchParams(location.search).get('id');
@@ -42,12 +44,27 @@ function tarikhLalaiBorang() {
 
 function selaraskanPenguasaan(dd) {
     const pen = dd.closest('tr').querySelector('.penguasaan-dropdown');
-    pen.value = dd.value === '0' ? '' : penguasaanTP(parseInt(dd.value));
+    pen.value = dd.value === '0' ? '' : penguasaanTP(parseInt(dd.value), skala.lulus);
+}
+
+/* Tetapkan skala dan butang "isi semua" (empat TP tertinggi, atau semua jika kurang). */
+function tetapSkala(s) {
+    skala = s;
+    const gaya = ['#0891b2', '#10b981', '#16a34a', '#d97706'];
+    document.getElementById('pukalTP').innerHTML = s.nom.slice(-4).map(v =>
+        '<button class="btn btn-sm" style="background:' + gaya[s.maks - v] + ';color:white;" onclick="setAllTP(' + v + ')">TP ' + v + ' semua</button>').join('');
+}
+
+/* Kotak catatan membesar ikut teks. Panggil selepas jadual kelihatan. */
+function tinggiCatatan(senarai) {
+    const L = [...(senarai || document.querySelectorAll('#muridBody .catatan-input'))];
+    L.forEach(t => { t.style.height = 'auto'; });
+    L.map(t => t.scrollHeight + 2).forEach((h, i) => { L[i].style.height = h + 'px'; });
 }
 
 function pilihanTP(tp) {
     return '<option value="0"' + (!tp ? ' selected' : '') + '>–</option>' +
-        [1,2,3,4,5,6].map(v => '<option value="' + v + '"' + (tp == v ? ' selected' : '') + '>' + v + '</option>').join('');
+        skala.nom.map(v => '<option value="' + v + '"' + (tp == v ? ' selected' : '') + '>' + v + '</option>').join('');
 }
 
 function pilihanPenguasaan(tp, pen) {
@@ -287,6 +304,7 @@ async function loadMuridOrRekod() {
             medanDariRekod = true;
 
             // Render murid dari rekod
+            tetapSkala(skalaRekod(data));
             renderMuridFromRekod(data.murid || []);
 
             // Badge: edit
@@ -312,6 +330,7 @@ async function loadMuridOrRekod() {
                 medanDariRekod = false;
             }
             setKunciBorang(null);
+            tetapSkala(skalaTP(tahunSemasa, tahun));
             renderMuridBaru(allMuridFiltered);
 
             // Badge: baru
@@ -327,6 +346,7 @@ async function loadMuridOrRekod() {
         document.getElementById('muridSection').style.display = 'block';
         document.getElementById('emptyState').style.display = 'none';
         updateAnalisis();
+        tinggiCatatan();
 
     } catch (e) {
         showToast('Error: ' + e.message, 'error');
@@ -354,7 +374,7 @@ function renderMuridBaru(list) {
                 pilihanTP(0) + '</select></td>' +
             '<td data-label="Penguasaan"><select disabled class="form-control pen-sel penguasaan-dropdown" aria-label="Penguasaan" data-nokp="' + esc(m.noKp) + '">' +
                 pilihanPenguasaan(0) + '</select></td>' +
-            '<td data-label="Catatan"><input type="text" class="form-control catatan-input" data-nokp="' + esc(m.noKp) + '" placeholder="Catatan"></td>';
+            '<td data-label="Catatan"><textarea rows="1" class="form-control catatan-input" aria-label="Catatan" data-nokp="' + esc(m.noKp) + '" placeholder="Catatan"></textarea></td>';
         bil++;
     });
     document.getElementById('totalMurid').textContent = list.length;
@@ -379,7 +399,7 @@ function renderMuridFromRekod(muridArr) {
                 pilihanTP(m.tp) + '</select></td>' +
             '<td data-label="Penguasaan"><select disabled class="form-control pen-sel penguasaan-dropdown" aria-label="Penguasaan" data-index="' + i + '">' +
                 pilihanPenguasaan(m.tp, m.penguasaan || 'Menguasai') + '</select></td>' +
-            '<td data-label="Catatan"><input type="text" class="form-control catatan-input" data-index="' + i + '" value="' + esc(m.catatan || '') + '" placeholder="Catatan"></td>';
+            '<td data-label="Catatan"><textarea rows="1" class="form-control catatan-input" aria-label="Catatan" data-index="' + i + '" placeholder="Catatan">' + esc(m.catatan || '') + '</textarea></td>';
     });
     document.getElementById('totalMurid').textContent = muridArr.length;
 }
@@ -397,7 +417,7 @@ function updateAnalisis() {
     penDDs.forEach(d => { if (d.value === 'Menguasai') menguasai++; else if (d.value) belum++; });
 
     let html = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;">';
-    for (let i = 1; i <= 6; i++) {
+    for (const i of skala.nom) {
         const cnt = tpCount[i];
         const pct = total > 0 ? ((cnt/total)*100).toFixed(1) : 0;
         html += '<div style="background:white;padding:10px;border-radius:8px;border:2px solid var(--border);text-align:center;">' +
@@ -548,6 +568,7 @@ async function simpanRekodBaru() {
             tarikh: firebase.firestore.Timestamp.fromDate(new Date(tarikh + 'T00:00:00')),
             tarikh_string: tarikh,
             aktiviti_kelas: aktivitiKelas,
+            tp_maks: skala.maks, tp_lulus: skala.lulus,
             murid: muridArr,
             jumlah_murid: muridArr.length,
             jumlah_menguasai: totalM,
@@ -932,6 +953,7 @@ async function loadRekodKeForm(rekodId) {
         // ── STEP 8: Render murid terus dari rekod ─────────────────
         currentRekodId = doc.id;
         currentPDFData = data;
+        tetapSkala(skalaRekod(data));
         renderMuridFromRekod(data.murid || []);
 
         const badge = document.getElementById('modeBadge');
@@ -944,6 +966,7 @@ async function loadRekodKeForm(rekodId) {
         document.getElementById('muridSection').style.display = 'block';
         document.getElementById('emptyState').style.display   = 'none';
         updateAnalisis();
+        tinggiCatatan();
         loadSenaraiRekod(fullKelas, data.subjek, tahunSemasa);
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1036,9 +1059,12 @@ async function janaPDF() {
         document.getElementById('pdfTopik').textContent = (r.topik || '') + (r.topik_pembelajaran_main ? ' — ' + r.topik_pembelajaran_main : '');
         document.getElementById('pdfSubtopik').textContent = r.sub_topik || '-';
 
+        // Tulisan Jawi/Arab dari kanan; rumi dari kiri (jika tidak, hurufnya bertindih)
+        ['pdfTopik', 'pdfSubtopik'].forEach(i => { const e = document.getElementById(i); e.classList.toggle('rumi', !/[\u0600-\u06FF]/.test(e.textContent)); });
+
         const tbody = document.getElementById('pdfMuridTbody');
         tbody.innerHTML = '';
-        const tpCount = {1:0,2:0,3:0,4:0,5:0,6:0};
+        const tpCount = {1:0,2:0,3:0,4:0,5:0,6:0}, sk = skalaRekod(r);
         let menguasai = 0, belum = 0;
         const total = r.murid ? r.murid.length : 0;
 
@@ -1050,19 +1076,19 @@ async function janaPDF() {
             row.innerHTML =
                 '<td class="pdh-bil-col">' + m.bil + '</td>' +
                 '<td style="padding:5px 6px;">' + esc(m.namaMurid) + '</td>' +
-                '<td style="text-align:center;padding:5px 6px;"><span class="pdh-tp-ball tp-c' + tp + '">' + (tp || '–') + '</span></td>' +
+                '<td style="text-align:center;padding:5px 6px;"><span class="pdh-tp-ball tp-c' + warnaTP(tp, sk.maks) + '">' + (tp || '–') + '</span></td>' +
                 '<td style="text-align:center;padding:5px 6px;"><span class="' + (pen === 'Menguasai' ? 'pdh-bdg-m' : 'pdh-bdg-b') + '">' + pen + '</span></td>' +
-                '<td style="padding:5px 6px;font-size:9.5px;color:#475569;">' + esc(m.catatan || '—') + '</td>';
+                '<td style="padding:5px 6px;font-size:9.5px;color:#475569;white-space:pre-wrap;overflow-wrap:anywhere;">' + esc(m.catatan || '—') + '</td>';
         });
 
         const tpColors = {1:'#dc2626',2:'#ea580c',3:'#d97706',4:'#65a30d',5:'#16a34a',6:'#0d9488'};
         let barHtml = '<table class="pdh-bar-tbl">';
-        for (let i = 1; i <= 6; i++) {
+        for (const i of sk.nom) {
             const cnt = tpCount[i];
             const pct = total > 0 ? ((cnt/total)*100).toFixed(1) : '0.0';
             const w = total > 0 ? Math.round((cnt/total)*100) : 0;
             barHtml += '<tr><td class="pdh-bar-lbl">TP ' + i + '</td>' +
-                '<td><div class="pdh-bar-wrap"><div class="pdh-bar-fill" style="width:' + w + '%;background:' + tpColors[i] + ';"></div></div></td>' +
+                '<td><div class="pdh-bar-wrap"><div class="pdh-bar-fill" style="width:' + w + '%;background:' + tpColors[warnaTP(i, sk.maks)] + ';"></div></div></td>' +
                 '<td class="pdh-bar-stat">' + cnt + ' murid (' + pct + '%)</td></tr>';
         }
         barHtml += '</table>';
@@ -1081,9 +1107,10 @@ async function janaPDF() {
 
         const filename = 'RekodPBD_' + r.subjek.replace(/\s+/g,'_') + '_' + r.kelas.replace(/\s+/g,'_') + '_' + r.tarikh_string + '.pdf';
         await html2pdf().set({
-            margin: 0, filename,
+            margin: [9, 0, 9, 0], filename,
             image: { type:'jpeg', quality:0.98 },
             html2canvas: { scale:2.5, useCORS:true, letterRendering:true, logging:false, allowTaint:true },
+            pagebreak: { mode: ['css', 'legacy'], avoid: ['.pdh-tbl tbody tr', '.pdh-bar-tbl', '.pdh-pen-tbl'] },   // catatan panjang tidak terpotong dua
             jsPDF: { unit:'mm', format:'a4', orientation:'portrait', compress:true }
         }).from(tmpl).save();
 

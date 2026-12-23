@@ -123,10 +123,12 @@
             background: #e2e8f0;
         }
 
+        .catatan-input { min-height:40px;padding:8px 10px;font-family:inherit;line-height:1.45;resize:none;overflow:hidden;display:block;width:100%; }
+
         /* ── PDF TEMPLATE ────────────────────────────────────── */
         .pdf-doc {
             width: 210mm;
-            padding: 11mm 13mm 10mm 13mm;
+            padding: 2mm 13mm 0 13mm;   /* jidar atas dan bawah setiap halaman datang daripada html2pdf */
             box-sizing: border-box;
             background: white;
             font-family: 'Amiri','Segoe UI','Arial',sans-serif;
@@ -137,7 +139,8 @@
         }
         .pdf-doc.active { display: block; }
         .pdh-hdr { background:#1e3a8a;color:white;padding:12px 16px;border-radius:5px 5px 0 0; }
-        .pdh-hdr table { width:100%;border-collapse:collapse; }
+        .pdh-hdr table { width:100%;border-collapse:collapse;background:none; }   /* main.css memutihkan semua jadual: nama sekolah putih atas putih */
+        .pdh-hdr td { padding:0;border:0; }
         .pdh-hdr-logo { width:54px;height:54px;background:white;color:#1e3a8a;border-radius:50%;font-size:13px;font-weight:900;text-align:center;line-height:54px;letter-spacing:-1px; }
         .pdh-hdr-school { font-size:17px;font-weight:700; }
         .pdh-hdr-sub { font-size:10px;opacity:0.85;margin-top:3px; }
@@ -159,7 +162,8 @@
         .pdh-tbl { width:100%;border-collapse:collapse;margin-bottom:14px;font-size:10px; }
         .pdh-tbl thead { background:#1e3a8a;color:white; }
         .pdh-tbl th { padding:8px 6px;font-size:9px;font-weight:700;letter-spacing:0.4px;text-align:center;border:1px solid #1e40af; }
-        .pdh-tbl td { padding:5px 6px;border:1px solid #e2e8f0;vertical-align:middle; }
+        .pdh-tbl td { font-size:10.5px;padding:5px 6px;border:1px solid #e2e8f0;vertical-align:middle; }
+        .pdh-topik-arabic.rumi { font-size:11px;direction:ltr;text-align:left;font-family:inherit;line-height:1.5; }
         .pdh-tbl tbody tr:nth-child(even) { background:#f8faff; }
         .pdh-bil-col { text-align:center;color:#94a3b8;font-weight:700; }
         .pdh-tp-ball { display:inline-block;width:24px;height:24px;border-radius:50%;line-height:24px;text-align:center;font-size:11px;font-weight:700; }
@@ -278,12 +282,7 @@
                         <h3 style="border:none;padding:0;margin:0;">👥 Senarai Murid</h3>
                         <span id="modeBadge" class="mode-badge baru">✏️ Rekod Baru</span>
                     </div>
-                    <div class="bulk-btns">
-                        <button class="btn btn-warning btn-sm" onclick="setAllTP(3)">⚡ TP=3</button>
-                        <button class="btn btn-success btn-sm" onclick="setAllTP(4)">⚡ TP=4</button>
-                        <button class="btn btn-sm" style="background:#10b981;color:white;" onclick="setAllTP(5)">⚡ TP=5</button>
-                        <button class="btn btn-sm" style="background:#0891b2;color:white;" onclick="setAllTP(6)">⚡ TP=6</button>
-                    </div>
+                    <div class="bulk-btns" id="pukalTP"></div>
                 </div>
                 <div class="alert alert-info" style="margin-bottom:14px;">
                     <strong>Jumlah Murid:</strong> <span id="totalMurid">0</span> orang
@@ -296,8 +295,8 @@
                                 <th style="width:90px;">NO KP</th>
                                 <th>NAMA MURID</th>
                                 <th style="width:70px;">TP</th>
-                                <th style="width:140px;">PENGUASAAN</th>
-                                <th style="width:180px;">CATATAN</th>
+                                <th style="width:215px;min-width:215px;">PENGUASAAN</th>
+                                <th style="width:32%;min-width:220px;">CATATAN</th>
                             </tr>
                         </thead>
                         <tbody id="muridBody"></tbody>
@@ -439,10 +438,10 @@
             <thead>
                 <tr>
                     <th style="width:5%;">BIL</th>
-                    <th style="width:38%;text-align:left;padding-left:8px;">NAMA MURID</th>
+                    <th style="width:32%;text-align:left;padding-left:8px;">NAMA MURID</th>
                     <th style="width:8%;">TP</th>
-                    <th style="width:21%;">PENGUASAAN</th>
-                    <th style="width:28%;text-align:left;padding-left:8px;">CATATAN</th>
+                    <th style="width:17%;">PENGUASAAN</th>
+                    <th style="width:38%;text-align:left;padding-left:8px;">CATATAN</th>
                 </tr>
             </thead>
             <tbody id="pdfMuridTbody"></tbody>

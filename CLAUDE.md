@@ -24,6 +24,7 @@ firebase deploy --only hosting
 | `public/log-masuk.html` + `js/log-masuk.js` + `js/keselamatan.js` | Log masuk Google (suis `KESELAMATAN_AKTIF`) |
 | `public/js/akaun-guru.js` + `css/akaun-guru.css` | Tab GURU admin: salin staf Thumbin, pilih peranan |
 | `public/js/agihan.js` | Cadangan kelas guru daripada jadual waktu MyClass (Thumbin), baca sahaja |
+| `public/js/tetapan-tp.js` | Admin → Kawalan Sistem: bilangan TP setiap Tahun ikut sesi |
 | `public/js/paparan.js` · `css/pbd.css` | Nama paparan, storan peranti · gaya halaman guru |
 | `firestore.selamat.rules` | Peraturan Firestore selamat — menunggu langkah 6 § Keselamatan |
 | `public/analisa.html` + `js/analisa.js` | 6 tab analisis + Isi Pantas PBD |
@@ -101,15 +102,28 @@ Keputusan pengguna 2026-12-23 selepas mencuba kedua-duanya: jadual semua subtopi
 kemahiran satu skrin. Suis "Semua kemahiran | Satu kemahiran" di atas; pilihan diingat (`pbd_paparan`; kunci lama
 `pbd_papar` diabaikan). Telefon: lalai ialah senarai topik dengan semua kemahirannya (`S.senarai`), tekan satu untuk isi.
 
-## Isi mudah — pilihan "Satu kemahiran" (`mudahHTML`)
+## "Satu kemahiran" (`mudahHTML`) — borang berlajur
 
-Satu kemahiran, dua soalan: "Kebanyakan murid dapat TP berapa?" → "Ada murid yang berbeza?".
-Bukan lagi paparan lalai (lihat di atas).
-- Tiada TP dipilih awal. Soalan 1 dan "Sama seperti <kod>" hanya mengisi murid KOSONG.
-- Kad murid = `<select>` asli menutup seluruh kad. Papan kekunci: 1–6 terus ke murid seterusnya.
+Bukan paparan lalai (lihat di atas). Lajur sama seperti Cetak rekod, permintaan pengguna 2026-12-24:
+**Bil | Nama | TP | Penguasaan | Catatan**. Penguasaan dikira, guru tidak memilihnya.
+- Tiada TP dipilih awal. "Kebanyakan murid dapat TP berapa?" dan "Sama seperti <kod>" hanya mengisi murid KOSONG.
+- Papan kekunci: nombor TP terus ke murid seterusnya, anak panah naik/turun.
+- Catatan = `<textarea>` yang membesar; disimpan ke draf SEMASA menaip (`input`), bukan selepas keluar dari kotak.
 - "Guna TP yang sama untuk N kemahiran lain" lalai TIDAK ditanda; hanya kemahiran KOSONG sepenuhnya
-  dalam kumpulan yang sama; butang Simpan menunjukkan bilangan sebenar.
+  dalam kumpulan yang sama; butang Simpan menunjukkan bilangan sebenar. Catatan tidak disalin.
 - `simpanTerus` hanya bergerak ke kemahiran seterusnya jika tiada draf tertinggal.
+
+## Skala TP — ikut sesi dan Tahun (`skalaTP`, `skalaRekod` dalam `firebase-config.js`)
+
+Tahun 1 mulai 2027 (KP2027) ada TIGA TP: Tahu, Faham, Buat; menguasai mulai TP3 (keputusan pengguna 2026-12-24,
+belum disahkan dengan dokumen KPM). Tahun lain 1–6. **Jangan tulis `[1..6]` atau `tp >= 3` terus dalam halaman.**
+- Disimpan dalam `config/system_settings.skalaTP[sesi][TAHUN] = {maks, lulus}`; dibaca bersama `dapatkanTahunSemasa()`,
+  jadi tiada bacaan tambahan. Tiada tetapan = lalai di atas. 2028: admin menukar Tahun 2 kepada 3.
+- Rekod baharu menyimpan `tp_maks` dan `tp_lulus`; rekod sedia ada dibaca dengan `skalaRekod(r)`.
+- Tahun yang sudah ada rekod dalam sesi itu DIKUNCI di skrin admin, dan disemak semula semasa simpan.
+- **SIAP:** `buku.js`, `rekod.js` + PDF, `isipantas.js`, `rekod-pbd.js`. **BELUM:** `analisa.js` (termasuk salin SPPB),
+  `semakan.js`, `ringkasan.js` dan dashboard masih menganggap 1–6: TP3 Tahun 1 dilabel "Sederhana" dan masuk purata sekolah.
+  Rancangan: Tahun 1 diasingkan daripada purata; PBD Helper disekat bagi Tahun 1 2027 sehingga borang SPPB baharu dilihat.
 
 ## Buku Rekod — pagar yang mesti dikekalkan
 
@@ -124,7 +138,7 @@ Bukan lagi paparan lalai (lihat di atas).
 - Rekod baharu guna ID tetap `B<sesi><P1|P2><cincang>`, jadi tekan dua kali = satu rekod.
 - Status DISEMAK dibaca semula sebelum setiap simpan (juga dalam `rekod.js` dan `isipantas.js`).
 - Draf dalam `localStorage` (`pbd_draf_*`) sehingga berjaya disimpan.
-- `penguasaan` DIKIRA daripada TP (1–2 belum, 3–6 menguasai) — `penguasaanTP()`.
+- `penguasaan` DIKIRA daripada TP dan skala — `penguasaanTP(tp, lulus)`.
 - Halaman utama TIDAK membaca `rekod_pbd` setiap kali dibuka; kemajuan ditulis oleh
   `buku.js` ke `pbd_maju`.
 
