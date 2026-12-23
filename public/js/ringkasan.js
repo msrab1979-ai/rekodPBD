@@ -24,7 +24,7 @@ const RK_KOD = {
   'PENDIDIKAN ISLAM': ['PI', 'Pendidikan Islam', 0], 'MORAL': ['PM', 'Pendidikan Moral', 0], 'JAWI': ['JAWI', 'Jawi', 0],
   'BAHASA ARAB': ['BA', 'Bahasa Arab', 0], 'PENDIDIKAN SENI VISUAL': ['PSV', 'Pendidikan Seni Visual', 0],
   'PENDIDIKAN JASMANI & KESIHATAN': ['PJK', 'PJK', 0], 'MUZIK': ['MUZ', 'Muzik', 0],
-  'SEJARAH': ['SEJ', 'Sejarah', 0], 'REKA BENTUK TEKNOLOGI': ['RBT', 'Reka Bentuk Teknologi', 0],
+  'ALAM DAN MANUSIA': ['AM', 'Alam dan Manusia', 0], 'SEJARAH': ['SEJ', 'Sejarah', 0], 'REKA BENTUK TEKNOLOGI': ['RBT', 'Reka Bentuk Teknologi', 0],
 };
 const RK_TERAS = { BM: 'BM', BI: 'BI', MT: 'MT', MATH: 'MT', SN: 'SN', SCI: 'SN' };
 

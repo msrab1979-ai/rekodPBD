@@ -2,7 +2,7 @@
 const DARJAH_NO = { SATU: 1, DUA: 2, TIGA: 3, EMPAT: 4, LIMA: 5, ENAM: 6 };
 function hurufBesarAwal(s) { return String(s || '').toLowerCase().replace(/(^|[\s(/&-]['‘’]?)([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase()); }
 /* "SCEINCE" ialah ejaan sebenar dalam pangkalan data. Betulkan paparan sahaja. */
-function namaSubjek(s) { return s === 'SCEINCE' ? 'Science' : hurufBesarAwal(s); }
+function namaSubjek(s) { return s === 'SCEINCE' ? 'Science' : hurufBesarAwal(s).replace(/ Dan /g, ' dan '); }
 function namaKelas(tahun, kelas) { return (DARJAH_NO[tahun] || tahun) + ' ' + hurufBesarAwal(kelas); }
 function pautanBuku(k, lain) { return 'buku.html?' + new URLSearchParams({ tahun: k.tahun, kelas: k.kelas, subjek: k.subjek, ...lain }); }
 

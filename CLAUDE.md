@@ -74,6 +74,11 @@ Tiga langkah: Log masuk (nama guru) → pilih kelas → isi TP. Jangan kembalika
 kosong tanpa penjelasan, atau "Sambung" bagi kelas yang belum ada isian. "Kerja lain" = kad bergambar
 yang sentiasa kelihatan (pengguna menolak menu lipat). "Untuk pentadbir" disorok daripada peranan `guru`.
 
+**Header bergambar** (permintaan pengguna 2026-12-24): foto guru mengajar, kertas pentaksiran, graf TP (`.hiasan` dalam `index.html`,
+gaya `.utama-atas` dalam `pbd.css`). **Rasmi, BUKAN kartun:** versi ilustrasi sekolah dan pokok ditolak pengguna ("bukan pra sekolah").
+Foto `img/guru-mengajar.webp` = CC BY 2.0 (Preply.com Images), tulisan papan ditukar kepada "PBD" atas permintaan pengguna; kredit di bawah halaman WAJIB kekal selagi foto itu digunakan.
+Graf = taburan sebenar sesi 2026, statik. Header sahaja; bahagian lain halaman tidak diubah.
+
 **Pemilih kelas:** satu subjek → tanda SEMUA kelasnya → Simpan sekali. Tahun tanpa topik tidak ditawarkan
 (`tahunAda`, satu dokumen setiap tahun; membaca topik satu tahun penuh ialah ~1,100 dokumen).
 **Buang kelas** (pada kad) hanya mengubah `pbd_kelas_saya` pada peranti; `rekod_pbd` tidak disentuh.
@@ -81,7 +86,7 @@ yang sentiasa kelihatan (pengguna menolak menu lipat). "Untuk pentadbir" disorok
 peranti dan guru ditanya kelas baharu.
 
 **Daftar kelas pusat, mulai sesi 2027** (`js/daftar-kelas.js`, koleksi `kelas_guru/{sesi}`, satu dokumen):
-satu kelas+subjek = seorang guru; Pendidikan Islam dan PJK = dua (jadual waktu sebenar memang begitu).
+satu kelas+subjek = seorang guru; Pendidikan Islam, PJK dan Alam dan Manusia = dua (jadual waktu sebenar memang begitu).
 Simpan ialah transaksi. Kelas yang penuh dimatikan dan menunjukkan nama pemegangnya. Daftar ini punca sebenar:
 `pbd_kelas_saya` disamakan dengannya setiap kali halaman utama dibuka. Sesi 2026 TIDAK didaftarkan (senarai
 lama pada peranti mungkin salah dan akan menghalang guru sebenar). Pentadbir: `admin.html` → GURU → "Kelas
@@ -93,8 +98,9 @@ Selagi log masuk belum aktif, had "hanya pentadbir" hanya dikuatkuasakan oleh sk
 dan `myclass/induk` di projek Thumbin (REST, 2 bacaan, tiada No. KP). Hanya jika sesi MyClass = sesi PBD.
 Guru dikenali melalui SHA-256 e-mel (10 aksara), atau nama yang sepadan tepat. Cadangan sahaja; guru
 menekan Simpan. Kelas DLP → MATHEMATICS/SCEINCE jika topiknya ada, selain itu SAINS. Diuji pada data sebenar
-2026-12-23: 77/85 guru, 38/38 nama kelas sepadan. `AM` (Alam dan Manusia, Tahun 1 2027) dan `PBK` belum ada
-dalam PBD, jadi dilangkau.
+2026-12-23: 77/85 guru, 38/38 nama kelas sepadan. `PBK` belum ada dalam PBD, jadi dilangkau.
+**Alam dan Manusia** (Tahun 1 2027) dimasukkan 2026-12-24 daripada Dokumen Kurikulum KP2027: 8 tajuk, 83 SP, ID `AM1-1-1-1`,
+subjek `subjek/AM2027`. MyClass membahagikannya kepada `AM` dan `AM2` (3+3 waktu, dua guru), jadi `daftarHad` = 2.
 
 ## Paparan LALAI `buku.html` = satu topik, SEMUA kemahiran (jadual)
 

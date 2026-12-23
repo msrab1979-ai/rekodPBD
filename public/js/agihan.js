@@ -12,7 +12,7 @@ const AGIHAN_URL = 'https://firestore.googleapis.com/v1/projects/thumbin-9a08d/d
 /* Kod MyClass → nama subjek PBD. Senarai dua nama = [kelas DLP, kelas biasa]. */
 const AGIHAN_SUBJEK = { BM: 'BAHASA MELAYU', BI: 'BAHASA INGGERIS', MAT: ['MATHEMATICS', 'MATEMATIK'], SN: ['SCEINCE', 'SAINS'], PI: 'PENDIDIKAN ISLAM', MO: 'MORAL',
     JW: 'JAWI', BA: 'BAHASA ARAB', SEJ: 'SEJARAH', PJK: 'PENDIDIKAN JASMANI & KESIHATAN', PJ: 'PENDIDIKAN JASMANI & KESIHATAN', PK: 'PENDIDIKAN JASMANI & KESIHATAN',
-    PSV: 'PENDIDIKAN SENI VISUAL', MZ: 'MUZIK', RBT: 'REKA BENTUK TEKNOLOGI' };
+    PSV: 'PENDIDIKAN SENI VISUAL', AM: 'ALAM DAN MANUSIA', AM2: 'ALAM DAN MANUSIA', MZ: 'MUZIK', RBT: 'REKA BENTUK TEKNOLOGI' };
 
 async function agihanBaca(dok) {
     const r = await fetch(AGIHAN_URL + dok, { signal: AbortSignal.timeout(6000) });

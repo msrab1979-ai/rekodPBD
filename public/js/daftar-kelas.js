@@ -15,9 +15,9 @@
 // ============================================================================
 const DAFTAR_MULA = 2027;
 const daftarAktif = sesi => Number(sesi) >= DAFTAR_MULA;
-/* Dua guru bagi satu kelas memang berlaku dalam dua subjek ini (jadual waktu 2027:
-   23 kelas Pendidikan Islam, 20 kelas PJK). Subjek lain: seorang. */
-const daftarHad = subjek => ['PENDIDIKAN ISLAM', 'PENDIDIKAN JASMANI & KESIHATAN'].includes(subjek) ? 2 : 1;
+/* Dua guru bagi satu kelas memang berlaku dalam tiga subjek ini (jadual waktu 2027:
+   23 kelas Pendidikan Islam, 20 kelas PJK, dan setiap kelas Alam dan Manusia: AM + AM2). Subjek lain: seorang. */
+const daftarHad = subjek => ['PENDIDIKAN ISLAM', 'PENDIDIKAN JASMANI & KESIHATAN', 'ALAM DAN MANUSIA'].includes(subjek) ? 2 : 1;
 const daftarKunci = k => k.tahun + ' ' + k.kelas + '|' + k.subjek;
 function daftarUrai(kunci) { const [fk, subjek] = kunci.split('|'), i = fk.indexOf(' '); return { tahun: fk.slice(0, i), kelas: fk.slice(i + 1), subjek }; }
 
