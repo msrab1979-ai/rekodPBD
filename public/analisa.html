@@ -40,6 +40,7 @@
         .tp-lightgreen { background:#a7f3d0; color:#065f46; }
         .tp-yellow { background:#fef9c3; color:#854d0e; }
         .tp-orange { background:#ffedd5; color:#9a3412; }
+        .erti-tp { margin-top:14px; font-size:13px; color:#475569; } .erti-tp summary { cursor:pointer; font-weight:700; } .erti-tp ol { list-style:none; margin:8px 0; padding:0; } .erti-tp li { padding:4px 0; line-height:1.5; }
         .tp-red { background:#fee2e2; color:#991b1b; }
         .badge-trend-up { color:#10b981; font-weight:700; }
         .badge-trend-down { color:#ef4444; font-weight:700; }
@@ -140,7 +141,7 @@
                 <div class="form-group"><label>Subjek:</label><select id="int-subjek" class="form-control" onchange="intLoadTahun()"><option value="">Pilih Subjek</option></select></div>
                 <div class="form-group"><label>Tahun:</label><select id="int-tahun" class="form-control" onchange="intLoadKelas()"><option value="">Pilih Tahun</option></select></div>
                 <div class="form-group"><label>Kelas:</label><select id="int-kelas" class="form-control" onchange="intLoadData()"><option value="">Pilih Kelas</option></select></div>
-                <div class="form-group"><label>Kriteria:</label><select id="int-kriteria" class="form-control" onchange="intLoadData()"><option value="3">TP ≤ 3</option><option value="2">TP ≤ 2</option></select></div>
+                <div class="form-group"><label>Kriteria:</label><select id="int-kriteria" class="form-control" onchange="intLoadData()"><option value="0">Belum menguasai</option><option value="1">Hingga tahap minimum</option></select></div>
                 <div class="form-group"><label>📋 Tempoh:</label><select id="int-penilaian" class="form-control" onchange="intLoadData()"><option value="">Semua Tempoh</option><option value="P1">Penilaian 1 (Jan–Mei)</option><option value="P2">Penilaian 2 (Jun–Okt)</option></select></div>
                 <button class="export-btn" onclick="intExportPDF()">📄 Export PDF</button>
             </div>
@@ -251,7 +252,7 @@
             <table style="width:100%;border-collapse:collapse;"><tr>
                 <td style="vertical-align:middle;">
                     <div style="font-size:16px;font-weight:700;letter-spacing:0.3px;" id="pdfKptSekolah">SK SULTAN ISMAIL</div>
-                    <div style="font-size:10px;opacity:0.85;margin-top:2px;">KEPUTUSAN PENILAIAN BERASASKAN DARJAH (PBD)</div>
+                    <div style="font-size:10px;opacity:0.85;margin-top:2px;">KEPUTUSAN PENTAKSIRAN BILIK DARJAH (PBD)</div>
                 </td>
                 <td style="text-align:right;vertical-align:middle;">
                     <div style="font-size:11px;opacity:0.9;font-weight:600;" id="pdfKptTajuk"></div>

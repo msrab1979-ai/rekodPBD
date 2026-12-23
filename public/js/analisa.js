@@ -111,19 +111,26 @@ async function loadSubjekInto(selectId) {
     } catch(e) { console.error(e); }
 }
 
-function getTPColorClass(avg) {
-    if (avg >= 5) return 'tp-green';
-    if (avg >= 4) return 'tp-lightgreen';
-    if (avg >= 3.5) return 'tp-yellow';
-    if (avg >= 3) return 'tp-orange';
-    return 'tp-red';
+/* Skala TP bagi data yang sedang dipaparkan (firebase-config.js). Ditetapkan daripada
+   rekod itu sendiri sebaik sahaja dibaca. KPM hanya menetapkan TP1 hingga TP6 dan TP3
+   sebagai tahap minimum, jadi status ialah "TP4 Menguasai". JANGAN kembalikan label
+   Cemerlang / Baik / Sederhana / Lemah: ia bukan nama TP KPM. */
+let anaSk = skalaTP('', '');
+function anaTetapSkala(docs, sesi, tahun) {
+    anaSk = docs.length ? docs.map(skalaRekod).reduce((a, b) => b.maks > a.maks ? b : a) : skalaTP(sesi, tahun);
+    return anaSk;
 }
+const ANA_KELAS = ['', 'tp-red', 'tp-orange', 'tp-yellow', 'tp-lightgreen', 'tp-green', 'tp-green'];
+const ANA_WARNA = ['', '#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e', '#0f9f6e'];
+const anaKelasTP = tp => ANA_KELAS[warnaStatus(tp, anaSk)] || '';
+const anaWarnaTP = tp => ANA_WARNA[warnaStatus(tp, anaSk)] || '#94a3b8';
+function getTPColorClass(avg) { return anaKelasTP(tpPurata(avg, anaSk)); }
+function getTPLabel(avg) { const s = statusTP(avg, anaSk); return s.ikon + ' ' + s.teks; }
 
-function getTPLabel(avg) {
-    if (avg >= 5) return '🟢 Cemerlang';
-    if (avg >= 4) return '🟡 Baik';
-    if (avg >= 3) return '🟠 Perlu Perhatian';
-    return '🔴 Kritikal';
+/* Lemah = belum menguasai. Kuat = TP5 ke atas, atau TP tertinggi bagi skala pendek. */
+function anaLemahKuat(records) {
+    const atas = Math.min(5, anaSk.maks);
+    return { weak: records.filter(r => tpPurata(r.tp, anaSk) < anaSk.lulus), strong: records.filter(r => tpPurata(r.tp, anaSk) >= atas) };
 }
 
 // Returns array of doc.data() objects, filtered by penilaian (P1/P2/empty=all)
@@ -143,6 +150,12 @@ function filterSnapByPenilaian(snap, penilaian) {
         if (penilaian === 'P2') return month >= 6 && month <= 10;
         return true;
     });
+}
+
+/* Peratus kemasukan yang mencapai ambang menguasai, daripada {1:n, 2:n, ...}. */
+function anaPeratusKuasa(kira) {
+    const n = anaSk.nom.reduce((a, i) => a + kira[i], 0);
+    return n ? Math.round(anaSk.nom.filter(i => i >= anaSk.lulus).reduce((a, i) => a + kira[i], 0) / n * 100) : 0;
 }
 
 function getPenilaianLabel(penilaian) {
@@ -261,6 +274,7 @@ async function indLoadData() {
         // *** GROUP BY TOPIK ***
         const topikMap = {};
         const filteredDocs = filterSnapByPenilaian(snap, penilaian);
+        anaTetapSkala(filteredDocs, anaSesi, tahun);
         filteredDocs.forEach(data => {
             const found = (data.murid||[]).find(m => m.noKp === noKpSelected);
             if (found) {
@@ -270,12 +284,10 @@ async function indLoadData() {
                         topik, 
                         topik_pembelajaran: data.topik_pembelajaran_main||'', 
                         tps: [], 
-                        penguasaans: [], 
                         tarikh: data.tarikh_string 
                     };
                 }
                 topikMap[topik].tps.push(found.tp);
-                topikMap[topik].penguasaans.push(found.penguasaan || 'Menguasai');
             }
         });
 
@@ -290,9 +302,7 @@ async function indLoadData() {
         const records = topikKeys.map(key => {
             const t = topikMap[key];
             const avgTP = (t.tps.reduce((a,b)=>a+b,0) / t.tps.length).toFixed(2);
-            const countMenguasai = t.penguasaans.filter(p => p === 'Menguasai').length;
-            const countBelum = t.penguasaans.filter(p => p === 'Belum Menguasai').length;
-            const penguasaan = countMenguasai >= countBelum ? 'Menguasai' : 'Belum Menguasai';
+            const penguasaan = penguasaanTP(tpPurata(avgTP, anaSk), anaSk.lulus);
             return { 
                 topik: t.topik, 
                 topik_pembelajaran: t.topik_pembelajaran, 
@@ -302,7 +312,7 @@ async function indLoadData() {
             };
         });
 
-        currentAnalisaData = { type:'individu', nama: namaSelected, subjek, fullKelas, records };
+        currentAnalisaData = { type:'individu', sk:anaSk, nama: namaSelected, subjek, fullKelas, records };
 
         const tpValues = records.map(r => r.tp);
         const purata = (tpValues.reduce((a,b)=>a+b,0) / tpValues.length).toFixed(2);
@@ -318,7 +328,7 @@ async function indLoadData() {
 
         html += '<div class="summary-grid">';
         html += '<div class="summary-card blue"><div class="label">Topik Dinilai</div><div class="value">'+records.length+'</div><div class="sub">Jumlah topik</div></div>';
-        html += '<div class="summary-card '+(purata>=4?'green':purata>=3?'orange':'red')+'"><div class="label">Purata TP</div><div class="value">'+purata+'</div><div class="sub">'+getTPLabel(purata)+'</div></div>';
+        html += '<div class="summary-card '+(statusTP(purata, anaSk).ya?'green':'red')+'"><div class="label">Purata TP</div><div class="value">'+purata+'</div><div class="sub">'+getTPLabel(purata)+'</div></div>';
         html += '<div class="summary-card green"><div class="label">TP Tertinggi</div><div class="value">'+tpMax.toFixed(2)+'</div><div class="sub">'+(tpMaxTopik?tpMaxTopik.topik:'')+'</div></div>';
         html += '<div class="summary-card red"><div class="label">TP Terendah</div><div class="value">'+tpMin.toFixed(2)+'</div><div class="sub">'+(tpMinTopik?tpMinTopik.topik:'')+'</div></div>';
         html += '</div>';
@@ -336,21 +346,19 @@ async function indLoadData() {
         html += '</tr></thead><tbody>';
 
         records.forEach((rec, i) => {
-            const sc = rec.tp>=5?'tp-green':rec.tp>=4?'tp-lightgreen':rec.tp>=3?'tp-yellow':rec.tp>=2?'tp-orange':'tp-red';
-            const sl = rec.tp>=5?'🟢':rec.tp>=4?'🟡':rec.tp>=3?'🟠':'🔴';
+            const sc = getTPColorClass(rec.tp), sl = getTPLabel(rec.tp);
             html += '<tr style="border-bottom:1px solid #eee;">';
             html += '<td style="padding:10px;text-align:center;">'+(i+1)+'</td>';
             html += '<td style="padding:10px;"><strong>'+rec.topik+'</strong><br><small style="color:#888;">'+rec.topik_pembelajaran+'</small></td>';
             html += '<td style="padding:10px;text-align:center;"><span class="'+sc+'" style="display:inline-block;padding:3px 12px;border-radius:15px;font-weight:700;">'+rec.tp.toFixed(2)+'</span></td>';
             html += '<td style="padding:10px;">'+rec.tarikh+'</td>';
             html += '<td style="padding:10px;"><span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;background:'+(rec.penguasaan==='Menguasai'?'#d1fae5':'#fee2e2')+';color:'+(rec.penguasaan==='Menguasai'?'#065f46':'#991b1b')+';border:1px solid rgba(0,0,0,0.08);">'+rec.penguasaan+'</span></td>';
-            html += '<td style="padding:10px;text-align:center;">'+sl+'</td>';
+            html += '<td style="padding:10px;text-align:center;white-space:nowrap;">'+sl.split(' ').slice(0,2).join(' ')+'</td>';
             html += '</tr>';
         });
         html += '</tbody></table></div></div>';
 
-        const weak = records.filter(r=>r.tp<=3);
-        const strong = records.filter(r=>r.tp>=5);
+        const { weak, strong } = anaLemahKuat(records);
         html += '<div class="insight-box"><h4>💡 CADANGAN GURU</h4>';
         if(weak.length>0) html += '<p>• ⚠️ Fokus pada topik: <strong>'+weak.map(t=>t.topik).join(', ')+'</strong></p>';
         if(strong.length>0) html += '<p>• ✅ Pertahankan prestasi: <strong>'+strong.map(t=>t.topik).join(', ')+'</strong></p>';
@@ -363,9 +371,9 @@ async function indLoadData() {
             type:'line',
             data:{
                 labels: records.map(r => r.topik),
-                datasets:[{ label:'Purata TP', data: records.map(r=>r.tp), borderColor:'#667eea', backgroundColor:'rgba(102,126,234,0.1)', borderWidth:3, pointBackgroundColor: records.map(r=>r.tp>=5?'#10b981':r.tp>=4?'#f59e0b':r.tp>=3?'#f97316':'#ef4444'), pointRadius:6, fill:true, tension:0.3 }]
+                datasets:[{ label:'Purata TP', data: records.map(r=>r.tp), borderColor:'#667eea', backgroundColor:'rgba(102,126,234,0.1)', borderWidth:3, pointBackgroundColor: records.map(r=>anaWarnaTP(tpPurata(r.tp, anaSk))), pointRadius:6, fill:true, tension:0.3 }]
             },
-            options:{ responsive:true, scales:{ y:{min:0,max:6,ticks:{stepSize:1},title:{display:true,text:'Purata TP'}}, x:{title:{display:true,text:'Topik'}} }, plugins:{legend:{position:'top'}} }
+            options:{ responsive:true, scales:{ y:{min:0,max:anaSk.maks,ticks:{stepSize:1},title:{display:true,text:'Purata TP'}}, x:{title:{display:true,text:'Topik'}} }, plugins:{legend:{position:'top'}} }
         });
 
         hideLoading();
@@ -421,13 +429,13 @@ async function klsLoadData() {
         const muridTP = {};   // noKp -> { nama, tps:[] }
 
         const filteredDocs = filterSnapByPenilaian(snap, penilaian);
+        anaTetapSkala(filteredDocs, anaSesi, tahun);
         filteredDocs.forEach(data => {
             const topik = data.topik;
-            if(!topikMap[topik]) topikMap[topik] = { topik, tps:[], tpCount:{1:0,2:0,3:0,4:0,5:0,6:0}, penguasaans:[] };
+            if(!topikMap[topik]) topikMap[topik] = { topik, tps:[], tpCount:{1:0,2:0,3:0,4:0,5:0,6:0} };
             (data.murid||[]).forEach(m => { 
                 topikMap[topik].tps.push(m.tp); 
                 topikMap[topik].tpCount[m.tp]++; 
-                topikMap[topik].penguasaans.push(m.penguasaan || 'Menguasai');
                 totalTP[m.tp]++; 
                 muridSet.add(m.noKp); 
                 // Kumpul TP setiap murid (padan No. KP) untuk taburan bilangan murid
@@ -451,11 +459,11 @@ async function klsLoadData() {
             const d = muridTP[kp];
             if(!d.tps.length) return;
             const avg = d.tps.reduce((a,b)=>a+b,0)/d.tps.length;
-            const tp = Math.min(6, Math.max(1, Math.round(avg)));
+            const tp = tpPurata(avg, anaSk);
             bilMuridTP[tp]++;
             bilDinilai++;
         });
-        currentAnalisaData = { type:'kelas', subjek, fullKelas, topikMap, totalTP, muridCount: muridSet.size, bilMuridTP, bilDinilai };
+        currentAnalisaData = { type:'kelas', sk:anaSk, subjek, fullKelas, topikMap, totalTP, muridCount: muridSet.size, bilMuridTP, bilDinilai };
         topikKeys.sort((a,b) => { const avgA = topikMap[a].tps.reduce((s,v)=>s+v,0)/topikMap[a].tps.length; const avgB = topikMap[b].tps.reduce((s,v)=>s+v,0)/topikMap[b].tps.length; return avgB - avgA; });
         
         let html = '';
@@ -463,36 +471,32 @@ async function klsLoadData() {
         html += '<div><h2 style="margin:0;">🏫 '+subjek+' - '+fullKelas+'</h2><p style="margin:5px 0 0;opacity:0.85;">👥 '+muridSet.size+' Murid • 📊 '+topikKeys.length+' Topik'+getPenilaianLabel(penilaian)+'</p></div>';
         html += '<button class="export-btn" style="background:white;color:#f5576c;" onclick="klsExportPDF()">📄 Export PDF</button></div>';
         // Kad bilangan murid mengikut TP
-        const TP_WARNA = {1:'#ef4444',2:'#f97316',3:'#f59e0b',4:'#eab308',5:'#22c55e',6:'#10b981'};
         html += '<div class="chart-container"><h4>👥 BILANGAN MURID MENGIKUT TP</h4>';
         html += '<p style="margin:0 0 14px;color:#666;font-size:13px;">Berdasarkan purata TP setiap murid merentasi '+topikKeys.length+' topik ('+bilDinilai+' murid dinilai)</p>';
         html += '<div style="display:flex;gap:10px;flex-wrap:wrap;">';
-        for(let i=1;i<=6;i++) {
+        for(const i of anaSk.nom) {
             const peratus = bilDinilai ? Math.round(bilMuridTP[i]/bilDinilai*100) : 0;
-            html += '<div style="flex:1;min-width:110px;background:#f8fafc;border:2px solid '+TP_WARNA[i]+';border-radius:14px;padding:14px;text-align:center;">';
-            html += '<div style="font-size:12px;font-weight:700;color:'+TP_WARNA[i]+';letter-spacing:.5px;">TP '+i+'</div>';
+            html += '<div style="flex:1;min-width:110px;background:#f8fafc;border:2px solid '+anaWarnaTP(i)+';border-radius:14px;padding:14px;text-align:center;">';
+            html += '<div style="font-size:12px;font-weight:700;color:#334155;letter-spacing:.5px;" title="'+anaSk.erti[i]+'">TP '+i+'</div>';
             html += '<div style="font-size:30px;font-weight:800;color:#1e293b;line-height:1.2;">'+bilMuridTP[i]+'</div>';
             html += '<div style="font-size:12px;color:#64748b;">orang • '+peratus+'%</div>';
-            html += '<div style="font-size:11px;color:#94a3b8;margin-top:4px;">'+getTPLabel(i)+'</div>';
+            html += '<div style="font-size:11px;color:#64748b;margin-top:4px;">'+penguasaanTP(i, anaSk.lulus)+'</div>';
             html += '</div>';
         }
-        html += '</div>';
+        html += '</div>' + ertiTP(anaSk);
         html += '<canvas id="chartMuridTP" height="100" style="margin-top:18px;"></canvas></div>';
         html += '<div class="chart-container"><h4>📊 TABURAN TP IKUT KEMASUKAN TOPIK</h4><p style="margin:0 0 10px;color:#666;font-size:13px;">Setiap murid dikira sekali bagi setiap topik — jumlah lebih besar daripada bilangan murid</p><canvas id="chartKelas" height="100"></canvas></div>';
         html += '<div class="chart-container"><h4>📋 PRESTASI MENGIKUT TOPIK</h4><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;">';
-        html += '<thead><tr style="background:var(--primary);color:white;"><th style="padding:10px;text-align:left;">TOPIK</th><th style="padding:10px;text-align:center;">PURATA</th><th style="padding:10px;text-align:center;">TP1</th><th style="padding:10px;text-align:center;">TP2</th><th style="padding:10px;text-align:center;">TP3</th><th style="padding:10px;text-align:center;">TP4</th><th style="padding:10px;text-align:center;">TP5</th><th style="padding:10px;text-align:center;">TP6</th><th style="padding:10px;text-align:center;">PENGUASAAN</th><th style="padding:10px;text-align:center;">STATUS</th></tr></thead><tbody>';
+        html += '<thead><tr style="background:var(--primary);color:white;"><th style="padding:10px;text-align:left;">TOPIK</th><th style="padding:10px;text-align:center;">PURATA</th>'+anaSk.nom.map(i => '<th style="padding:10px;text-align:center;">TP'+i+'</th>').join('')+'<th style="padding:10px;text-align:center;">MURID MENGUASAI</th><th style="padding:10px;text-align:center;">STATUS PURATA</th></tr></thead><tbody>';
         
         topikKeys.forEach(topik => {
             const t = topikMap[topik];
             const avg = (t.tps.reduce((a,b)=>a+b,0)/t.tps.length).toFixed(2);
-            const countMenguasai = t.penguasaans.filter(p => p === 'Menguasai').length;
-            const countBelum = t.penguasaans.filter(p => p === 'Belum Menguasai').length;
-            const penguasaan = countMenguasai >= countBelum ? 'Menguasai' : 'Belum Menguasai';
-            
+            const kuasa = anaPeratusKuasa(t.tpCount);
             html += '<tr style="border-bottom:1px solid #eee;"><td style="padding:10px;"><strong>'+t.topik+'</strong></td>';
             html += '<td style="padding:10px;text-align:center;"><span class="'+getTPColorClass(avg)+'" style="display:inline-block;padding:3px 12px;border-radius:15px;font-weight:700;">'+avg+'</span></td>';
-            for(let i=1;i<=6;i++) html += '<td style="padding:10px;text-align:center;">'+t.tpCount[i]+'</td>';
-            html += '<td style="padding:10px;text-align:center;"><span style="padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;background:'+(penguasaan==='Menguasai'?'#d1fae5':'#fee2e2')+';color:'+(penguasaan==='Menguasai'?'#065f46':'#991b1b')+';">'+penguasaan+'</span></td>';
+            for(const i of anaSk.nom) html += '<td style="padding:10px;text-align:center;">'+t.tpCount[i]+'</td>';
+            html += '<td style="padding:10px;text-align:center;"><span style="padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;background:'+(kuasa>=50?'#d1fae5':'#fee2e2')+';color:'+(kuasa>=50?'#065f46':'#991b1b')+';">'+kuasa+'%</span></td>';
             html += '<td style="padding:10px;text-align:center;">'+getTPLabel(avg)+'</td></tr>';
         });
         html += '</tbody></table></div></div>';
@@ -508,14 +512,14 @@ async function klsLoadData() {
         if(chartKelas) chartKelas.destroy();
         chartKelas = new Chart(document.getElementById('chartKelas').getContext('2d'), {
             type:'bar',
-            data:{ labels:['TP 1','TP 2','TP 3','TP 4','TP 5','TP 6'], datasets:[{ label:'Bilangan', data:[totalTP[1],totalTP[2],totalTP[3],totalTP[4],totalTP[5],totalTP[6]], backgroundColor:['#ef4444','#f97316','#f59e0b','#eab308','#22c55e','#10b981'], borderRadius:6 }] },
+            data:{ labels:anaSk.nom.map(i=>'TP '+i), datasets:[{ label:'Bilangan', data:anaSk.nom.map(i=>totalTP[i]), backgroundColor:anaSk.nom.map(anaWarnaTP), borderRadius:6 }] },
             options:{ responsive:true, scales:{ y:{beginAtZero:true,title:{display:true,text:'Bilangan'},ticks:{precision:0}}, x:{title:{display:true,text:'Tahap Penguasaan'}} }, plugins:{legend:{position:'top'}} }
         });
 
         if(chartMuridTP) chartMuridTP.destroy();
         chartMuridTP = new Chart(document.getElementById('chartMuridTP').getContext('2d'), {
             type:'bar',
-            data:{ labels:['TP 1','TP 2','TP 3','TP 4','TP 5','TP 6'], datasets:[{ label:'Bilangan Murid', data:[bilMuridTP[1],bilMuridTP[2],bilMuridTP[3],bilMuridTP[4],bilMuridTP[5],bilMuridTP[6]], backgroundColor:['#ef4444','#f97316','#f59e0b','#eab308','#22c55e','#10b981'], borderRadius:6 }] },
+            data:{ labels:anaSk.nom.map(i=>'TP '+i), datasets:[{ label:'Bilangan Murid', data:anaSk.nom.map(i=>bilMuridTP[i]), backgroundColor:anaSk.nom.map(anaWarnaTP), borderRadius:6 }] },
             options:{ responsive:true, scales:{ y:{beginAtZero:true,title:{display:true,text:'Bilangan Murid'},ticks:{precision:0}}, x:{title:{display:true,text:'Tahap Penguasaan (purata murid)'}} }, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c => c.parsed.y+' orang'}}} }
         });
         hideLoading();
@@ -558,7 +562,6 @@ async function intLoadData() {
     const subjek = document.getElementById('int-subjek').value;
     const tahun = document.getElementById('int-tahun').value;
     const kelas = document.getElementById('int-kelas').value;
-    const kriteria = parseInt(document.getElementById('int-kriteria').value);
     const container = document.getElementById('int-content');
     if (!subjek || !tahun || !kelas) return;
     showLoading('Analysing...');
@@ -568,6 +571,8 @@ async function intLoadData() {
         const snap = await anaRekodKelas(subjek, fullKelas);
         const muridMap = {};
         const filteredDocs = filterSnapByPenilaian(snap, penilaian);
+        anaTetapSkala(filteredDocs, anaSesi, tahun);
+        const kriteria = anaSk.lulus - 1 + Number(document.getElementById('int-kriteria').value);   // 0 = belum menguasai, 1 = termasuk tahap minimum
         filteredDocs.forEach(data => {
             (data.murid||[]).forEach(m => {
                 if(m.tp <= kriteria) {
@@ -581,9 +586,9 @@ async function intLoadData() {
             container.innerHTML = '<div style="text-align:center;padding:60px;"><div style="font-size:60px;">🎉</div><p style="font-size:20px;color:#10b981;font-weight:700;">Tiada murid yang perlu intervensi!</p><p style="color:#888;">Semua murid mencapai TP > '+kriteria+'</p></div>';
             hideLoading(); return;
         }
-        currentAnalisaData = { type:'intervensi', subjek, fullKelas, kriteria, muridMap };
-        const highPriority = muridKeys.filter(k => muridMap[k].records.some(r=>r.tp<=2));
-        const medPriority = muridKeys.filter(k => !muridMap[k].records.some(r=>r.tp<=2));
+        currentAnalisaData = { type:'intervensi', sk:anaSk, subjek, fullKelas, kriteria, muridMap };
+        const highPriority = muridKeys.filter(k => muridMap[k].records.some(r=>r.tp<anaSk.lulus));
+        const medPriority = muridKeys.filter(k => !muridMap[k].records.some(r=>r.tp<anaSk.lulus));
         let totalWeak = 0;
         muridKeys.forEach(k => totalWeak += muridMap[k].records.length);
         const topikCount = {};
@@ -595,31 +600,31 @@ async function intLoadData() {
         html += '<button class="export-btn" style="background:white;color:#ef4444;" onclick="intExportPDF()">📄 Export PDF</button></div>';
         html += '<div class="summary-grid">';
         html += '<div class="summary-card red"><div class="label">Murid Berisiko</div><div class="value">'+muridKeys.length+'</div><div class="sub">orang</div></div>';
-        html += '<div class="summary-card orange"><div class="label">Rekod Lemah</div><div class="value">'+totalWeak+'</div><div class="sub">rekod</div></div>';
-        html += '<div class="summary-card purple"><div class="label">Keutamaan Tinggi</div><div class="value">'+highPriority.length+'</div><div class="sub">murid (TP ≤ 2)</div></div>';
+        html += '<div class="summary-card orange"><div class="label">Kemahiran Terlibat</div><div class="value">'+totalWeak+'</div><div class="sub">rekod</div></div>';
+        html += '<div class="summary-card purple"><div class="label">Keutamaan Tinggi</div><div class="value">'+highPriority.length+'</div><div class="sub">belum menguasai</div></div>';
         html += '</div>';
         if(highPriority.length > 0) {
-            html += '<div class="chart-container"><h4 style="color:#ef4444;">🔴 KEUTAMAAN TINGGI (TP ≤ 2)</h4>';
+            html += '<div class="chart-container"><h4 style="color:#ef4444;">🔴 KEUTAMAAN TINGGI: BELUM MENGUASAI</h4>';
             highPriority.forEach((noKp,i) => {
                 const m = muridMap[noKp];
-                html += '<div class="priority-high"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong style="font-size:15px;">'+(i+1)+'. '+m.nama+'</strong><span style="background:#ef4444;color:white;padding:3px 10px;border-radius:12px;font-size:12px;">'+m.records.length+'x lemah</span></div>';
+                html += '<div class="priority-high"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong style="font-size:15px;">'+(i+1)+'. '+m.nama+'</strong><span style="background:#ef4444;color:white;padding:3px 10px;border-radius:12px;font-size:12px;">'+m.records.length+' kemahiran</span></div>';
                 m.records.forEach(r => { html += '<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #fecaca;align-items:center;"><span style="flex:1;">📌 '+r.topik+' - '+r.sub_topik+'</span><span style="background:#fee2e2;padding:2px 8px;border-radius:10px;font-weight:700;color:#ef4444;">TP '+r.tp+'</span><span style="color:#888;font-size:12px;">'+r.tarikh+'</span></div>'; });
                 html += '</div>';
             });
             html += '</div>';
         }
         if(medPriority.length > 0) {
-            html += '<div class="chart-container"><h4 style="color:#f59e0b;">🟡 KEUTAMAAN SEDERHANA (TP = 3)</h4>';
+            html += '<div class="chart-container"><h4 style="color:#f59e0b;">🟡 BARU MENCAPAI TAHAP MINIMUM (TP'+anaSk.lulus+')</h4>';
             medPriority.forEach((noKp,i) => {
                 const m = muridMap[noKp];
-                html += '<div class="priority-med"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong style="font-size:15px;">'+(highPriority.length+i+1)+'. '+m.nama+'</strong><span style="background:#f59e0b;color:white;padding:3px 10px;border-radius:12px;font-size:12px;">'+m.records.length+'x lemah</span></div>';
+                html += '<div class="priority-med"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong style="font-size:15px;">'+(highPriority.length+i+1)+'. '+m.nama+'</strong><span style="background:#f59e0b;color:white;padding:3px 10px;border-radius:12px;font-size:12px;">'+m.records.length+' kemahiran</span></div>';
                 m.records.forEach(r => { html += '<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #fde68a;align-items:center;"><span style="flex:1;">📌 '+r.topik+' - '+r.sub_topik+'</span><span style="background:#fef3c7;padding:2px 8px;border-radius:10px;font-weight:700;color:#b45309;">TP '+r.tp+'</span><span style="color:#888;font-size:12px;">'+r.tarikh+'</span></div>'; });
                 html += '</div>';
             });
             html += '</div>';
         }
         html += '<div class="insight-box"><h4>💡 TINDAKAN CADANGAN</h4>';
-        html += '<p>• 📌 Topik paling sukar: <strong>'+hardestTopik+'</strong> ('+topikCount[hardestTopik]+' murid lemah)</p>';
+        html += '<p>• 📌 Topik paling sukar: <strong>'+hardestTopik+'</strong> ('+topikCount[hardestTopik]+' murid terlibat)</p>';
         if(highPriority.length>0) html += '<p>• 🔴 Kelas pemulihan: <strong>'+highPriority.map(k=>muridMap[k].nama).join(', ')+'</strong></p>';
         html += '<p>• 📖 Strategi: Aktiviti hands-on dan pembelajaran berkumpul</p>';
         html += '<p>• 📅 Penilaian formatif mingguan disarankan</p>';
@@ -657,6 +662,7 @@ async function prbLoadData() {
         const snap = await anaRekodTahun(subjek, tahun, anaSesi);
         const kelasMap = {};
         const filteredDocs = filterSnapByPenilaian(snap, penilaian);
+        anaTetapSkala(filteredDocs, anaSesi, tahun);
         filteredDocs.forEach(data => {
             const kelas = data.kelas;
             if(!kelasMap[kelas]) kelasMap[kelas] = { murid:new Set(), tpAll:[], tpCount:{1:0,2:0,3:0,4:0,5:0,6:0}, topikMap:{} };
@@ -675,7 +681,7 @@ async function prbLoadData() {
             const avg = kelasMap[k].tpAll.reduce((a,b)=>a+b,0)/kelasMap[k].tpAll.length;
             return { kelas:k, avg, median:calcMedian(kelasMap[k].tpAll), muridCount:kelasMap[k].murid.size, tpCount:kelasMap[k].tpCount };
         }).sort((a,b)=>b.avg-a.avg);
-        currentAnalisaData = { type:'perbandingan', subjek, tahun, kelasStats, kelasMap };
+        currentAnalisaData = { type:'perbandingan', sk:anaSk, subjek, tahun, kelasStats, kelasMap };
         const allTopik = new Set();
         kelasKeys.forEach(k => Object.keys(kelasMap[k].topikMap).forEach(t=>allTopik.add(t)));
         const topikList = Array.from(allTopik).sort();
@@ -720,8 +726,8 @@ async function prbLoadData() {
         if(chartPerbandingan) chartPerbandingan.destroy();
         chartPerbandingan = new Chart(document.getElementById('chartPerbandingan').getContext('2d'), {
             type:'bar',
-            data:{ labels:kelasStats.map(s=>s.kelas), datasets:[{ label:'Purata TP', data:kelasStats.map(s=>s.avg), backgroundColor:kelasStats.map(s=>s.avg>=5?'#10b981':s.avg>=4?'#22c55e':s.avg>=3?'#f59e0b':'#ef4444'), borderRadius:6 }] },
-            options:{ responsive:true, scales:{ y:{min:0,max:6,title:{display:true,text:'Purata TP'}}, x:{title:{display:true,text:'Kelas'}} }, plugins:{legend:{position:'top'}} }
+            data:{ labels:kelasStats.map(s=>s.kelas), datasets:[{ label:'Purata TP', data:kelasStats.map(s=>s.avg), backgroundColor:kelasStats.map(s=>anaWarnaTP(tpPurata(s.avg, anaSk))), borderRadius:6 }] },
+            options:{ responsive:true, scales:{ y:{min:0,max:anaSk.maks,title:{display:true,text:'Purata TP'}}, x:{title:{display:true,text:'Kelas'}} }, plugins:{legend:{position:'top'}} }
         });
         hideLoading();
     } catch(e) { console.error(e); showToast('Error: '+e.message,'error'); hideLoading(); }
@@ -784,6 +790,7 @@ async function trnLoadData() {
         let allTP = [];
 
         const filteredDocs = filterSnapByPenilaian(snap, penilaian);
+        anaTetapSkala(filteredDocs, anaSesi, tahun);
         filteredDocs.forEach(data => {
             const kelas = data.kelas;
             const topik = data.topik;
@@ -798,7 +805,7 @@ async function trnLoadData() {
         const topikKeys = Array.from(topikSet).sort((a,b)=>(topikOrder[a]||'').localeCompare(topikOrder[b]||''));
         if(kelasKeys.length===0) { container.innerHTML='<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">📭</div><p>Tiada rekod dijumpai</p></div>'; hideLoading(); return; }
         
-        currentAnalisaData = { type:'trend', tahunRekod, subjek, tahun, kelasKeys, topikKeys, kelasTopikMap, totalMurid:totalMurid.size, allTP };
+        currentAnalisaData = { type:'trend', sk:anaSk, tahunRekod, subjek, tahun, kelasKeys, topikKeys, kelasTopikMap, totalMurid:totalMurid.size, allTP };
         const overallAvg = (allTP.reduce((a,b)=>a+b,0)/allTP.length).toFixed(2);
         
         let html = '';
@@ -808,7 +815,7 @@ async function trnLoadData() {
         html += '<div class="summary-grid">';
         html += '<div class="summary-card blue"><div class="label">Jumlah Murid</div><div class="value">'+totalMurid.size+'</div><div class="sub">orang</div></div>';
         html += '<div class="summary-card purple"><div class="label">Jumlah Topik</div><div class="value">'+topikKeys.length+'</div><div class="sub">topik dinilai</div></div>';
-        html += '<div class="summary-card '+(overallAvg>=4?'green':overallAvg>=3?'orange':'red')+'"><div class="label">Purata Keseluruhan</div><div class="value">'+overallAvg+'</div><div class="sub">'+getTPLabel(overallAvg)+'</div></div>';
+        html += '<div class="summary-card '+(statusTP(overallAvg, anaSk).ya?'green':'red')+'"><div class="label">Purata Keseluruhan</div><div class="value">'+overallAvg+'</div><div class="sub">'+getTPLabel(overallAvg)+'</div></div>';
         html += '<div class="summary-card green"><div class="label">Jumlah Kelas</div><div class="value">'+kelasKeys.length+'</div><div class="sub">kelas</div></div>';
         html += '</div>';
         html += '<div class="chart-container"><h4>🎯 HEAT MAP PRESTASI (TOPIK vs KELAS)</h4><div style="overflow-x:auto;"><table class="heatmap-table"><thead><tr><th style="min-width:100px;text-align:left;">TOPIK</th>';
@@ -864,6 +871,7 @@ async function trnLoadData() {
 
 async function indExportPDF() {
     if(!currentAnalisaData || currentAnalisaData.type!=='individu') return;
+    anaSk = currentAnalisaData.sk;
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF('portrait','mm','a4');
     let y = pdfHeader(pdf, 'ANALISIS PERKEMBANGAN INDIVIDU MURID', currentAnalisaData.nama+' | '+currentAnalisaData.subjek+' - '+currentAnalisaData.fullKelas);
@@ -911,8 +919,7 @@ async function indExportPDF() {
     pdf.setFontSize(10); pdf.setFont(undefined,'bold'); pdf.setTextColor(102,126,234);
     pdf.text('CADANGAN GURU', 15, y); y+=6;
     pdf.setTextColor(0,0,0); pdf.setFontSize(9); pdf.setFont(undefined,'normal');
-    const weak = currentAnalisaData.records.filter(r=>r.tp<=3);
-    const strong = currentAnalisaData.records.filter(r=>r.tp>=5);
+    const { weak, strong } = anaLemahKuat(currentAnalisaData.records);
     if(weak.length>0) { pdf.text('• Fokus pada topik: '+weak.map(t=>t.topik).join(', '), 15, y); y+=5; }
     if(strong.length>0) { pdf.text('• Pertahankan prestasi: '+strong.map(t=>t.topik).join(', '), 15, y); y+=5; }
 
@@ -923,6 +930,7 @@ async function indExportPDF() {
 
 async function klsExportPDF() {
     if(!currentAnalisaData || currentAnalisaData.type!=='kelas') return;
+    anaSk = currentAnalisaData.sk;
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF('portrait','mm','a4');
     let y = pdfHeader(pdf, 'ANALISIS PRESTASI KELAS', currentAnalisaData.subjek+' - '+currentAnalisaData.fullKelas);
@@ -934,8 +942,8 @@ async function klsExportPDF() {
         pdf.text('BILANGAN MURID MENGIKUT TP  ('+bd+' murid dinilai)', 15, y); y += 2;
         pdf.setTextColor(0,0,0); pdf.setFont(undefined,'normal');
         pdf.autoTable({ startY:y+2,
-            head:[['TP 1','TP 2','TP 3','TP 4','TP 5','TP 6']],
-            body:[[1,2,3,4,5,6].map(i => bm[i]+' org'+(bd?' ('+Math.round(bm[i]/bd*100)+'%)':''))],
+            head:[anaSk.nom.map(i => 'TP '+i)],
+            body:[anaSk.nom.map(i => bm[i]+' org'+(bd?' ('+Math.round(bm[i]/bd*100)+'%)':''))],
             theme:'grid',
             headStyles:{fillColor:[240,147,251],textColor:[255,255,255],fontSize:9,fontStyle:'bold',halign:'center'},
             bodyStyles:{fontSize:9,font:'helvetica',halign:'center'},
@@ -951,12 +959,9 @@ async function klsExportPDF() {
     const tableData = topikKeys.map(topik => {
         const t = currentAnalisaData.topikMap[topik];
         const avg = (t.tps.reduce((a,b)=>a+b,0)/t.tps.length).toFixed(2);
-        const countMenguasai = t.penguasaans.filter(p => p === 'Menguasai').length;
-        const countBelum = t.penguasaans.filter(p => p === 'Belum Menguasai').length;
-        const penguasaan = countMenguasai >= countBelum ? 'Menguasai' : 'Belum Menguasai';
-        return [t.topik, avg, t.tpCount[1], t.tpCount[2], t.tpCount[3], t.tpCount[4], t.tpCount[5], t.tpCount[6], penguasaan];
+        return [t.topik, avg, ...anaSk.nom.map(i => t.tpCount[i]), anaPeratusKuasa(t.tpCount) + '%'];
     });
-    pdf.autoTable({ startY:y, head:[['TOPIK','PURATA','TP1','TP2','TP3','TP4','TP5','TP6','PENGUASAAN']], body:tableData, theme:'grid',
+    pdf.autoTable({ startY:y, head:[['TOPIK','PURATA',...anaSk.nom.map(i => 'TP'+i),'MURID MENGUASAI']], body:tableData, theme:'grid',
         headStyles:{fillColor:[240,147,251],textColor:[255,255,255],fontSize:9,fontStyle:'bold'},
         bodyStyles:{fontSize:8,font:'helvetica'},
     });
@@ -967,18 +972,19 @@ async function klsExportPDF() {
 
 async function intExportPDF() {
     if(!currentAnalisaData || currentAnalisaData.type!=='intervensi') return;
+    anaSk = currentAnalisaData.sk;
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF('portrait','mm','a4');
     let y = pdfHeader(pdf, 'SENARAI MURID INTERVENSI', currentAnalisaData.subjek+' - '+currentAnalisaData.fullKelas+' | Kriteria: TP ≤ '+currentAnalisaData.kriteria);
     const tableData = [];
     Object.keys(currentAnalisaData.muridMap).forEach(noKp => {
         const m = currentAnalisaData.muridMap[noKp];
-        m.records.forEach(r => { tableData.push([m.nama, r.topik+' - '+r.sub_topik, r.tp, r.tarikh, r.tp<=2?'TINGGI':'SEDERHANA']); });
+        m.records.forEach(r => { tableData.push([m.nama, r.topik+' - '+r.sub_topik, r.tp, r.tarikh, r.tp<anaSk.lulus?'BELUM MENGUASAI':'TAHAP MINIMUM']); });
     });
     pdf.autoTable({ startY:y, head:[['NAMA MURID','TOPIK','TP','TARIKH','KEUTAMAAN']], body:tableData, theme:'grid',
         headStyles:{fillColor:[245,87,108],textColor:[255,255,255],fontSize:9,fontStyle:'bold'},
         bodyStyles:{fontSize:8,font:'helvetica'},
-        didDrawCell:function(data){ if(data.section==='body' && data.column.index===4){ if(data.cell.raw==='TINGGI'){data.cell.styles.fillColor=[254,226,226];data.cell.styles.textColor=[153,27,27];}else{data.cell.styles.fillColor=[254,243,199];data.cell.styles.textColor=[180,85,9];} } },
+        didDrawCell:function(data){ if(data.section==='body' && data.column.index===4){ if(data.cell.raw==='BELUM MENGUASAI'){data.cell.styles.fillColor=[254,226,226];data.cell.styles.textColor=[153,27,27];}else{data.cell.styles.fillColor=[254,243,199];data.cell.styles.textColor=[180,85,9];} } },
         columnStyles:{0:{cellWidth:55},1:{cellWidth:65},2:{cellWidth:15,halign:'center'},3:{cellWidth:35,halign:'center'},4:{cellWidth:30,halign:'center'}}
     });
     pdfFooter(pdf);
@@ -1062,6 +1068,7 @@ function showToast(msg, type) {
 
 let kptRekodList   = [];  // semua rekod untuk kelas+subjek+tempoh
 let kptMuridMap    = {};  // { noKp: { nama, tpPerTopik: [] } }
+let kptSk          = skalaTP('', '');   // skala TP kelas yang dimuatkan
 let kptTopikList   = [];  // senarai topik unik (label untuk header jadual)
 
 async function kptLoadSubjek() {
@@ -1127,6 +1134,8 @@ async function kptLoadData() {
             return;
         }
 
+        kptSk = anaTetapSkala(kptRekodList, anaSesi, tahun);
+
         // Sort rekod mengikut tarikh
         kptRekodList.sort((a,b) => (a.tarikh_string||'').localeCompare(b.tarikh_string||''));
 
@@ -1186,10 +1195,10 @@ function kptPurataMurid(m) {
     return dinilai.reduce((a,b) => a+b, 0) / dinilai.length;
 }
 
-// Purata → TP SPPB (1–6). Pembundaran standard: 4.50 → TP5, 4.49 → TP4.
+// Purata → TP. Pembundaran standard: 4.50 → TP5, 4.49 → TP4.
 function kptPurataKeTP(avg) {
     if (avg === null || avg === undefined) return null;
-    return Math.min(6, Math.max(1, Math.round(avg)));
+    return tpPurata(avg, kptSk);
 }
 
 // Pilihan sebenar di SPPB (dibaca terus dari borang, jangan ubah ejaan)
@@ -1197,7 +1206,7 @@ const SPPB_ULASAN = ['CEMERLANG', 'SEDERHANA', 'LEMAH'];
 const SPPB_USAHA  = ['SANGAT TINGGI', 'TINGGI', 'SEDERHANA', 'RENDAH'];
 
 // Peta lalai TP → Ulasan Guru / Usaha Murid.
-// TP3 ke atas dikira sudah menguasai, selaras konvensyen KPM.
+// TP3 ialah tahap penguasaan minimum KPM. Skala 1–6 sahaja: skala lain disekat (kptSekatSPPB).
 // Ini hanya CADANGAN — setiap nilai boleh diubah guru dalam pratonton.
 function kptTPKeUlasan(tp) {
     if (!tp) return null;
@@ -1217,7 +1226,8 @@ function kptRenderJadual(subjek, kelas, penilaian) {
     // ── Summary cards ─────────────────────────────────────────
     const allAvg = muridList.map(kptPurataMurid).filter(a => a !== null);
     const kelasAvg = allAvg.length ? (allAvg.reduce((a,b)=>a+b,0)/allAvg.length).toFixed(2) : 0;
-    const menguasai = allAvg.filter(avg => avg >= 4).length;
+    anaSk = kptSk;
+    const menguasai = allAvg.filter(avg => statusTP(avg, kptSk).ya).length;
 
     let html = `
     <div style="margin-bottom:18px;">
@@ -1243,6 +1253,10 @@ function kptRenderJadual(subjek, kelas, penilaian) {
                 <div class="value">${kelasAvg}</div>
             </div>
             <div class="summary-card" style="flex:1;min-width:140px;">
+                <div class="label">MURID MENGUASAI</div>
+                <div class="value" style="color:#0f766e;">${menguasai}/${allAvg.length}</div>
+            </div>
+            <div class="summary-card" style="flex:1;min-width:140px;">
                 <div class="label">BILANGAN TOPIK</div>
                 <div class="value" style="color:#f59e0b;">${n}</div>
             </div>
@@ -1261,7 +1275,7 @@ function kptRenderJadual(subjek, kelas, penilaian) {
             + '</th>';
     });
     html += '<th style="min-width:80px;background:#1e3a8a;">PURATA TP</th>';
-    html += '<th style="min-width:80px;background:#0f766e;" title="Purata dibulatkan — nilai yang akan ditampal ke SPPB">TP SPPB</th>';
+    html += '<th style="min-width:80px;background:#0f766e;" title="Purata dibulatkan">' + (kptSekatSPPB() ? 'TP' : 'TP SPPB') + '</th>';
     html += '<th style="min-width:90px;background:#1e3a8a;">STATUS</th></tr></thead>';
 
     // Badan jadual
@@ -1272,8 +1286,7 @@ function kptRenderJadual(subjek, kelas, penilaian) {
         const tpSppb = kptPurataKeTP(avg);
         const colorClass = avg === null ? '' : getTPColorClass(avg);
         const status = avg === null ? '⚪ Tiada rekod'
-                     : avg >= 5 ? '🟢 Cemerlang' : avg >= 4 ? '🟡 Baik'
-                     : avg >= 3 ? '🟠 Sederhana' : '🔴 Lemah';
+                     : statusTP(avg, kptSk).ikon + ' ' + penguasaanTP(tpSppb, kptSk.lulus);
         // Tanda baris sempadan (.45–.55) — di situ pertimbangan guru paling penting
         const sempadan = avg !== null && Math.abs(avg - Math.floor(avg) - 0.5) <= 0.05;
 
@@ -1282,8 +1295,7 @@ function kptRenderJadual(subjek, kelas, penilaian) {
         html += '<td style="text-align:left;font-weight:600;">' + m.nama + '</td>';
 
         m.tpArr.forEach(tp => {
-            const cls = tp === 0 ? '' : tp <= 2 ? 'tp-red' : tp === 3 ? 'tp-orange'
-                      : tp === 4 ? 'tp-yellow' : tp === 5 ? 'tp-lightgreen' : 'tp-green';
+            const cls = anaKelasTP(tp);
             const sty = tp === 0 ? 'text-align:center;color:#cbd5e1;' : 'text-align:center;font-weight:700;';
             html += '<td class="' + cls + '" style="' + sty + '">' + (tp === 0 ? '—' : tp) + '</td>';
         });
@@ -1314,13 +1326,10 @@ function kptRenderJadual(subjek, kelas, penilaian) {
     // Legend warna
     html += `<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;">
         <strong>Warna TP:</strong>
-        <span style="background:#fee2e2;color:#991b1b;padding:2px 10px;border-radius:4px;">TP 1-2 (Lemah)</span>
-        <span style="background:#ffedd5;color:#9a3412;padding:2px 10px;border-radius:4px;">TP 3 (Sederhana)</span>
-        <span style="background:#fef9c3;color:#854d0e;padding:2px 10px;border-radius:4px;">TP 4 (Baik)</span>
-        <span style="background:#a7f3d0;color:#065f46;padding:2px 10px;border-radius:4px;">TP 5 (Baik)</span>
-        <span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:4px;">TP 6 (Cemerlang)</span>
-        <span style="background:#e2e8f0;color:#475569;padding:2px 10px;border-radius:4px;">— = Tidak dinilai (0)</span>
-    </div>`;
+        ${kptSk.nom.map(v => `<span class="${anaKelasTP(v)}" style="padding:2px 10px;border-radius:4px;">TP${v} ${penguasaanTP(v, kptSk.lulus)}</span>`).join('')}
+        <span style="background:#e2e8f0;color:#475569;padding:2px 10px;border-radius:4px;">— = Belum dinilai</span>
+    </div>${ertiTP(kptSk)}`;
+    if (kptSekatSPPB()) html = kptNotaSPPB() + html;
 
     document.getElementById('kpt-content').innerHTML = html;
 }
@@ -1333,6 +1342,16 @@ function kptRenderJadual(subjek, kelas, penilaian) {
 // KUNCI PADANAN: noKp — bukan nama, bukan susunan baris.
 // ============================================================================
 
+/* Tahun 1 mulai 2027 menggunakan 3 TP (KP2027), sedangkan kod menampal memilih butang TP1–TP6
+   dan borang SPPB baharu belum pernah dilihat. SPPB menyimpan terus tanpa undo, jadi ia
+   DISEKAT, bukan sekadar diberi amaran, sehingga borang itu disemak. */
+function kptSekatSPPB() { return kptSk.maks !== 6; }
+function kptNotaSPPB() {
+    return `<div id="kpt-bina" role="status" style="background:#fff7ed;border:2px solid #fb923c;border-radius:12px;padding:14px 18px;margin-bottom:16px;color:#7c2d12;line-height:1.55;">
+        <strong style="font-size:16px;">🚧 PBD Helper untuk Tahun ${TAHUN_LIST.indexOf(document.getElementById('kpt-tahun').value) + 1} masih dalam pembinaan</strong><br>
+        Kelas ini menggunakan ${kptSk.maks} TP. Buat masa ini sila isi SPPB secara manual. Keputusan di bawah boleh dirujuk seperti biasa, dan Tahun lain tidak terjejas.</div>`;
+}
+
 let sppbPratontonData = null;   // { konteks, murid:[{noKp,nama,purata,tp}] }
 
 function kptBukaPratontonSPPB() {
@@ -1343,6 +1362,10 @@ function kptBukaPratontonSPPB() {
 
     if (!subjek || !kelas || !Object.keys(kptMuridMap).length) {
         showToast('Sila muatkan data dahulu', 'warning'); return;
+    }
+    if (kptSekatSPPB()) {
+        document.getElementById('kpt-bina').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('🚧 PBD Helper bagi kelas ini masih dalam pembinaan. Tiada apa-apa disalin.', 'warning'); return;
     }
 
     const muridList = Object.values(kptMuridMap).sort((a,b) => a.nama.localeCompare(b.nama));
@@ -1522,7 +1545,7 @@ function kptKiraRingkasan() {
 }
 
 async function kptSalinSPPB() {
-    if (!sppbPratontonData) return;
+    if (!sppbPratontonData || kptSekatSPPB()) return;
 
     const d = sppbPratontonData;
     if (!d.isiTP && !d.isiUsaha && !d.isiUlasan) {
@@ -1559,6 +1582,7 @@ async function kptSalinSPPB() {
 }
 
 // ── PDF EXPORT ────────────────────────────────────────────────────────────────
+const KPT_PDF = [['#f1f5f9','#94a3b8'], ['#fee2e2','#991b1b'], ['#ffedd5','#9a3412'], ['#fef9c3','#854d0e'], ['#a7f3d0','#065f46'], ['#d1fae5','#065f46'], ['#d1fae5','#065f46']];
 async function kptExportPDF() {
     const subjek    = document.getElementById('kpt-subjek').value;
     const kelas     = document.getElementById('kpt-kelas').value;
@@ -1586,12 +1610,12 @@ async function kptExportPDF() {
 
           <!-- HEADER BIRU -->
           <div style="background:#1e3a8a;color:white;padding:12px 16px;border-radius:5px 5px 0 0;">
-            <table style="width:100%;border-collapse:collapse;"><tr>
-              <td style="vertical-align:middle;">
+            <table style="width:100%;border-collapse:collapse;background:none;margin:0;box-shadow:none;"><tr>
+              <td style="vertical-align:middle;background:none;color:white;border:0;padding:0;">
                 <div style="font-size:15px;font-weight:800;letter-spacing:0.5px;">SK SULTAN ISMAIL</div>
-                <div style="font-size:9px;opacity:0.8;margin-top:2px;">KEPUTUSAN PENILAIAN BERASASKAN DARJAH (PBD)</div>
+                <div style="font-size:9px;opacity:0.8;margin-top:2px;">KEPUTUSAN PENTAKSIRAN BILIK DARJAH (PBD)</div>
               </td>
-              <td style="text-align:right;vertical-align:middle;">
+              <td style="text-align:right;vertical-align:middle;background:none;color:white;border:0;padding:0;">
                 <div style="font-size:11px;font-weight:700;">${subjek} — ${kelas}</div>
                 <div style="font-size:9px;opacity:0.8;margin-top:2px;">${tempohLabel}</div>
               </td>
@@ -1651,17 +1675,17 @@ async function kptExportPDF() {
             const avg    = kptPurataMurid(m) ?? 0;
             const avgStr = kptPurataMurid(m) === null ? '—' : avg.toFixed(2);
             const rowBg  = idx % 2 === 0 ? '#f8faff' : '#ffffff';
-            const status = avg >= 5 ? 'Cemerlang' : avg >= 4 ? 'Baik' : avg >= 3 ? 'Sederhana' : 'Lemah';
-            const stColor= avg >= 5 ? '#15803d' : avg >= 4 ? '#854d0e' : avg >= 3 ? '#9a3412' : '#991b1b';
-            const stBg   = avg >= 5 ? '#dcfce7' : avg >= 4 ? '#fef9c3' : avg >= 3 ? '#ffedd5' : '#fee2e2';
+            const st     = avg ? statusTP(avg, kptSk) : null;
+            const status = st ? st.teks : 'Tiada rekod';
+            const stColor= !st ? '#64748b' : st.ya ? '#065f46' : '#991b1b';
+            const stBg   = !st ? '#f1f5f9' : st.ya ? '#d1fae5' : '#fee2e2';
 
             html += `<tr style="background:${rowBg};">
                 <td style="padding:4px;border:1px solid #e2e8f0;text-align:center;color:#94a3b8;font-weight:700;">${idx+1}</td>
                 <td style="padding:4px 6px;border:1px solid #e2e8f0;font-weight:600;">${m.nama}</td>`;
 
             m.tpArr.forEach(tp => {
-                const bg2 = tp===0?'#f1f5f9':tp<=2?'#fee2e2':tp===3?'#ffedd5':tp===4?'#fef9c3':tp===5?'#a7f3d0':'#d1fae5';
-                const fc2 = tp===0?'#94a3b8':tp<=2?'#991b1b':tp===3?'#9a3412':tp===4?'#854d0e':'#065f46';
+                const [bg2, fc2] = KPT_PDF[warnaStatus(tp, kptSk)];
                 html += `<td style="padding:4px;border:1px solid #e2e8f0;text-align:center;font-weight:800;font-size:10px;background:${bg2};color:${fc2};">${tp===0?'—':tp}</td>`;
             });
 
@@ -1674,8 +1698,8 @@ async function kptExportPDF() {
         html += `<tr style="background:#1e3a8a;color:white;font-weight:700;">
             <td colspan="2" style="padding:5px;border:1px solid #1e40af;text-align:center;font-size:8.5px;">PURATA KELAS</td>`;
         kptTopikList.forEach((t,i) => {
-            const vals = muridList.map(m => m.tpArr[i]);
-            const avg  = (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1);
+            const vals = muridList.map(m => m.tpArr[i]).filter(tp => tp > 0);   // 0 = belum dinilai, sama seperti jadual di skrin
+            const avg  = vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1) : '—';
             html += `<td style="padding:5px;border:1px solid #1e40af;text-align:center;font-size:9px;">${avg}</td>`;
         });
         html += `<td style="padding:5px;border:1px solid #1e40af;text-align:center;font-size:10px;">${kelasAvg}</td>
@@ -1687,11 +1711,7 @@ async function kptExportPDF() {
           <!-- LEGEND -->
           <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:7.5px;">
             <span style="font-weight:700;color:#475569;">Warna TP:</span>
-            <span style="background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:3px;">TP 1-2 Lemah</span>
-            <span style="background:#ffedd5;color:#9a3412;padding:2px 7px;border-radius:3px;">TP 3 Sederhana</span>
-            <span style="background:#fef9c3;color:#854d0e;padding:2px 7px;border-radius:3px;">TP 4 Baik</span>
-            <span style="background:#a7f3d0;color:#065f46;padding:2px 7px;border-radius:3px;">TP 5 Baik</span>
-            <span style="background:#d1fae5;color:#065f46;padding:2px 7px;border-radius:3px;">TP 6 Cemerlang</span>
+            ${kptSk.nom.map(v => `<span style="background:${KPT_PDF[warnaStatus(v, kptSk)][0]};color:${KPT_PDF[warnaStatus(v, kptSk)][1]};padding:2px 7px;border-radius:3px;">TP${v} ${penguasaanTP(v, kptSk.lulus)}</span>`).join('')}
             <span style="background:#f1f5f9;color:#94a3b8;padding:2px 7px;border-radius:3px;">— Tidak dinilai</span>
           </div>
 
@@ -1705,17 +1725,10 @@ async function kptExportPDF() {
         </div>`;
 
         // ── Jana PDF ─────────────────────────────────────────────
+        /* Pembalut disorok di belakang halaman, tetapi yang dirakam ialah ISI di dalamnya.
+           Merakam elemen yang sendiri ber-z-index negatif menghasilkan PDF kosong. */
         const wrapper = document.createElement('div');
-        wrapper.style.cssText = [
-            'position:absolute',
-            'top:0',
-            'left:0',
-            'z-index:-9999',
-            'background:white',
-            'padding:14mm',
-            'box-sizing:border-box',
-            'width:' + (isLandscape ? '277mm' : '210mm')
-        ].join(';');
+        wrapper.style.cssText = 'position:absolute;top:0;left:0;z-index:-9999;background:white;width:' + pageW;
         wrapper.innerHTML = html;
         document.body.appendChild(wrapper);
 
@@ -1728,8 +1741,9 @@ async function kptExportPDF() {
             filename,
             image:      { type:'jpeg', quality:0.98 },
             html2canvas:{ scale:2, useCORS:true, logging:false, allowTaint:true, scrollX:0, scrollY:0 },
-            jsPDF:      { unit:'mm', format:'a4', orientation: isLandscape ? 'landscape' : 'portrait', compress:true }
-        }).from(wrapper).save();
+            jsPDF:      { unit:'mm', format:'a4', orientation: isLandscape ? 'landscape' : 'portrait', compress:true },
+            pagebreak:  { mode:['css','legacy'], avoid:'tr' }
+        }).from(wrapper.firstElementChild).save();
 
         document.body.removeChild(wrapper);
         showToast('PDF berjaya dijana!', 'success');

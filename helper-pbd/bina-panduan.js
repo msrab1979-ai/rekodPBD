@@ -78,6 +78,12 @@ const html = `<!DOCTYPE html>
         Nilai sedia ada di SPPB akan ditimpa.
     </div>
 
+    <div class="hp-amaran" style="background:#fff7ed;border-left-color:#fb923c;color:#7c2d12;">
+        <strong>🚧 Tahun 1 mulai sesi 2027: masih dalam pembinaan.</strong><br>
+        Tahun 1 kini menggunakan 3 TP (Tahu, Faham, Buat). Buat masa ini isi SPPB
+        Tahun 1 secara manual. Tahun lain boleh menggunakan PBD Helper seperti biasa.
+    </div>
+
     <div class="hp-kad">
         <h2>Tiga medan wajib</h2>
         <p style="color:#475569;line-height:1.6;">

@@ -17,6 +17,13 @@
       "js/temp_import_fix.js",
       "css/main-old.css"
     ],
+    "redirects": [
+      {
+        "source": "/dashboard.html",
+        "destination": "/dashboard-baru.html",
+        "type": 302
+      }
+    ],
     "rewrites": [
       {
         "source": "**",

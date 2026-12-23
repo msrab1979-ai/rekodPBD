@@ -192,3 +192,5 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 .bar-pilih{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:12px;background:#fff;border-top:1px solid #c3ccd9;padding:12px 0 max(12px,env(safe-area-inset-bottom))}.bar-pilih span{flex:1;font-size:17px;font-weight:600}.bar-pilih .btn{min-height:54px;font-size:18px}.bar-pilih .utama{min-width:min(220px,40vw)}
 @media(max-width:600px){.baris-tahun{grid-template-columns:1fr;gap:6px}.baris-tahun>b{padding:0}.kerja a{min-height:78px}}
 .baris-tahun .btn small{display:block;font-size:13px;font-weight:400;line-height:1.2;overflow-wrap:anywhere}.baris-tahun .btn:disabled{opacity:1;background:var(--lembut);border-color:#c3ccd9;color:var(--sub);cursor:not-allowed}.baris-tahun .btn:disabled:hover{background:var(--lembut)}
+
+.erti-tp{margin-top:10px;border:0}.erti-tp summary{min-height:44px;font-weight:400;color:var(--sub);text-decoration:underline;justify-content:flex-start}.erti-tp ol{list-style:none;margin:0;padding:0}.erti-tp li{padding:5px 0;line-height:1.45}.erti-tp p{margin:8px 0;color:var(--sub);font-size:15px}

@@ -712,6 +712,7 @@ async function loadMuridData(item) {
 
         var muridMap = {};
         var topikMap = {};
+        semSk = snap.docs.length ? skalaRekod(snap.docs[0].data()) : skalaTP(item.tahunRekod, item.tahun);
         snap.forEach(function(doc) {
             var d = doc.data();
             if (!d.tarikh_string || d.tarikh_string < startDate || d.tarikh_string > endDate) return;
@@ -726,10 +727,9 @@ async function loadMuridData(item) {
             (d.murid || []).forEach(function(m) {
                 if (!(m.tp > 0)) return;   // TP 0 = belum dinilai, bukan markah sifar
                 if (!muridMap[m.noKp]) {
-                    muridMap[m.noKp] = { noKp: m.noKp, namaMurid: m.namaMurid, tps: [], penguasaans: [] };
+                    muridMap[m.noKp] = { noKp: m.noKp, namaMurid: m.namaMurid, tps: [] };
                 }
                 muridMap[m.noKp].tps.push(m.tp);
-                muridMap[m.noKp].penguasaans.push(m.penguasaan || 'Menguasai');
             });
         });
 
@@ -745,13 +745,12 @@ async function loadMuridData(item) {
         currentMuridList = Object.values(muridMap).map(function(m) {
             var total = m.tps.reduce(function(a, b) { return a + b; }, 0);
             var avgTP = parseFloat((total / m.tps.length).toFixed(2));
-            var menguasaiCount = m.penguasaans.filter(function(p) { return p === 'Menguasai'; }).length;
             return {
                 noKp:       m.noKp,
                 namaMurid:  m.namaMurid,
                 bilRekod:   m.tps.length,
                 avgTP:      avgTP,
-                penguasaan: menguasaiCount >= Math.ceil(m.penguasaans.length / 2) ? 'Menguasai' : 'Belum Menguasai'
+                penguasaan: penguasaanTP(tpPurata(avgTP, semSk), semSk.lulus)   // sama seperti Analisa dan SPPB
             };
         });
 
@@ -788,7 +787,7 @@ function sortAndDisplayMurid() {
     else if (sortBy === 'rekod_desc') sorted.sort(function(a,b){ return b.bilRekod - a.bilRekod; });
 
     var html = sorted.map(function(m, i) {
-        var tpRound = Math.min(6, Math.max(1, Math.round(m.avgTP)));
+        var tpRound = warnaStatus(tpPurata(m.avgTP, semSk), semSk);
         var tpClass = 'tp-badge tp-' + tpRound;
         var pgClass = m.penguasaan === 'Menguasai' ? 'pg-badge pg-m' : 'pg-badge pg-b';
         var pgIcon  = m.penguasaan === 'Menguasai' ? '✅' : '❌';
@@ -809,22 +808,18 @@ function sortAndDisplayMurid() {
 function getStars(avg) {
     var filled = Math.round(avg);
     var s = '';
-    for (var i = 1; i <= 6; i++) s += i <= filled ? '★' : '☆';
+    for (var i = 1; i <= semSk.maks; i++) s += i <= filled ? '★' : '☆';
     return s;
 }
 
-function getTPLabel(avg) {
-    if (avg >= 5) return '🟢 Cemerlang';
-    if (avg >= 4) return '🟡 Baik';
-    if (avg >= 3) return '🟠 Perlu Perhatian';
-    return '🔴 Kritikal';
-}
+/* Status ikut KPM: TP yang dicapai, dan sama ada ia mencapai tahap minimum.
+   Skala dibaca daripada rekod kelas yang sedang disemak (statusTP dalam firebase-config.js). */
+var semSk = skalaTP('', '');
+function getTPLabel(avg) { var s = statusTP(avg, semSk); return s.ikon + ' ' + s.teks; }
 
 function getTopikBadge(avg) {
-    if (avg >= 5) return { bg:'#dcfce7', color:'#15803d', icon:'🟢', label:'Cemerlang' };
-    if (avg >= 4) return { bg:'#fef9c3', color:'#854d0e', icon:'🟡', label:'Baik' };
-    if (avg >= 3) return { bg:'#ffedd5', color:'#9a3412', icon:'🟠', label:'Sederhana' };
-    return          { bg:'#fee2e2', color:'#991b1b', icon:'🔴', label:'Kritikal' };
+    var s = statusTP(avg, semSk);
+    return { bg: s.ya ? '#dcfce7' : '#fee2e2', color: s.ya ? '#15803d' : '#991b1b', icon: s.ikon, label: penguasaanTP(s.tp, semSk.lulus) };
 }
 
 function renderTopikBreakdown(topikList) {
@@ -834,7 +829,7 @@ function renderTopikBreakdown(topikList) {
 
     var rows = topikList.map(function(t, i) {
         var badge = getTopikBadge(t.avgTP);
-        var bar   = Math.round((t.avgTP / 6) * 100);
+        var bar   = Math.round((t.avgTP / semSk.maks) * 100);
         return '<tr style="border-bottom:1px solid #f0f0f0;">' +
             '<td style="padding:9px 8px;text-align:center;font-weight:700;color:#667eea;font-size:13px;white-space:nowrap;">' + (t.kod || (i+1)) + '</td>' +
             '<td style="padding:9px 8px;font-size:13px;">' +
@@ -1057,8 +1052,7 @@ async function exportPDFSemakan() {
         var kelasAvg = sorted.length > 0 ? (totalAvg / sorted.length).toFixed(2) : '-';
 
         document.getElementById('pdfMuridTbody').innerHTML = sorted.map(function(m, i) {
-            var tpColor = m.avgTP >= 5 ? '#dcfce7' : m.avgTP >= 4 ? '#fef9c3' : m.avgTP >= 3 ? '#ffedd5' : '#fee2e2';
-            var tpText  = m.avgTP >= 5 ? '#15803d' : m.avgTP >= 4 ? '#854d0e' : m.avgTP >= 3 ? '#9a3412' : '#991b1b';
+            var bd = getTopikBadge(m.avgTP), tpColor = bd.bg, tpText = bd.color;
             var pgText  = m.penguasaan === 'Menguasai' ? '✅ Menguasai' : '❌ Belum Menguasai';
             return '<tr style="border-bottom:1px solid #eee;">' +
                 '<td style="padding:7px;border:1px solid #ddd;text-align:center;">' + (i+1) + '</td>' +

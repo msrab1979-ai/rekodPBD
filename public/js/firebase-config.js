@@ -154,8 +154,26 @@ function dapatkanTahunSemasa() {
 // dibaca dengan skala asalnya. JANGAN tulis 1–6 atau `tp >= 3` terus dalam halaman.
 // ============================================================================
 const TP_NAMA = { 3: ['', 'Tahu', 'Faham', 'Buat'], 4: ['', 'Tahu', 'Faham', 'Buat', 'Amal'],
-                  6: ['', 'Tahu', 'Faham', 'Boleh buat', 'Beradab', 'Terpuji', 'Mithali'] };
-const _skala = (maks, lulus) => ({ maks, lulus, nama: TP_NAMA[maks], nom: Array.from({ length: maks }, (_, i) => i + 1) });
+                  6: ['', 'Tahu', 'Faham', 'Boleh buat', 'Sistematik', 'Tekal', 'Kreatif'] };
+/* Tafsiran RASMI, disalin perkataan demi perkataan. JANGAN ubah ayatnya.
+   6: Panduan Pelaksanaan PBD Edisi ke-2 (KPM, 2019), Jadual 3.1.
+   3 dan 4: Dokumen Kurikulum KP2027 (Matematik Tahun 1), Jadual 8 dan 9.
+   KPM menamakan TP hanya dalam skala 3 dan 4. Nama pendek skala 6 di atas ialah kata
+   kunci daripada Jadual 3.1, bukan nama rasmi. "Beradab, Terpuji, Mithali" serta
+   "Cemerlang, Baik, Sederhana, Lemah" TIADA dalam panduan itu sebagai nama TP. */
+const TP_TAFSIR = {
+    3: ['', 'Murid boleh menyatakan sesuatu perkara dengan beradab berasaskan pengetahuan dan kemahiran',
+        'Murid boleh menerangkan sesuatu perkara dengan beradab berasaskan pengetahuan dan kemahiran',
+        'Murid boleh membuat sesuatu perkara dengan beradab berasaskan pengetahuan dan kemahiran'],
+    6: ['', 'Murid tahu perkara asas atau boleh melakukan kemahiran asas atau memberi respons terhadap perkara yang asas',
+        'Murid menunjukkan kefahaman dengan menjelaskan sesuatu perkara yang dipelajari dalam bentuk komunikasi',
+        'Murid menggunakan pengetahuan untuk melaksanakan sesuatu kemahiran atau tugasan pada suatu situasi',
+        'Murid menggunakan pengetahuan dan melaksanakan sesuatu kemahiran atau tugasan iaitu mengikut prosedur atau secara analitik dan sistematik',
+        'Murid menggunakan pengetahuan dan melaksanakan sesuatu kemahiran atau tugasan pada situasi baharu dengan mengikut prosedur atau secara analitik dan sistematik serta tekal dan bersikap positif',
+        'Murid berupaya menggunakan pengetahuan dan kemahiran sedia ada untuk digunakan pada situasi baharu secara analitik, sistematik, bersikap positif, kreatif dan inovatif dalam penghasilan idea baharu serta boleh dicontohi']
+};
+TP_TAFSIR[4] = [...TP_TAFSIR[3], 'Murid boleh mengamalkan perlakuan dengan beradab berasaskan pengetahuan dan kemahiran dalam kehidupannya secara kreatif dan inovatif'];
+const _skala = (maks, lulus) => ({ maks, lulus, nama: TP_NAMA[maks], erti: TP_TAFSIR[maks], nom: Array.from({ length: maks }, (_, i) => i + 1) });
 /* Panggil selepas `await dapatkanTahunSemasa()`: tetapan dibaca bersama-samanya. */
 function skalaTP(sesi, tahun) {
     const x = (_skalaTP[sesi] || {})[tahun];
@@ -168,6 +186,8 @@ function skalaRekod(r) {
 }
 /* Nombor warna 1–6: tahap tertinggi skala pendek mesti kelihatan tinggi. */
 const warnaTP = (v, maks) => maks === 3 ? [0, 1, 3, 5][v] || 0 : v;
+/* Sama, tetapi 1–2 (merah, jingga) hanya bagi BELUM menguasai: untuk Analisa dan Semakan */
+const warnaStatus = (v, sk) => !v ? 0 : v < sk.lulus ? Math.min(v, 2) : Math.max(3, warnaTP(v, sk.maks));
 
 /* Sesi bermula 2026. config.tahunList menyimpan darjah (SATU–ENAM), bukan sesi. */
 function senaraiSesi(tahunSemasa) {
@@ -205,6 +225,19 @@ function tarikhLalai(penilaian, sesi) {
 }
 
 function penguasaanTP(tp, lulus) { return tp >= lulus ? 'Menguasai' : 'Belum Menguasai'; }
+
+/* Purata → TP → status. SATU peraturan bagi setiap halaman dan PDF: purata dibundarkan
+   (sama seperti angka ke SPPB), kemudian dibandingkan dengan ambang menguasai. */
+function tpPurata(purata, sk) { return Math.min(sk.maks, Math.max(1, Math.round(purata))); }
+function statusTP(purata, sk) {
+    const tp = tpPurata(purata, sk), ya = tp >= sk.lulus;
+    return { tp, ya, teks: 'TP' + tp + ' ' + penguasaanTP(tp, sk.lulus), ikon: ya ? '🟢' : '🔴' };
+}
+function ertiTP(sk) {
+    return '<details class="erti-tp"><summary>Maksud setiap TP mengikut KPM</summary><ol>' +
+        sk.nom.map(v => '<li><b>TP' + v + (sk.maks < 6 ? ' ' + sk.nama[v] : '') + '</b> ' + sk.erti[v] + '.</li>').join('') + '</ol><p>TP' + sk.lulus + (sk.lulus < sk.maks ? ' ke atas' : '') +
+        ' dikira menguasai. Sumber: ' + (sk.maks < 6 ? 'Dokumen Kurikulum KP2027.' : 'Panduan Pelaksanaan PBD Edisi ke-2, Jadual 3.1.') + '</p></details>';
+}
 
 // ============================================================================
 // PILIHAN KONGSI — jimat bacaan Firestore (had percuma: 50,000 sehari)

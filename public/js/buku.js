@@ -448,7 +448,7 @@ function mudahHTML() {
     const seb = !n && !kunci && kemSebelum(), r = rekodBagi(x);
     const kira = [0, ...S.sk.nom].map(v => S.murid.filter(m => nilai(x, m.noKp) === v).length), ramai = kira.indexOf(Math.max(...kira.slice(1)), 1);
     const [gNama, gLain] = kemSekumpulan(x), nU = bilUbah() + (S.salin && n ? gLain.length : 0);
-    const enam = besar => `<div class="tp-enam ${besar ? 'besar' : ''}">${S.sk.nom.map(v => `<button class="tp${v}" data-a="ramai" data-v="${v}" ${mati}><b>${v}</b><span>${S.sk.nama[v]}</span></button>`).join('')}</div>`;
+    const enam = besar => `<div class="tp-enam ${besar ? 'besar' : ''}">${S.sk.nom.map(v => `<button class="tp${v}" data-a="ramai" data-v="${v}" title="${S.sk.erti[v]}" ${mati}><b>${v}</b><span>${S.sk.nama[v]}</span></button>`).join('')}</div>`;
     const soalan = kunci ? '' : !n ? `<section class="soal"><h2>Kebanyakan murid dapat TP berapa?</h2>
             <p>Tekan satu untuk mengisi semua ${jum} murid, kemudian ubah murid yang berbeza. Atau terus isi seorang demi seorang di bawah.</p>${enam(true)}
             ${seb ? `<div class="soal-lain"><button class="btn" data-a="sama">Sama seperti ${esc(seb.kod)}</button></div>` : ''}</section>`
@@ -457,7 +457,7 @@ function mudahHTML() {
     const jadual = `<table class="isi-jad"><thead><tr><th scope="col">Bil</th><th scope="col">Nama murid</th><th scope="col">TP</th><th scope="col">Penguasaan</th><th scope="col">Catatan</th></tr></thead><tbody>${S.murid.map((m, p) => {
         const v = nilai(x, m.noKp), nm = hurufBesarAwal(m.nama), kuasa = v >= S.sk.lulus;
         return `<tr class="${v && v !== ramai ? 'beza' : ''}"><td>${p + 1}</td><th scope="row">${esc(nm)}</th>
-          <td><div class="enam" id="m-${p}" data-i="tp" data-p="${p}" tabindex="0" role="group" aria-label="${esc(nm + ', ' + (v ? 'TP ' + v : 'belum diisi'))}">${S.sk.nom.map(z => `<button class="${v === z ? 'tp' + z : ''}" data-a="kad" data-p="${p}" data-v="${z}" tabindex="-1" title="${S.sk.nama[z]}" aria-pressed="${v === z}" aria-label="${esc(nm)}, TP ${z}" ${mati}>${z}</button>`).join('')}</div></td>
+          <td><div class="enam" id="m-${p}" data-i="tp" data-p="${p}" tabindex="0" role="group" aria-label="${esc(nm + ', ' + (v ? 'TP ' + v : 'belum diisi'))}">${S.sk.nom.map(z => `<button class="${v === z ? 'tp' + z : ''}" data-a="kad" data-p="${p}" data-v="${z}" tabindex="-1" title="${S.sk.erti[z]}" aria-pressed="${v === z}" aria-label="${esc(nm)}, TP ${z}" ${mati}>${z}</button>`).join('')}</div></td>
           <td><span class="kuasa ${v ? kuasa ? 'ya' : 'belum' : ''}">${v ? kuasa ? 'Menguasai' : 'Belum menguasai' : 'Belum dinilai'}</span></td>
           <td>${kotakCatatan('cat-' + p, x, m, p, kunci)}</td></tr>`; }).join('')}</tbody></table>`;
     const lagi = `${n && gLain.length && !kunci ? `<label class="salin"><input type="checkbox" data-i="salin" ${S.salin ? 'checked' : ''}><span>Guna TP yang sama untuk <b>${gLain.length} kemahiran lain</b> yang masih kosong dalam ${esc(gNama)}</span></label>` : ''}
@@ -469,7 +469,7 @@ function mudahHTML() {
       <section class="kem-pilih"><label for="f-kem">Kemahiran yang diajar</label>
         <div><button class="arah" data-a="geser" data-v="-1" ${i ? '' : 'disabled'} aria-label="Kemahiran sebelum">‹</button><select id="f-kem" data-i="kem">${S.topik.map((t, a) => `<optgroup label="${esc(t.nama)}">${t.s.map((k, b) => `<option value="${a}-${b}" ${a === S.t && b === S.sel.s ? 'selected' : ''}>${bil(k) === jum ? '✓ ' : bil(k) ? '… ' : ''}${esc(k.kod + ' ' + k.teks)}</option>`).join('')}</optgroup>`).join('')}</select><button class="arah" data-a="geser" data-v="1" ${i < L.length - 1 ? '' : 'disabled'} aria-label="Kemahiran seterusnya">›</button></div>
         <h1 dir="auto" class="${(x.kod + x.teks).length < 105 ? 'muat' : ''}">${esc(x.kod)} ${esc(x.teks)}</h1></section>
-      ${soalan}${jadual}${lagi}
+      ${soalan}${jadual}${lagi}${ertiTP(S.sk)}
     </div></main>
     <footer class="mudah-kaki tepi"><div class="mudah-dlm"><div class="ringkas">${n ? ringkas : `<span>${siapTopik(T)} daripada ${T.s.length} kemahiran siap dalam topik ini</span>`}</div>
       ${S.hist.length ? '<button class="btn" data-a="undo">Buat asal</button>' : ''}
@@ -514,7 +514,7 @@ function gridHTML() {
     const m = S.murid[pp], nama = hurufBesarAwal(m.nama), kosong = S.murid.length - bil(x);
     const enam = (f, on) => S.sk.nom.map(z => `<button class="${on === z ? 'tp' + z : ''}" data-v="${z}" ${f(z)} ${mati}>${z}</button>`).join('');
     const tajukBuka = (k, i, c, st) => `<div class="kem on buka"><div class="kem-atas"><b>${esc(k.kod)}</b><small class="${c}">${st}</small></div><span dir="auto" title="${esc(k.teks)}">${esc(k.teks)}</span>
-        ${kosong && !kunci ? `<p>${kosong === S.murid.length ? 'Semua murid' : kosong + ' murid yang kosong'}</p><div class="enam warna">${S.sk.nom.map(z => `<button class="tp${z}" data-a="pukal-kem" data-v="${z}" title="${S.sk.nama[z]}" aria-label="Isi ${kosong} murid yang kosong dengan TP ${z}" ${mati}>${z}</button>`).join('')}</div>`
+        ${kosong && !kunci ? `<p>${kosong === S.murid.length ? 'Semua murid' : kosong + ' murid yang kosong'}</p><div class="enam warna">${S.sk.nom.map(z => `<button class="tp${z}" data-a="pukal-kem" data-v="${z}" title="${S.sk.erti[z]}" aria-label="Isi ${kosong} murid yang kosong dengan TP ${z}" ${mati}>${z}</button>`).join('')}</div>`
         : '<button class="btn utama" data-a="maju">Kemahiran seterusnya</button>'}</div>`;
     return `<nav class="topik tepi" aria-label="Topik">${S.topik.map((t, i) => { const n = siapTopik(t);
         return `<button data-a="topik" data-v="${i}" aria-pressed="${i === S.t}"><b dir="auto">${esc(t.nama)}</b><span><i class="bar"><i style="width:${n / t.s.length * 100}%"></i></i>${n}/${t.s.length}</span></button>`; }).join('')}</nav>
@@ -535,7 +535,7 @@ function gridHTML() {
 function panelMurid(T, m, nama, mati) {
     const n = T.s.filter(k => !nilai(k, m.noKp)).length;
     return `<div class="apa"><h2>${esc(nama)}, semua kemahiran</h2><p>${n ? 'TP yang dipilih mengisi ' + n + ' kemahiran yang masih kosong dalam topik ini.' : 'Semua kemahiran dalam topik ini sudah diisi.'}</p></div>
-      ${n ? `<div class="palet">${S.sk.nom.map(z => `<button class="pal tp${z}" data-a="tp" data-v="${z}" ${mati}><b>${z}</b><span>${S.sk.nama[z]}</span></button>`).join('')}</div>` : ''}<button class="btn" data-a="tutup-murid">Tutup</button>`;
+      ${n ? `<div class="palet">${S.sk.nom.map(z => `<button class="pal tp${z}" data-a="tp" data-v="${z}" title="${S.sk.erti[z]}" ${mati}><b>${z}</b><span>${S.sk.nama[z]}</span></button>`).join('')}</div>` : ''}<button class="btn" data-a="tutup-murid">Tutup</button>`;
 }
 
 function telefonHTML() {

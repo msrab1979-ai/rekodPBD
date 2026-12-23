@@ -44,6 +44,7 @@ function rkBina(kelas, subjek, sesi, rekod, jantina) {
   const hist = [0, 0, 0, 0, 0, 0], murid = {}, unit = {};
   const tempoh = { P1: [0, new Set(), ''], P2: [0, new Set(), ''] };   // untuk halaman Semakan
   let tahun = kelas.split(' ')[0];
+  const sk = rekod.length ? skalaRekod(rekod[0]) : skalaTP(String(sesi), tahun);   // satu kelas satu sesi = satu skala (dikunci di admin)
   rekod.forEach(r => {
     if (r.tahun) tahun = r.tahun;
     const tk = r.tarikh_string || '', T = tk.slice(0, 4) !== String(sesi) ? null : tk.slice(5) <= '05-31' ? tempoh.P1 : tk.slice(5) >= '06-01' && tk.slice(5) <= '10-31' ? tempoh.P2 : null;
@@ -53,24 +54,28 @@ function rkBina(kelas, subjek, sesi, rekod, jantina) {
     const u = unit[nama] || (unit[nama] = { nama, s: 0, n: 0, l: 0 });
     (r.murid || []).forEach(m => {
       const tp = m.tp; if (!(tp >= 1 && tp <= 6)) return;
-      hist[tp - 1]++; u.s += tp; u.n++; if (tp <= 2) u.l++;
+      hist[tp - 1]++; u.s += tp; u.n++; if (tp < sk.lulus) u.l++;
       const j = jantina[m.noKp], k = rkCincang(String(m.noKp));
       const x = murid[k] || (murid[k] = [0, 0, j === 'LELAKI' ? 'L' : j === 'PEREMPUAN' ? 'P' : '']);
       x[0] += tp; x[1]++;
     });
   });
-  return { sesi: String(sesi), tahun, kelas, subjek, rekod: rekod.length, hist, murid,
+  return { sesi: String(sesi), tahun, kelas, subjek, maks: sk.maks, lulus: sk.lulus, rekod: rekod.length, hist, murid,
     tempoh: Object.fromEntries(Object.entries(tempoh).map(([k, [n, m, guru]]) => [k, { n, m: m.size, guru }])), unit: Object.values(unit).filter(u => u.n) };
 }
 
 /* Sama seperti kptPurataMurid: purata topik yang dinilai sahaja, dibundarkan. */
 const rkTP = (s, n) => Math.max(1, Math.min(6, Math.round(s / n)));
 
+/* `skala[tahun]` = {maks, lulus}. Kiraan TP disimpan BERASINGAN bagi setiap Tahun (tahunHist,
+   tahunMurid, tahun). Jangan jumlahkan TP daripada skala berbeza: TP3 daripada 3 bukan TP3
+   daripada 6. Yang boleh dijumlahkan hanya bilangan MENGUASAI, ikut ambang Tahun masing-masing. */
+
 function rkGabung(docs, sesi) {
   const H6 = () => [0, 0, 0, 0, 0, 0], g = (o, k, f) => o[k] ?? (o[k] = f());
-  const S = {}, M = {}; let rekodN = 0;
+  const S = {}, M = {}, skala = {}, lulus = t => skala[t].lulus; let rekodN = 0;
   docs.filter(d => d.rekod > 0).forEach(d => {
-    rekodN += d.rekod;
+    rekodN += d.rekod; skala[d.tahun] = { maks: d.maks || 6, lulus: d.lulus || 3 };
     const s = g(S, d.subjek, () => ({ rekod: 0, hist: H6(), tahun: {}, murid: {}, unit: {} }));
     s.rekod += d.rekod; const th = g(s.tahun, d.tahun, H6);
     d.hist.forEach((n, i) => { s.hist[i] += n; th[i] += n; });
@@ -84,18 +89,18 @@ function rkGabung(docs, sesi) {
   const subjek = Object.entries(S).filter(([, s]) => Object.keys(s.murid).length).map(([nm, s]) => {
     const [kod, nama, teras] = RK_KOD[nm] || [nm.slice(0, 4), nm, 0], muridHist = H6(), tahunMurid = {}, jantina = { L: [0, 0], P: [0, 0] };
     Object.values(s.murid).forEach(m => { const tp = rkTP(m.s, m.n); muridHist[tp - 1]++; g(tahunMurid, m.t, H6)[tp - 1]++;
-      if (m.j) { jantina[m.j][0]++; if (tp >= 3) jantina[m.j][1]++; } });
+      if (m.j) { jantina[m.j][0]++; if (tp >= lulus(m.t)) jantina[m.j][1]++; } });
     const unit = Object.values(s.unit).filter(u => u.n >= 60).map(u => ({ t: u.t, u: u.u, p: u.s / u.n, low: u.l / u.n, n: u.n })).sort((a, b) => a.p - b.p).slice(0, 6);
     return { nm, kod, nama, teras, rekod: s.rekod, hist: s.hist, tahun: s.tahun, muridHist, tahunMurid, jantina, unit };
   });
   const keseluruhan = H6(), tahunHist = {}, risk = { jum: 0, L: 0, P: 0, tahun: {}, subj: { BM: 0, BI: 0, MT: 0, SN: 0 }, satu: 0 };
   Object.values(M).forEach(m => {
     const tp = rkTP(m.s, m.n), lemah = new Set(); keseluruhan[tp - 1]++; g(tahunHist, m.t, H6)[tp - 1]++;
-    Object.entries(m.sj).forEach(([sj, [a, b]]) => { const k = RK_TERAS[(RK_KOD[sj] || [])[0]]; if (k && Math.round(a / b) <= 2) lemah.add(k); });
+    Object.entries(m.sj).forEach(([sj, [a, b]]) => { const k = RK_TERAS[(RK_KOD[sj] || [])[0]]; if (k && rkTP(a, b) < lulus(m.t)) lemah.add(k); });
     if (lemah.size) risk.satu++;
     if (lemah.size > 1) { risk.jum++; if (m.j) risk[m.j]++; risk.tahun[m.t] = (risk.tahun[m.t] || 0) + 1; lemah.forEach(k => risk.subj[k]++); }
   });
-  return { dijana: new Date().toISOString(), tahunRekod: String(sesi), rekodN, keseluruhan, tahunHist, risk, subjek };
+  return { dijana: new Date().toISOString(), tahunRekod: String(sesi), rekodN, skala, keseluruhan, tahunHist, risk, subjek };
 }
 
 // ── Pelayar sahaja ──────────────────────────────────────────────────────────

@@ -35,10 +35,10 @@ firebase deploy --only hosting
 | `public/helper-pbd.html` | Panduan pasang bookmarklet (DIJANA) |
 | `helper-pbd/tampal-pbd.js` | Sumber bookmarklet SPPB |
 | `helper-pbd/bina-panduan.js` | Pembina: `node helper-pbd/bina-panduan.js` |
-| `public/dashboard.html` | Dashboard Pelaporan PBD (pihak atasan) — data statik |
+| `public/dashboard.html` | Dashboard LAMA (2026, statik). Sejak 2026-12-24 alamatnya dialihkan ke `dashboard-baru.html` (`firebase.json` → redirects) |
 | `public/js/dashboard-data.js` | Agregat untuk dashboard (DIJANA) |
 | `dashboard/jana-data.mjs` | Penjana: `node dashboard/jana-data.mjs 2026` |
-| `public/dashboard-baru.html` + `js/dashboard-pentas.js` | Dashboard pembentangan baharu (live di `/dashboard-baru.html`; `dashboard.html` kekal sehingga pengguna memilih) |
+| `public/dashboard-baru.html` + `js/dashboard-pentas.js` | Dashboard pembentangan baharu (`/dashboard-baru.html`; satu-satunya dashboard, keputusan pengguna 2026-12-24) |
 | `public/js/ringkasan.js` | Analisis automatik: rekod → `ringkasan_pbd` → dashboard |
 | `mockup/bina-mockup.mjs` | Bina mockup satu fail (2027 = murid rekaan) |
 
@@ -121,9 +121,20 @@ belum disahkan dengan dokumen KPM). Tahun lain 1–6. **Jangan tulis `[1..6]` at
   jadi tiada bacaan tambahan. Tiada tetapan = lalai di atas. 2028: admin menukar Tahun 2 kepada 3.
 - Rekod baharu menyimpan `tp_maks` dan `tp_lulus`; rekod sedia ada dibaca dengan `skalaRekod(r)`.
 - Tahun yang sudah ada rekod dalam sesi itu DIKUNCI di skrin admin, dan disemak semula semasa simpan.
-- **SIAP:** `buku.js`, `rekod.js` + PDF, `isipantas.js`, `rekod-pbd.js`. **BELUM:** `analisa.js` (termasuk salin SPPB),
-  `semakan.js`, `ringkasan.js` dan dashboard masih menganggap 1–6: TP3 Tahun 1 dilabel "Sederhana" dan masuk purata sekolah.
-  Rancangan: Tahun 1 diasingkan daripada purata; PBD Helper disekat bagi Tahun 1 2027 sehingga borang SPPB baharu dilihat.
+- Semua halaman kini membaca skala, termasuk `analisa.js` (`anaSk`, `kptSk`), `semakan.js` (`semSk`), `ringkasan.js` dan `dashboard-pentas.js`.
+- **PBD Helper DISEKAT bagi skala selain 6** (`kptSekatSPPB`): amaran "masih dalam pembinaan", tiada pratonton, tiada salinan. Jangan
+  buka sehingga borang SPPB baharu Tahun 1 dilihat; SPPB menyimpan terus tanpa undo. Tahun 1 sesi 2026 (6 TP) tidak terjejas.
+
+### Label TP mesti ikut KPM (permintaan pengguna 2026-12-24)
+
+- Sumber: Panduan Pelaksanaan PBD Edisi ke-2 (2019), Jadual 3.1 dan "tahap minimum ialah TP3"; Dokumen Kurikulum Matematik Tahun 1 KP2027,
+  Jadual 8 dan 9. Ayat rasmi disimpan dalam `TP_TAFSIR`; `ertiTP(sk)` memaparkannya. Jangan ubah perkataannya.
+- KPM menamakan TP hanya dalam KP2027 (Tahu, Faham, Buat, Amal). Nama pendek skala 6 (Sistematik, Tekal, Kreatif) ialah kata kunci
+  daripada Jadual 3.1, bukan nama rasmi. "Beradab/Terpuji/Mithali" dan "Cemerlang/Baik/Sederhana/Lemah/Kritikal" sudah dibuang; jangan kembalikan.
+  Pengecualian: pilihan Ulasan Guru dan Usaha Murid dalam SPPB memang dieja begitu.
+- Status = purata dibundarkan → TP → `lulus` (`statusTP`). Satu peraturan sahaja; dahulu Keputusan Kelas mengira menguasai mulai 4.00.
+- Panduan 3.4: TP Keseluruhan ditentukan pertimbangan profesional guru. Purata sistem ialah cadangan.
+- Belum disahkan KPM: ambang menguasai bagi skala 3 TP (kini TP3).
 
 ## Buku Rekod — pagar yang mesti dikekalkan
 
@@ -461,6 +472,8 @@ live. Sahkan dengan `curl -sI` sebelum menganggap kod yang salah.
 
 # DASHBOARD PELAPORAN PBD
 
+**LAMA, tidak lagi dipaparkan:** alamatnya dialihkan ke `dashboard-baru.html`. Bahagian ini kekal sebagai rujukan metrik dan penjana data 2026.
+
 `public/dashboard.html` — https://hipersispbd.web.app/dashboard.html. Untuk dibentang
 kepada pihak atasan (GB/PK, PPD/JPN). Tidak dipautkan dari `index.html`.
 
@@ -509,6 +522,13 @@ Data sebenar 2026: 99.6% murid menguasai (TP3+) dan hampir setiap subjek 96–10
 
 `dashboard-baru.html`: setiap murid satu titik; babak skrin penuh; penapis sesi 2026/2027+.
 Semua tajuk DIKIRA daripada data — jangan tulis angka terus.
+
+**Satu dashboard, dua skala TP** (Tahun 1 mulai 2027 = 3 TP). Semua murid dipaparkan, tetapi TP dua skala TIDAK PERNAH
+dijumlahkan, dipuratakan atau ditukar ganti (TP3 daripada 3 bukan TP6):
+- **% menguasai** = semua murid, setiap Tahun ikut ambangnya (`kuasaT`). Ini angka utama bagi SETIAP sesi, supaya 2026 dan 2027 boleh dibandingkan.
+- **TP5–6 dan purata TP** = Tahun berskala 6 sahaja (`enam`), dan dilabel begitu. Tahun 1 berwarna kuning dengan kunci sendiri.
+- Banding tahun lepas (TP5–6) hanya bagi Tahun yang berskala 6 dalam KEDUA-DUA sesi (`SAMA`).
+- `rkGabung` memulangkan `skala[tahun]`; jangan guna `keseluruhan`, `muridHist` atau `hist` terus bagi sesi bercampur.
 
 - **2026** dibaca daripada `dashboard-data.js` (statik) sehingga `config/ringkasan_2026` wujud.
 - **2027 dan seterusnya** dibaca daripada koleksi `ringkasan_pbd`: satu dokumen bagi setiap
