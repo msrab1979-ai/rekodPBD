@@ -56,6 +56,10 @@ service cloud.firestore {
     match /ringkasan_pbd/{docId} {
       allow read, write: if true;
     }
+    // Daftar kelas guru, satu dokumen setiap sesi. Tidak boleh dipadam.
+    match /kelas_guru/{sesi} {
+      allow read, create, update: if true;
+    }
 
     // ── Collections lama (kekalkan) ─────────────────────────────────
     match /students/{docId} {

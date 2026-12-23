@@ -43,7 +43,7 @@ firebase deploy --only hosting
 
 ## Koleksi Firestore
 
-`murid` · `subjek` · `topik_pembelajaran` · `rekod_pbd` · `config` · `semakan_penilaian`
+`murid` · `subjek` · `topik_pembelajaran` · `rekod_pbd` · `config` · `semakan_penilaian` · `kelas_guru`
 
 **`rekod_pbd` menyimpan SALINAN senarai murid** dalam array `murid`. Memadam atau
 menambah murid dalam koleksi `murid` TIDAK mengemas kini salinan itu — gunakan
@@ -78,6 +78,15 @@ yang sentiasa kelihatan (pengguna menolak menu lipat). "Untuk pentadbir" disorok
 **Buang kelas** (pada kad) hanya mengubah `pbd_kelas_saya` pada peranti; `rekod_pbd` tidak disentuh.
 **Senarai kelas milik satu sesi** (`mulaSesiKelas`): bila `tahunSemasa` bertukar, senarai lama masuk arkib
 peranti dan guru ditanya kelas baharu.
+
+**Daftar kelas pusat, mulai sesi 2027** (`js/daftar-kelas.js`, koleksi `kelas_guru/{sesi}`, satu dokumen):
+satu kelas+subjek = seorang guru; Pendidikan Islam dan PJK = dua (jadual waktu sebenar memang begitu).
+Simpan ialah transaksi. Kelas yang penuh dimatikan dan menunjukkan nama pemegangnya. Daftar ini punca sebenar:
+`pbd_kelas_saya` disamakan dengannya setiap kali halaman utama dibuka. Sesi 2026 TIDAK didaftarkan (senarai
+lama pada peranti mungkin salah dan akan menghalang guru sebenar). Pentadbir: `admin.html` → GURU → "Kelas
+setiap guru" (`js/kelas-guru.js`) → Lepaskan; baris yang bercanggah dengan MyClass ditanda oren.
+Melepaskan kelas tidak menyentuh `rekod_pbd` dan tidak menghalang simpanan pada halaman yang sudah terbuka.
+Selagi log masuk belum aktif, had "hanya pentadbir" hanya dikuatkuasakan oleh skrin, bukan rules.
 
 **Cadangan kelas daripada MyClass** (`js/agihan.js`): bila senarai kosong, baca dokumen awam `myclass/config`
 dan `myclass/induk` di projek Thumbin (REST, 2 bacaan, tiada No. KP). Hanya jika sesi MyClass = sesi PBD.
@@ -141,7 +150,7 @@ Turutan WAJIB (terbalik = semua orang terkunci keluar):
 6. `KESELAMATAN_AKTIF = true` → deploy hosting → uji → salin `firestore.selamat.rules` ke `firestore.rules` → deploy rules.
 7. Padam `adminPassword`/`semakPassword` daripada `config/system_settings`.
 
-Rules diuji 2026-12-23 melalui Rules Test API (tanpa deploy): 117/117 selamat, 19/19 peralihan.
+Rules diuji 2026-12-23 melalui Rules Test API (tanpa deploy): 131/131 selamat (termasuk `kelas_guru`), 19/19 peralihan.
 Selepas aktif, `jana-data.mjs` dengan `PBD_EMEL`/`PBD_KOD` TIDAK lagi berfungsi (Google sahaja);
 guna "Kira semula sesi semasa".
 Mockup: `node mockup/bina-login.mjs` (kod sebenar + Google/Thumbin tiruan).

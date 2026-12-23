@@ -192,14 +192,15 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 .cip{display:flex;flex-wrap:wrap;gap:10px}.cip button{min-height:46px;padding:0 8px 0 16px;border:1.5px solid var(--utama);border-radius:23px;background:var(--pudar);font-weight:600;display:flex;align-items:center;gap:6px}.cip span{display:grid;place-items:center;width:28px;height:28px;font-size:22px;line-height:1;color:var(--sub)}.cip button:hover{border-color:var(--awas);background:#fdf0dc}
 .bar-pilih{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:12px;background:#fff;border-top:1px solid #c3ccd9;padding:12px 0 max(12px,env(safe-area-inset-bottom))}.bar-pilih span{flex:1;font-size:17px;font-weight:600}.bar-pilih .btn{min-height:54px;font-size:18px}.bar-pilih .utama{min-width:min(220px,40vw)}
 @media(max-width:600px){.baris-tahun{grid-template-columns:1fr;gap:6px}.baris-tahun>b{padding:0}.kerja a{min-height:78px}}
+.baris-tahun .btn small{display:block;font-size:13px;font-weight:400;line-height:1.2;overflow-wrap:anywhere}.baris-tahun .btn:disabled{opacity:1;background:var(--lembut);border-color:#c3ccd9;color:var(--sub);cursor:not-allowed}.baris-tahun .btn:disabled:hover{background:var(--lembut)}
 /* Akaun guru — dipakai dalam admin.html (dan mockup) */
-#ag{color:#16243a;font-size:16px;line-height:1.4}
-#ag p{margin:0}#ag h3{margin:0;font-size:22px}
+#ag,#kg{color:#16243a;font-size:16px;line-height:1.4}
+#ag p,#kg p{margin:0}#ag h3,#kg h3{margin:0;font-size:22px}
 .ag-btn{min-height:44px;padding:6px 18px;border-radius:8px;border:1.5px solid #0b6b5d;background:#fff;color:#0b6b5d;font:inherit;font-weight:700;cursor:pointer}
 .ag-btn.utama{background:#0b6b5d;color:#fff}.ag-btn:disabled{opacity:.55;cursor:default}
 .ag-atas,.ag-nota,.ag-kaki{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
 .ag-nota{background:#fdf0dc;border-radius:8px;padding:12px 16px;margin-top:16px}.ag-nota p{flex:1 1 260px}
-#ag-cari{width:100%;height:44px;margin:16px 0 4px;border:1px solid #7a879c;border-radius:8px;padding:0 12px;font:inherit;background:#fff}
+#ag-cari,#kg-cari{width:100%;height:44px;margin:16px 0 4px;border:1px solid #7a879c;border-radius:8px;padding:0 12px;font:inherit;background:#fff}
 .ag-baris{display:grid;grid-template-columns:minmax(0,1fr) auto 150px;gap:4px 18px;align-items:center;padding:9px 0;border-bottom:1px solid #d5dce6}
 .ag-baris>div{min-width:0}.ag-baris b{display:block;overflow-wrap:anywhere}.ag-baris div span{font-size:14px;color:#45526a;overflow-wrap:anywhere}
 .ag-baris.tutup b{color:#45526a;text-decoration:line-through}
@@ -207,6 +208,13 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 .ag-tanda{font-size:14px;font-weight:600;color:#45526a}.ag-tanda.baharu{color:#0b6b5d}.ag-tanda.tutup{color:#a83a06}
 .ag-kaki{position:sticky;bottom:0;background:#fff;padding:12px 0;border-top:2px solid #16243a}
 @media(max-width:600px){.ag-baris{grid-template-columns:minmax(0,1fr) 132px}.ag-tanda{grid-column:1;grid-row:2}.ag-tanda:empty{display:none}.ag-kaki{flex-wrap:nowrap}}
+/* Kelas setiap guru */
+#kg{margin-bottom:36px}#kg h3+p{margin-top:6px}.kg-guru{border:1px solid #9fb0c4;border-radius:10px;margin-top:12px;overflow:hidden}
+.kg-atas{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 14px;background:#eef1f5}.kg-atas>b{font-size:18px}
+.kg-guru ul{list-style:none;margin:0;padding:0 14px}.kg-guru li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #d5dce6}.kg-guru li:first-child{border:0}
+.kg-guru li b{font-weight:600}.kg-guru li span{display:block;font-size:14px;color:#a83a06;font-weight:600}.kg-guru li.silap{margin:0 -14px;padding:7px 14px;background:#fdf0dc}
+.ag-btn.bahaya{border-color:#a83a06;color:#a83a06}.ag-btn.penuh{background:#a83a06;color:#fff}.kg-kosong{padding:20px 0}
+#kg-tanya{border:0;border-radius:14px;padding:24px;width:min(460px,calc(100vw - 32px));color:#16243a}#kg-tanya::backdrop{background:rgba(11,59,54,.55)}#kg-tanya form{display:flex;flex-direction:column;gap:14px}.kg-butang{display:flex;gap:10px;justify-content:flex-end}
 
 .jalur{background:var(--emas);color:var(--ink);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
 .jalur .suis{background:#fff}.jalur .suis button{color:var(--ink)}.jalur .suis button[aria-pressed=true]{background:var(--tua);color:#fff}
@@ -217,7 +225,7 @@ body{background:var(--tua);min-height:100vh}#v-buku,#v-kelas{min-height:100vh}#v
 <div id="toast-container" aria-live="polite"></div>
 <main class="pentas">
 <div class="log-kad" id="v-log"><h1>Rekod PBD</h1><p class="kecil">SK Sultan Ismail</p><div id="log-isi" aria-live="polite"></div></div>
-<div class="helaian" id="v-admin" hidden><div id="ag"></div></div>
+<div class="helaian" id="v-admin" hidden><div id="kg"></div><div id="ag"></div></div>
 </main>
 <div id="v-kelas" style="background:#fff" hidden><div id="laman">
 <header class="atas tepi"><div class="lebar">
@@ -555,7 +563,7 @@ const R={"subjek":[["1njolyS9mrBDZ8mRK43S",{"subjek":"SEJARAH","urutan":12,"muri
  const induk=o(R.topik_pembelajaran);
  [['EMPAT','INTEL','MATEMATIK',3],['EMPAT','PIXEL','MATEMATIK',5],['EMPAT','INTEL','SAINS',2]].forEach(([tahun,kelas,subjek,n],g)=>{const M=Object.values(murid).filter(m=>m.tahun===tahun&&m.kelas===kelas),t=R.topik_pembelajaran.map(x=>x[1]).filter(x=>x.is_subtopik&&x.subjek===subjek&&x.tahun===tahun).sort((x,y)=>(induk[x.parent_topik_id]||{}).urutan-(induk[y.parent_topik_id]||{}).urutan||x.urutan-y.urutan).slice(0,n);
   t.forEach((x,i)=>{const fk=tahun+' '+kelas,ms=M.map((m,p)=>{const tp=[5,5,4,5,6,5,3,5,5,4,6][(p+g)%11];return{bil:p+1,noKp:m.noKp,namaMurid:m.namaMurid,tp,penguasaan:'Menguasai',catatan:''}});rekod_pbd['R'+g+i]={id_rekod:'R'+g+i,tahun,kelas:fk,subjek,topik:x.topik,sub_topik:x.topik_pembelajaran,nama_guru:'FARIDAH BINTI MUSA',tarikh_string:'2026-10-1'+i,aktiviti_kelas:'',murid:ms,jumlah_murid:33,jumlah_menguasai:33,jumlah_belum_menguasai:0,kelas_subjek_topik_subtopik:fk+'_'+subjek+'_'+x.topik+'_'+x.topik_pembelajaran,tahun_rekod:'2026'}})});
- __mock.set({murid,rekod_pbd,subjek:o(R.subjek),topik_pembelajaran:o(TH.flatMap(t=>R.topik_pembelajaran.map(([id,x])=>[t+id,{...x,tahun:t,parent_topik_id:x.parent_topik_id&&t+x.parent_topik_id}]))),semakan_penilaian:{},ringkasan_pbd:{},pengguna:TIRUAN.PENGGUNA,config:{system_settings:{tahunSemasa:'2026',lastRekodId:100}}})})();
+ __mock.set({murid,rekod_pbd,subjek:o(R.subjek),topik_pembelajaran:o(TH.flatMap(t=>R.topik_pembelajaran.map(([id,x])=>[t+id,{...x,tahun:t,parent_topik_id:x.parent_topik_id&&t+x.parent_topik_id}]))),semakan_penilaian:{},ringkasan_pbd:{},kelas_guru:{2027:{sesi:'2027',guru:{'c0ntohrz01':{nama:'RAZALI BIN HAMID',kelas:{'LIMA INTEL|MATEMATIK':1,'LIMA INTEL|SAINS':1}},'c0ntohks01':{nama:'KAMARIAH BINTI DERAMAN',kelas:{'EMPAT INTEL|SEJARAH':1,'EMPAT PIXEL|SEJARAH':1,'EMPAT INTEL|PENDIDIKAN ISLAM':1}}}}},pengguna:TIRUAN.PENGGUNA,config:{system_settings:{tahunSemasa:'2026',lastRekodId:100}}})})();
 let keAdmin=false;
 const buka=u=>showToast('Mockup: di sini halaman itu dibuka','info');
 /* Buku rekod dijalankan semula setiap kali dibuka; pendengar lama dibuang dahulu. */
@@ -687,10 +695,25 @@ async function agihanBaca(dok) {
     return JSON.parse((await r.json()).fields.json.stringValue);
 }
 const agihanNama = n => String(n || '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(x => x && !['BIN', 'BINTI', 'BT', 'BTE', 'B'].includes(x)).join(' ');
+async function agihanId(emel) {
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(emel.trim().toLowerCase()));
+    return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+}
+/* Untuk pentadbir: { "EMPAT INTEL|SAINS": [{id, nama}] }. Kelas DLP didaftarkan
+   di bawah kedua-dua nama subjek supaya mana-mana pilihan guru sepadan. */
+function agihanPeta(I) {
+    const nama = {}, out = {}; (I.guru || []).forEach(g => { nama[g.id] = g.nama; });
+    (I.kelas || []).forEach(k => Object.entries((I.agihan || {})[k.id] || {}).forEach(([kod, g]) => {
+        if (!AGIHAN_SUBJEK[kod]) return;
+        const fk = TAHUN_LIST[k.tahun - 1] + ' ' + String(k.nama).replace(/^\d\s*/, '').toUpperCase();
+        [].concat(AGIHAN_SUBJEK[kod]).forEach(s => { const x = out[fk + '|' + s] = out[fk + '|' + s] || [];
+            [].concat(g).forEach(id => { if (nama[id] && !x.some(y => y.id === id)) x.push({ id, nama: nama[id] }); }); });
+    }));
+    return out;
+}
 async function agihanIdGuru(guru, emel, nama) {
     if (emel) {
-        const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(emel.trim().toLowerCase()));
-        const id = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+        const id = await agihanId(emel);
         if (guru.some(g => g.id === id)) return id;
     }
     const n = agihanNama(nama), s = n ? guru.filter(g => agihanNama(g.nama) === n) : [];
@@ -715,7 +738,130 @@ async function agihanSaya(sesi, emel, nama, peta, adaTopik) {
     return out;
 }
 
-/* MyClass tiruan: agihan 2027 bagi seorang guru sahaja. */
+// ============================================================================
+// DAFTAR KELAS — siapa memegang kelas dan subjek mana (mulai sesi 2027)
+// ----------------------------------------------------------------------------
+// Satu dokumen bagi setiap sesi, jadi satu bacaan sudah cukup:
+//   kelas_guru/{sesi} = { sesi, guru: { <id>: { nama, kelas: { "EMPAT INTEL|SAINS": 1 } } } }
+//
+// Disusun ikut GURU, bukan ikut kelas, supaya peraturan Firestore boleh memastikan
+// seorang guru hanya mengubah kuncinya sendiri; hanya pentadbir boleh mengubah
+// kunci orang lain. ID = 10 aksara SHA-256 e-mel (sama seperti MyClass), atau
+// "n:<nama>" selagi log masuk belum aktif. E-mel tidak disimpan.
+//
+// Daftar ini TIDAK menyentuh rekod_pbd. Melepaskan kelas tidak memadam TP.
+// Sesi 2026 tidak didaftarkan: senarai lama pada peranti belum tentu betul, dan
+// mengunci kelas berdasarkannya akan menghalang guru yang sebenar.
+// ============================================================================
+const DAFTAR_MULA = 2027;
+const daftarAktif = sesi => Number(sesi) >= DAFTAR_MULA;
+/* Dua guru bagi satu kelas memang berlaku dalam dua subjek ini (jadual waktu 2027:
+   23 kelas Pendidikan Islam, 20 kelas PJK). Subjek lain: seorang. */
+const daftarHad = subjek => ['PENDIDIKAN ISLAM', 'PENDIDIKAN JASMANI & KESIHATAN'].includes(subjek) ? 2 : 1;
+const daftarKunci = k => k.tahun + ' ' + k.kelas + '|' + k.subjek;
+function daftarUrai(kunci) { const [fk, subjek] = kunci.split('|'), i = fk.indexOf(' '); return { tahun: fk.slice(0, i), kelas: fk.slice(i + 1), subjek }; }
+
+async function daftarSaya(emel, nama) { return { id: emel ? await agihanId(emel) : 'n:' + agihanNama(nama), nama }; }
+/* Kunci "n:" tidak dikira lagi sebaik guru yang sama mendaftar melalui e-mel. */
+function daftarSah(guru) {
+    const e = new Set(Object.keys(guru).filter(i => !i.startsWith('n:')).map(i => agihanNama(guru[i].nama)));
+    return Object.fromEntries(Object.entries(guru).filter(([i]) => !i.startsWith('n:') || !e.has(i.slice(2))));
+}
+function daftarKelasSaya(guru, saya) {
+    const g = guru[saya.id] || guru['n:' + agihanNama(saya.nama)];
+    return g ? Object.keys(g.kelas || {}).map(daftarUrai) : [];
+}
+const milikSaya = (id, saya) => id === saya.id || id === 'n:' + agihanNama(saya.nama);
+/* Nama guru LAIN yang memegang kelas ini. */
+function daftarPemegang(guru, k, saya) {
+    const q = daftarKunci(k);
+    return Object.entries(daftarSah(guru)).filter(([id, g]) => (!saya || !milikSaya(id, saya)) && (g.kelas || {})[q]).map(([, g]) => g.nama);
+}
+const daftarPenuh = (guru, k, saya) => daftarPemegang(guru, k, saya).length >= daftarHad(k.subjek);
+
+async function daftarBaca(sesi) {
+    const d = await firestoreRetry(() => db.collection('kelas_guru').doc(sesi).get({ source: 'server' }), 2);
+    return (d.exists && d.data().guru) || {};
+}
+/* Transaksi: dua guru yang menekan Simpan serentak tidak boleh mendapat kelas yang sama.
+   Kelas yang sudah menjadi milik guru ini sentiasa kekal. → { jadi, tolak } */
+function daftarSimpan(sesi, saya, senarai) {
+    const ref = db.collection('kelas_guru').doc(sesi);
+    return db.runTransaction(async tx => {
+        const d = await tx.get(ref), guru = (d.exists && d.data().guru) || {}, ada = new Set(daftarKelasSaya(guru, saya).map(daftarKunci));
+        const tolak = senarai.filter(k => !ada.has(daftarKunci(k)) && daftarPenuh(guru, k, saya)).map(k => ({ k, oleh: daftarPemegang(guru, k, saya) }));
+        const jadi = senarai.filter(k => !tolak.some(t => t.k === k)), kelas = {};
+        jadi.forEach(k => { kelas[daftarKunci(k)] = 1; });
+        tx.set(ref, { sesi, guru: { ...guru, [saya.id]: { nama: saya.nama, kelas } }, updatedAt: getTimestamp() });
+        return { jadi, tolak };
+    });
+}
+/* Pentadbir: lepaskan satu kelas, atau semua kelas seorang guru (kunci kosong). */
+function daftarLepas(sesi, id, kunci) {
+    const ref = db.collection('kelas_guru').doc(sesi);
+    return db.runTransaction(async tx => {
+        const d = await tx.get(ref), guru = (d.exists && d.data().guru) || {}; if (!guru[id]) return;
+        const kelas = { ...(guru[id].kelas || {}) };
+        if (kunci) delete kelas[kunci]; else Object.keys(kelas).forEach(k => delete kelas[k]);
+        tx.set(ref, { sesi, guru: { ...guru, [id]: { ...guru[id], kelas } }, updatedAt: getTimestamp() });
+    });
+}
+
+// ============================================================================
+// KELAS GURU — skrin pentadbir: siapa memegang kelas apa, dan melepaskannya
+// ----------------------------------------------------------------------------
+// Kegunaan utama: guru bertukar tetapi terlupa membuang kelasnya, jadi guru
+// pengganti tidak boleh mendaftar. Baris yang bercanggah dengan jadual waktu
+// MyClass ditanda dan diletakkan di atas.
+// ============================================================================
+let kgGuru = {}, kgSesi = '', kgCari = '', kgJadual = null;
+
+async function kgMuat() {
+    const el = document.getElementById('kg'); el.innerHTML = '<p role="status">Memuatkan kelas guru...</p>';
+    try {
+        kgSesi = await dapatkanTahunSemasa();
+        if (!daftarAktif(kgSesi)) { el.innerHTML = `<h3>Kelas setiap guru</h3><p>Pendaftaran kelas bermula sesi ${DAFTAR_MULA}. Selepas tahun sistem ditukar, setiap kelas yang didaftarkan guru muncul di sini dan boleh dilepaskan.</p>`; return; }
+        kgGuru = await daftarBaca(kgSesi);
+        try { kgJadual = String((await agihanBaca('config')).sesi) === kgSesi ? agihanPeta(await agihanBaca('induk')) : null; } catch (e) { kgJadual = null; console.warn('Jadual waktu:', e.message); }
+        kgLukis();
+    } catch (e) { console.error(e); el.innerHTML = `<h3>Kelas setiap guru</h3><p>Senarai tidak dapat dibuka. ${esc(e.message)}</p><button class="ag-btn" onclick="kgMuat()">Cuba lagi</button>`; }
+}
+/* Guru lain yang sepatutnya mengajar kelas ini menurut jadual waktu, atau ''. */
+function kgCanggah(id, g, kunci) {
+    const p = kgJadual && kgJadual[kunci]; if (!p || !p.length) return '';
+    return p.some(x => x.id === id || agihanNama(x.nama) === agihanNama(g.nama)) ? '' : p.map(x => hurufBesarAwal(x.nama)).join(' dan ');
+}
+const kgPapar = kunci => { const k = daftarUrai(kunci); return namaKelas(k.tahun, k.kelas) + ', ' + namaSubjek(k.subjek); };
+function kgLukis() {
+    const G = Object.entries(daftarSah(kgGuru)).map(([id, g]) => ({ id, g, kelas: Object.keys(g.kelas || {}).sort((a, b) => kgPapar(a).localeCompare(kgPapar(b))).map(q => ({ q, lain: kgCanggah(id, g, q) })) })).filter(x => x.kelas.length);
+    const jum = G.reduce((n, x) => n + x.kelas.length, 0), silap = G.reduce((n, x) => n + x.kelas.filter(k => k.lain).length, 0);
+    const s = G.filter(x => !kgCari || (x.g.nama + ' ' + x.kelas.map(k => kgPapar(k.q)).join(' ')).toLowerCase().includes(kgCari))
+        .sort((a, b) => b.kelas.some(k => k.lain) - a.kelas.some(k => k.lain) || a.g.nama.localeCompare(b.g.nama));
+    document.getElementById('kg').innerHTML = `<h3>Kelas setiap guru, sesi ${esc(kgSesi)}</h3>
+      <p>${G.length} guru memegang ${jum} kelas dan subjek. Jika guru sudah bertukar, lepaskan kelasnya supaya guru lain boleh mendaftar. TP murid tidak dipadam.</p>
+      ${silap ? `<div class="ag-nota"><p><b>${silap} kelas tidak sepadan dengan jadual waktu.</b> Semak yang bertanda oren di bawah.</p></div>` : ''}
+      <input id="kg-cari" type="search" placeholder="Cari nama guru atau kelas" aria-label="Cari nama guru atau kelas" value="${esc(kgCari)}">
+      <div>${s.map(x => `<div class="kg-guru"><div class="kg-atas"><b>${esc(hurufBesarAwal(x.g.nama))}</b><button class="ag-btn bahaya" data-id="${esc(x.id)}">Lepaskan semua (${x.kelas.length})</button></div>
+        <ul>${x.kelas.map(k => `<li class="${k.lain ? 'silap' : ''}"><div><b>${esc(kgPapar(k.q))}</b>${k.lain ? `<span>Jadual waktu: ${esc(k.lain)}</span>` : ''}</div><button class="ag-btn" data-id="${esc(x.id)}" data-q="${esc(k.q)}" aria-label="Lepaskan ${esc(kgPapar(k.q))} daripada ${esc(x.g.nama)}">Lepaskan</button></li>`).join('')}</ul></div>`).join('') || `<p class="kg-kosong">${G.length ? 'Tiada guru atau kelas sepadan.' : 'Belum ada guru mendaftar kelas.'}</p>`}</div>
+      <dialog id="kg-tanya" aria-labelledby="kg-tajuk"><form method="dialog"><h3 id="kg-tajuk"></h3><p id="kg-isi"></p><div class="kg-butang"><button class="ag-btn" value="">Batal</button><button class="ag-btn bahaya penuh" value="ya">Lepaskan</button></div></form></dialog>`;
+    const c = document.getElementById('kg-cari');
+    c.oninput = () => { kgCari = c.value.trim().toLowerCase(); kgLukis(); const y = document.getElementById('kg-cari'); y.focus(); y.setSelectionRange(y.value.length, y.value.length); };
+    document.querySelectorAll('#kg [data-id]').forEach(b => { b.onclick = () => kgLepas(b.dataset.id, b.dataset.q || ''); });
+}
+function kgLepas(id, q) {
+    const d = document.getElementById('kg-tanya'), nama = hurufBesarAwal(kgGuru[id].nama), n = Object.keys(kgGuru[id].kelas).length;
+    document.getElementById('kg-tajuk').textContent = q ? 'Lepaskan ' + kgPapar(q) + ' daripada ' + nama + '?' : 'Lepaskan semua ' + n + ' kelas ' + nama + '?';
+    document.getElementById('kg-isi').textContent = 'Guru lain boleh mendaftar selepas ini. TP murid yang sudah disimpan tidak dipadam.';
+    d.returnValue = ''; d.showModal();
+    d.onclose = async () => {
+        if (d.returnValue !== 'ya') return;
+        try { await daftarLepas(kgSesi, id, q); kgGuru = await daftarBaca(kgSesi); showToast(q ? kgPapar(q) + ' sudah dilepaskan' : n + ' kelas ' + nama + ' sudah dilepaskan', 'success'); }
+        catch (e) { console.error(e); showToast('Tidak dapat dilepaskan: ' + e.message, 'error'); }
+        kgLukis();
+    };
+}
+
+/* MyClass tiruan: agihan 2027 bagi seorang guru. Razali sudah bertukar tetapi masih memegang 5 Intel. */
 agihanBaca=async d=>{await new Promise(r=>setTimeout(r,300));if(d==='config')return{sesi:'2027'};const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('faridah.musa@contoh.my')))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,10);
  return{guru:[{id,nama:'FARIDAH BINTI MUSA'}],kelas:[['5-PENTIUM','5 Pentium',5],['5-INTEL','5 Intel',5],['4-PIXEL','4 Pixel',4],['4-NEXUS','4 Nexus',4]].map(([id,nama,tahun])=>({id,nama,tahun})),agihan:{'5-PENTIUM':{MAT:id,SN:id},'5-INTEL':{MAT:id},'4-PIXEL':{MAT:id},'4-NEXUS':{MAT:id}}}};
 // ============================================================================
@@ -805,7 +951,7 @@ firebase.auth().onAuthStateChanged(semak);
 // ============================================================================
 (function () {
 const $ = id => document.getElementById(id), pergi = window.PBD_PERGI || (u => { location.href = u; });
-let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true;
+let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true, D = {}, saya = null;
 const senaraiKelas = () => bacaStor('pbd_kelas_saya', []);
 const papar = k => namaKelas(k.tahun, k.kelas) + ', ' + namaSubjek(k.subjek);
 
@@ -850,6 +996,18 @@ function lukisSenarai() {
 const lukis = () => { lukisTanya(); lukisSenarai(); lukisPilih();
     if (sedia && namaGuruTersimpan() && !tukarNama && !senaraiKelas().length && !P && !memuat) bukaPilih(); };
 
+/* Daftar pusat ialah punca sebenar mulai 2027: senarai pada peranti ini disamakan
+   dengannya, jadi telefon dan komputer guru sentiasa sama. Jika tidak dapat dibaca,
+   senarai pada peranti kekal. */
+async function selarasDaftar() {
+    try {
+        saya = await daftarSaya(emel, namaGuruTersimpan()); D = await daftarBaca(sesi);
+        const baharu = daftarKelasSaya(D, saya), hilang = bacaStor('pbd_daftar_id', '') === saya.id ? senaraiKelas().filter(k => !baharu.some(x => samaKelas(x, k))) : [];
+        tulisStor('pbd_daftar_id', saya.id); tulisStor('pbd_kelas_saya', baharu);
+        if (hilang.length) showToast(hilang.map(papar).join('; ') + ' tidak lagi dalam senarai anda', 'info');
+    } catch (e) { console.warn('Daftar kelas:', e.message); }
+}
+
 /* Sekali sahaja bagi setiap nama: cari kelas daripada rekod bertanda nama itu. */
 async function cariKelas(nama) {
     showLoading('Mencari kelas anda...');
@@ -870,15 +1028,18 @@ async function simpanNama(e) {
     tukarNama = false;
     if (n !== dulu) {
         // Peranti kongsi: kelas guru sebelum ini tidak patut kekal dalam senarai guru baharu
-        if (dulu && senaraiKelas().length && confirm('Kosongkan senarai kelas guru sebelum ini pada peranti ini?\n\nRekod PBD tidak terjejas.')) {
+        if (dulu && senaraiKelas().length && !daftarAktif(sesi) && confirm('Kosongkan senarai kelas guru sebelum ini pada peranti ini?\n\nRekod PBD tidak terjejas.')) {
             tulisStor('pbd_kelas_saya', []); tulisStor('pbd_akhir', null);
         }
-        simpanNamaGuru(n); await cariKelas(n);
+        simpanNamaGuru(n); if (daftarAktif(sesi)) await selarasDaftar(); else await cariKelas(n);
     }
     lukis();
 }
 
 // ── Pilih kelas: satu subjek, tanda semua kelasnya, simpan sekali ────────────
+const lain = k => daftarAktif(sesi) && saya ? daftarPemegang(D, k, saya).map(hurufBesarAwal).join(' dan ') : '';
+const penuh = k => daftarAktif(sesi) && !!saya && daftarPenuh(D, k, saya) && !senaraiKelas().some(x => samaKelas(x, k));
+const notaTolak = t => `<div class="nota baiki"><div><b>${t.map(k => esc(papar(k)) + ' masih didaftarkan oleh ' + esc(lain(k))).join('. ')}.</b> Jika guru itu sudah bertukar, minta pentadbir lepaskan kelas itu, kemudian cuba lagi.</div></div>`;
 const adaDalam = (s, k) => s.some(x => samaKelas(x, k));
 const terbanyak = s => { const n = {}; s.forEach(k => { n[k.subjek] = (n[k.subjek] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''; };
 async function bukaPilih() {
@@ -886,9 +1047,11 @@ async function bukaPilih() {
     try {
         const [peta, sj] = await Promise.all([pbdSenaraiKelas(), firestoreRetry(() => db.collection('subjek').where('aktif', '==', true).get())]);
         const nama = []; sj.forEach(d => nama.push(d.data().subjek));
-        const x = { peta, ada: {}, subjek: nama.sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b))), pilih: senaraiKelas(), cadang: 0 };
+        const x = { peta, ada: {}, subjek: nama.sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b))), pilih: senaraiKelas(), cadang: 0, tolak: [] };
+        if (daftarAktif(sesi)) { saya = await daftarSaya(emel, namaGuruTersimpan()); D = await daftarBaca(sesi); }
         /* Jadual waktu MyClass: cadangan sahaja. Jika gagal, guru memilih sendiri. */
-        if (!x.pilih.length) try { x.pilih = await agihanSaya(sesi, emel, namaGuruTersimpan(), peta, async (s, t) => nama.includes(s) && (await tahunAda(x, s)).has(t)); x.cadang = x.pilih.length; }
+        if (!x.pilih.length) try { x.pilih = await agihanSaya(sesi, emel, namaGuruTersimpan(), peta, async (s, t) => nama.includes(s) && (await tahunAda(x, s)).has(t)); 
+            x.tolak = x.pilih.filter(k => penuh(k)); x.pilih = x.pilih.filter(k => !penuh(k)); x.cadang = x.pilih.length; }
             catch (e) { console.warn('Agihan MyClass:', e.message); }
         x.s = terbanyak(x.pilih) || terbanyak(Object.values(bacaStor('pbd_kelas_arkib', {})).flat());
         if (!nama.includes(x.s)) x.s = '';
@@ -908,21 +1071,36 @@ function lukisPilih() {
     const el = $('s-pilih'); el.hidden = !P || !namaGuruTersimpan() || tukarNama; if (el.hidden) { el.innerHTML = ''; return; }
     const f = document.activeElement && document.activeElement.dataset.f, n = P.pilih.length, siap = P.s && P.ada[P.s] && P.ada[P.s].siap;
     const kira = s => P.pilih.filter(k => k.subjek === s).length, butang = (a, v, t, on, fid) => `<button class="btn" data-a="${a}" data-v="${esc(v)}" data-f="${esc(fid)}" aria-pressed="${on}">${t}</button>`;
-    el.innerHTML = (P.cadang ? `<div class="nota"><div><b>${P.cadang} kelas anda dijumpai dalam jadual waktu ${esc(sesi)}.</b> Semak senarai ini. Jika betul, terus tekan Simpan.</div></div>` : '')
+    el.innerHTML = (P.cadang ? `<div class="nota"><div><b>${P.cadang} kelas anda dijumpai dalam jadual waktu ${esc(sesi)}.</b> Semak senarai ini. Jika betul, terus tekan Simpan.</div></div>` : '') + (P.tolak.length ? notaTolak(P.tolak) : '')
         + (n ? `<div class="baris-pilih"><h2>Kelas anda</h2><div class="cip">${P.pilih.map(k => `<button data-a="p-buang" data-k="${esc(JSON.stringify(k))}" aria-label="Buang ${esc(papar(k))}">${esc(papar(k))}<span aria-hidden="true">×</span></button>`).join('')}</div></div>` : '')
         + `<div class="baris-pilih"><h2>${n ? 'Tambah kelas: pilih subjek' : 'Subjek apa yang anda ajar?'}</h2><div role="group" aria-label="Subjek">${P.subjek.map(s => butang('p-subjek', s, esc(namaSubjek(s)) + (kira(s) ? `<i>${kira(s)}</i>` : ''), s === P.s, 's-' + s)).join('')}</div></div>`
         + (P.s ? `<div class="baris-pilih" id="p-kelas"><h2>Kelas mana yang anda ajar ${esc(namaSubjek(P.s))}?</h2><p>Tekan semua kelas anda. Tekan sekali lagi untuk buang.</p>${!siap ? '<p role="status">Memuatkan kelas...</p>'
-            : Object.keys(DARJAH_NO).filter(t => P.peta[t] && siap.has(t)).map(t => `<div class="baris-tahun"><b>Tahun ${DARJAH_NO[t]}</b><div role="group" aria-label="Tahun ${DARJAH_NO[t]}">${P.peta[t].map(k => butang('p-kelas', t + '|' + k, esc(hurufBesarAwal(k).replace('(dlp)', '(DLP)').replace('(Dlp)', '(DLP)')), adaDalam(P.pilih, { tahun: t, kelas: k, subjek: P.s }), t + k)).join('')}</div></div>`).join('')
+            : Object.keys(DARJAH_NO).filter(t => P.peta[t] && siap.has(t)).map(t => `<div class="baris-tahun"><b>Tahun ${DARJAH_NO[t]}</b><div role="group" aria-label="Tahun ${DARJAH_NO[t]}">${P.peta[t].map(k => butangKelas({ tahun: t, kelas: k, subjek: P.s })).join('')}</div></div>`).join('')
               || '<p>Topik untuk subjek ini belum didaftarkan. <a href="daftar-topik.html">Daftar topik</a></p>'}</div>` : '')
         + `<div class="bar-pilih"><span>${n ? n + ' kelas dipilih' : 'Belum ada kelas dipilih'}</span>${senaraiKelas().length ? '<button class="btn" data-a="p-batal">Batal</button>' : ''}<button class="btn utama" data-a="p-simpan" ${n ? '' : 'disabled'}>Simpan</button></div>`;
     const x = f && el.querySelector('[data-f="' + CSS.escape(f) + '"]'); if (x) x.focus({ preventScroll: true });
+}
+/* Kelas yang sudah penuh tidak boleh ditekan; nama pemegangnya ditunjukkan. */
+function butangKelas(k) {
+    const on = adaDalam(P.pilih, k), n = lain(k), mati = !on && penuh(k), nama = hurufBesarAwal(k.kelas).replace(/\(dlp\)/i, '(DLP)');
+    return `<button class="btn" data-a="p-kelas" data-v="${esc(k.tahun + '|' + k.kelas)}" data-f="${esc(k.tahun + k.kelas)}" aria-pressed="${on}" ${mati ? 'disabled' : ''}><span>${esc(nama)}${n ? `<small>${mati ? '' : 'Bersama '}${esc(n)}</small>` : ''}</span></button>`;
 }
 const tukarPilih = k => { P.pilih = adaDalam(P.pilih, k) ? P.pilih.filter(x => !samaKelas(x, k)) : P.pilih.concat(k); lukisPilih(); };
 async function pilih(a, b) {
     if (a === 'p-batal') { P = null; lukis(); scrollTo(0, 0); }
     if (a === 'p-kelas') { const [tahun, kelas] = b.dataset.v.split('|'); tukarPilih({ tahun, kelas, subjek: P.s }); }
     if (a === 'p-buang') tukarPilih(JSON.parse(b.dataset.k));
-    if (a === 'p-simpan') { const n = P.pilih.length; tulisStor('pbd_kelas_saya', P.pilih); P = null; lukis(); scrollTo(0, 0); showToast(n + ' kelas disimpan dalam senarai anda', 'success'); }
+    if (a === 'p-simpan') {
+        let s = P.pilih, tolak = [];
+        if (daftarAktif(sesi)) {
+            b.disabled = true; b.textContent = 'Menyimpan...';
+            try { const h = await daftarSimpan(sesi, saya, s); s = h.jadi; tolak = h.tolak.map(t => t.k); if (tolak.length) D = await daftarBaca(sesi); }
+            catch (e) { console.error(e); showToast('Tidak dapat disimpan: ' + e.message, 'error'); lukisPilih(); return; }
+        }
+        tulisStor('pbd_kelas_saya', s);
+        if (tolak.length) { P.pilih = s; P.tolak = tolak; P.cadang = 0; lukis(); scrollTo(0, 0); return; }   // guru lain mendaftar sebentar tadi
+        P = null; lukis(); scrollTo(0, 0); showToast(s.length + ' kelas disimpan dalam senarai anda', 'success');
+    }
     if (a === 'p-subjek') { const x = P; x.s = b.dataset.v; const janji = tahunAda(x, x.s); lukisPilih(); await janji; if (P !== x || x.s !== b.dataset.v) return; lukisPilih();
         $('p-kelas').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 }
@@ -933,8 +1111,11 @@ function buangKelas(k) {
     $('db-tajuk').textContent = 'Tidak lagi mengajar ' + papar(k) + '?';
     $('db-isi').textContent = 'Kelas ini dibuang daripada senarai anda sahaja. TP murid yang sudah disimpan tidak dipadam.' + (draf ? ' Ada TP yang belum disimpan dalam kelas ini.' : '');
     d.returnValue = ''; d.showModal();
-    d.onclose = () => { if (d.returnValue !== 'ya') return;
-        tulisStor('pbd_kelas_saya', senaraiKelas().filter(x => !samaKelas(x, k))); lukis(); showToast(papar(k) + ' dibuang daripada senarai anda', 'info'); };
+    d.onclose = async () => { if (d.returnValue !== 'ya') return;
+        const baki = senaraiKelas().filter(x => !samaKelas(x, k));
+        if (daftarAktif(sesi)) try { saya = await daftarSaya(emel, namaGuruTersimpan()); await daftarSimpan(sesi, saya, baki); }
+            catch (e) { console.error(e); showToast('Tidak dapat dibuang: ' + e.message, 'error'); return; }
+        tulisStor('pbd_kelas_saya', baki); lukis(); showToast(papar(k) + ' dibuang daripada senarai anda', 'info'); };
 }
 
 $('laman').addEventListener('click', e => {
@@ -951,8 +1132,9 @@ async function mula(akaun) {
     admin = !akaun || akaun.peranan !== 'guru'; emel = (akaun && akaun.emel) || '';
     try {
         sedia = false; P = null; sesi = await dapatkanTahunSemasa(); mulaSesiKelas(sesi); lukis();
+        if (daftarAktif(sesi)) { if (namaGuruTersimpan()) await selarasDaftar(); }
         // Kali pertama log masuk pada peranti ini: cari kelas atas nama akaun
-        if (KESELAMATAN_AKTIF && namaGuruTersimpan() && !senaraiKelas().length && bacaStor('pbd_dicari', '') !== namaGuruTersimpan() + sesi) { tulisStor('pbd_dicari', namaGuruTersimpan() + sesi); await cariKelas(namaGuruTersimpan()); }
+        else if (KESELAMATAN_AKTIF && namaGuruTersimpan() && !senaraiKelas().length && bacaStor('pbd_dicari', '') !== namaGuruTersimpan() + sesi) { tulisStor('pbd_dicari', namaGuruTersimpan() + sesi); await cariKelas(namaGuruTersimpan()); }
         sedia = true; lukis();
         (await firestoreRetry(() => db.collection('semakan_penilaian').where('tahun_rekod', '==', sesi).get())).forEach(d => semakan.push(d.data()));
         lukisSenarai();
@@ -1907,8 +2089,8 @@ pbdSesiLog.then(muat);
 })();
 
 }
-document.querySelectorAll('[data-sesi]').forEach(x=>x.onclick=async()=>{__mock.get().config.system_settings.tahunSemasa=x.dataset.sesi;_janjiSesi=null;document.querySelectorAll('[data-sesi]').forEach(y=>y.setAttribute('aria-pressed',y===x));const u=firebase.auth().currentUser;if(u&&!keAdmin)PBD_PERGI('index.html')});
+document.querySelectorAll('[data-sesi]').forEach(x=>x.onclick=async()=>{__mock.get().config.system_settings.tahunSemasa=x.dataset.sesi;_janjiSesi=null;document.querySelectorAll('[data-sesi]').forEach(y=>y.setAttribute('aria-pressed',y===x));const u=firebase.auth().currentUser;if(keAdmin)kgMuat();else if(u)PBD_PERGI('index.html')});
 pbdLogKeluar=async()=>{await firebase.auth().signOut();lihat('log')};
 
-document.querySelectorAll('[data-v]').forEach(x=>x.onclick=async()=>{keAdmin=x.dataset.v==='admin';if(keAdmin){const A=firebase.auth();if(pbdEmel(A.currentUser)!=='aminah.yaacob@contoh.my'){const p=window.pilihAkaun;window.pilihAkaun=async()=>({email:'aminah.yaacob@contoh.my'});await A.signInWithPopup();window.pilihAkaun=p}lihat('admin');agMuat()}else{await firebase.auth().signOut();lihat('log')}});
+document.querySelectorAll('[data-v]').forEach(x=>x.onclick=async()=>{keAdmin=x.dataset.v==='admin';if(keAdmin){const A=firebase.auth();if(pbdEmel(A.currentUser)!=='aminah.yaacob@contoh.my'){const p=window.pilihAkaun;window.pilihAkaun=async()=>({email:'aminah.yaacob@contoh.my'});await A.signInWithPopup();window.pilihAkaun=p}lihat('admin');kgMuat();agMuat()}else{await firebase.auth().signOut();lihat('log')}});
 })();</script></body></html>

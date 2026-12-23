@@ -127,7 +127,7 @@ function switchAdminTab(tabName) {
     } else if (tabName === 'reset') {
         loadTahunRekodDropdown();
     } else if (tabName === 'guru') {
-        agMuat();
+        kgMuat(); agMuat();
     } else if (tabName === 'subjek') {
         loadSubjekList();
     } else if (tabName === 'sistem') {

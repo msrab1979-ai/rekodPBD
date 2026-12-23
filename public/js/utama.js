@@ -12,7 +12,7 @@
 // ============================================================================
 (function () {
 const $ = id => document.getElementById(id), pergi = window.PBD_PERGI || (u => { location.href = u; });
-let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true;
+let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true, D = {}, saya = null;
 const senaraiKelas = () => bacaStor('pbd_kelas_saya', []);
 const papar = k => namaKelas(k.tahun, k.kelas) + ', ' + namaSubjek(k.subjek);
 
@@ -57,6 +57,18 @@ function lukisSenarai() {
 const lukis = () => { lukisTanya(); lukisSenarai(); lukisPilih();
     if (sedia && namaGuruTersimpan() && !tukarNama && !senaraiKelas().length && !P && !memuat) bukaPilih(); };
 
+/* Daftar pusat ialah punca sebenar mulai 2027: senarai pada peranti ini disamakan
+   dengannya, jadi telefon dan komputer guru sentiasa sama. Jika tidak dapat dibaca,
+   senarai pada peranti kekal. */
+async function selarasDaftar() {
+    try {
+        saya = await daftarSaya(emel, namaGuruTersimpan()); D = await daftarBaca(sesi);
+        const baharu = daftarKelasSaya(D, saya), hilang = bacaStor('pbd_daftar_id', '') === saya.id ? senaraiKelas().filter(k => !baharu.some(x => samaKelas(x, k))) : [];
+        tulisStor('pbd_daftar_id', saya.id); tulisStor('pbd_kelas_saya', baharu);
+        if (hilang.length) showToast(hilang.map(papar).join('; ') + ' tidak lagi dalam senarai anda', 'info');
+    } catch (e) { console.warn('Daftar kelas:', e.message); }
+}
+
 /* Sekali sahaja bagi setiap nama: cari kelas daripada rekod bertanda nama itu. */
 async function cariKelas(nama) {
     showLoading('Mencari kelas anda...');
@@ -77,15 +89,18 @@ async function simpanNama(e) {
     tukarNama = false;
     if (n !== dulu) {
         // Peranti kongsi: kelas guru sebelum ini tidak patut kekal dalam senarai guru baharu
-        if (dulu && senaraiKelas().length && confirm('Kosongkan senarai kelas guru sebelum ini pada peranti ini?\n\nRekod PBD tidak terjejas.')) {
+        if (dulu && senaraiKelas().length && !daftarAktif(sesi) && confirm('Kosongkan senarai kelas guru sebelum ini pada peranti ini?\n\nRekod PBD tidak terjejas.')) {
             tulisStor('pbd_kelas_saya', []); tulisStor('pbd_akhir', null);
         }
-        simpanNamaGuru(n); await cariKelas(n);
+        simpanNamaGuru(n); if (daftarAktif(sesi)) await selarasDaftar(); else await cariKelas(n);
     }
     lukis();
 }
 
 // ── Pilih kelas: satu subjek, tanda semua kelasnya, simpan sekali ────────────
+const lain = k => daftarAktif(sesi) && saya ? daftarPemegang(D, k, saya).map(hurufBesarAwal).join(' dan ') : '';
+const penuh = k => daftarAktif(sesi) && !!saya && daftarPenuh(D, k, saya) && !senaraiKelas().some(x => samaKelas(x, k));
+const notaTolak = t => `<div class="nota baiki"><div><b>${t.map(k => esc(papar(k)) + ' masih didaftarkan oleh ' + esc(lain(k))).join('. ')}.</b> Jika guru itu sudah bertukar, minta pentadbir lepaskan kelas itu, kemudian cuba lagi.</div></div>`;
 const adaDalam = (s, k) => s.some(x => samaKelas(x, k));
 const terbanyak = s => { const n = {}; s.forEach(k => { n[k.subjek] = (n[k.subjek] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''; };
 async function bukaPilih() {
@@ -93,9 +108,11 @@ async function bukaPilih() {
     try {
         const [peta, sj] = await Promise.all([pbdSenaraiKelas(), firestoreRetry(() => db.collection('subjek').where('aktif', '==', true).get())]);
         const nama = []; sj.forEach(d => nama.push(d.data().subjek));
-        const x = { peta, ada: {}, subjek: nama.sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b))), pilih: senaraiKelas(), cadang: 0 };
+        const x = { peta, ada: {}, subjek: nama.sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b))), pilih: senaraiKelas(), cadang: 0, tolak: [] };
+        if (daftarAktif(sesi)) { saya = await daftarSaya(emel, namaGuruTersimpan()); D = await daftarBaca(sesi); }
         /* Jadual waktu MyClass: cadangan sahaja. Jika gagal, guru memilih sendiri. */
-        if (!x.pilih.length) try { x.pilih = await agihanSaya(sesi, emel, namaGuruTersimpan(), peta, async (s, t) => nama.includes(s) && (await tahunAda(x, s)).has(t)); x.cadang = x.pilih.length; }
+        if (!x.pilih.length) try { x.pilih = await agihanSaya(sesi, emel, namaGuruTersimpan(), peta, async (s, t) => nama.includes(s) && (await tahunAda(x, s)).has(t)); 
+            x.tolak = x.pilih.filter(k => penuh(k)); x.pilih = x.pilih.filter(k => !penuh(k)); x.cadang = x.pilih.length; }
             catch (e) { console.warn('Agihan MyClass:', e.message); }
         x.s = terbanyak(x.pilih) || terbanyak(Object.values(bacaStor('pbd_kelas_arkib', {})).flat());
         if (!nama.includes(x.s)) x.s = '';
@@ -115,21 +132,36 @@ function lukisPilih() {
     const el = $('s-pilih'); el.hidden = !P || !namaGuruTersimpan() || tukarNama; if (el.hidden) { el.innerHTML = ''; return; }
     const f = document.activeElement && document.activeElement.dataset.f, n = P.pilih.length, siap = P.s && P.ada[P.s] && P.ada[P.s].siap;
     const kira = s => P.pilih.filter(k => k.subjek === s).length, butang = (a, v, t, on, fid) => `<button class="btn" data-a="${a}" data-v="${esc(v)}" data-f="${esc(fid)}" aria-pressed="${on}">${t}</button>`;
-    el.innerHTML = (P.cadang ? `<div class="nota"><div><b>${P.cadang} kelas anda dijumpai dalam jadual waktu ${esc(sesi)}.</b> Semak senarai ini. Jika betul, terus tekan Simpan.</div></div>` : '')
+    el.innerHTML = (P.cadang ? `<div class="nota"><div><b>${P.cadang} kelas anda dijumpai dalam jadual waktu ${esc(sesi)}.</b> Semak senarai ini. Jika betul, terus tekan Simpan.</div></div>` : '') + (P.tolak.length ? notaTolak(P.tolak) : '')
         + (n ? `<div class="baris-pilih"><h2>Kelas anda</h2><div class="cip">${P.pilih.map(k => `<button data-a="p-buang" data-k="${esc(JSON.stringify(k))}" aria-label="Buang ${esc(papar(k))}">${esc(papar(k))}<span aria-hidden="true">×</span></button>`).join('')}</div></div>` : '')
         + `<div class="baris-pilih"><h2>${n ? 'Tambah kelas: pilih subjek' : 'Subjek apa yang anda ajar?'}</h2><div role="group" aria-label="Subjek">${P.subjek.map(s => butang('p-subjek', s, esc(namaSubjek(s)) + (kira(s) ? `<i>${kira(s)}</i>` : ''), s === P.s, 's-' + s)).join('')}</div></div>`
         + (P.s ? `<div class="baris-pilih" id="p-kelas"><h2>Kelas mana yang anda ajar ${esc(namaSubjek(P.s))}?</h2><p>Tekan semua kelas anda. Tekan sekali lagi untuk buang.</p>${!siap ? '<p role="status">Memuatkan kelas...</p>'
-            : Object.keys(DARJAH_NO).filter(t => P.peta[t] && siap.has(t)).map(t => `<div class="baris-tahun"><b>Tahun ${DARJAH_NO[t]}</b><div role="group" aria-label="Tahun ${DARJAH_NO[t]}">${P.peta[t].map(k => butang('p-kelas', t + '|' + k, esc(hurufBesarAwal(k).replace('(dlp)', '(DLP)').replace('(Dlp)', '(DLP)')), adaDalam(P.pilih, { tahun: t, kelas: k, subjek: P.s }), t + k)).join('')}</div></div>`).join('')
+            : Object.keys(DARJAH_NO).filter(t => P.peta[t] && siap.has(t)).map(t => `<div class="baris-tahun"><b>Tahun ${DARJAH_NO[t]}</b><div role="group" aria-label="Tahun ${DARJAH_NO[t]}">${P.peta[t].map(k => butangKelas({ tahun: t, kelas: k, subjek: P.s })).join('')}</div></div>`).join('')
               || '<p>Topik untuk subjek ini belum didaftarkan. <a href="daftar-topik.html">Daftar topik</a></p>'}</div>` : '')
         + `<div class="bar-pilih"><span>${n ? n + ' kelas dipilih' : 'Belum ada kelas dipilih'}</span>${senaraiKelas().length ? '<button class="btn" data-a="p-batal">Batal</button>' : ''}<button class="btn utama" data-a="p-simpan" ${n ? '' : 'disabled'}>Simpan</button></div>`;
     const x = f && el.querySelector('[data-f="' + CSS.escape(f) + '"]'); if (x) x.focus({ preventScroll: true });
+}
+/* Kelas yang sudah penuh tidak boleh ditekan; nama pemegangnya ditunjukkan. */
+function butangKelas(k) {
+    const on = adaDalam(P.pilih, k), n = lain(k), mati = !on && penuh(k), nama = hurufBesarAwal(k.kelas).replace(/\(dlp\)/i, '(DLP)');
+    return `<button class="btn" data-a="p-kelas" data-v="${esc(k.tahun + '|' + k.kelas)}" data-f="${esc(k.tahun + k.kelas)}" aria-pressed="${on}" ${mati ? 'disabled' : ''}><span>${esc(nama)}${n ? `<small>${mati ? '' : 'Bersama '}${esc(n)}</small>` : ''}</span></button>`;
 }
 const tukarPilih = k => { P.pilih = adaDalam(P.pilih, k) ? P.pilih.filter(x => !samaKelas(x, k)) : P.pilih.concat(k); lukisPilih(); };
 async function pilih(a, b) {
     if (a === 'p-batal') { P = null; lukis(); scrollTo(0, 0); }
     if (a === 'p-kelas') { const [tahun, kelas] = b.dataset.v.split('|'); tukarPilih({ tahun, kelas, subjek: P.s }); }
     if (a === 'p-buang') tukarPilih(JSON.parse(b.dataset.k));
-    if (a === 'p-simpan') { const n = P.pilih.length; tulisStor('pbd_kelas_saya', P.pilih); P = null; lukis(); scrollTo(0, 0); showToast(n + ' kelas disimpan dalam senarai anda', 'success'); }
+    if (a === 'p-simpan') {
+        let s = P.pilih, tolak = [];
+        if (daftarAktif(sesi)) {
+            b.disabled = true; b.textContent = 'Menyimpan...';
+            try { const h = await daftarSimpan(sesi, saya, s); s = h.jadi; tolak = h.tolak.map(t => t.k); if (tolak.length) D = await daftarBaca(sesi); }
+            catch (e) { console.error(e); showToast('Tidak dapat disimpan: ' + e.message, 'error'); lukisPilih(); return; }
+        }
+        tulisStor('pbd_kelas_saya', s);
+        if (tolak.length) { P.pilih = s; P.tolak = tolak; P.cadang = 0; lukis(); scrollTo(0, 0); return; }   // guru lain mendaftar sebentar tadi
+        P = null; lukis(); scrollTo(0, 0); showToast(s.length + ' kelas disimpan dalam senarai anda', 'success');
+    }
     if (a === 'p-subjek') { const x = P; x.s = b.dataset.v; const janji = tahunAda(x, x.s); lukisPilih(); await janji; if (P !== x || x.s !== b.dataset.v) return; lukisPilih();
         $('p-kelas').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 }
@@ -140,8 +172,11 @@ function buangKelas(k) {
     $('db-tajuk').textContent = 'Tidak lagi mengajar ' + papar(k) + '?';
     $('db-isi').textContent = 'Kelas ini dibuang daripada senarai anda sahaja. TP murid yang sudah disimpan tidak dipadam.' + (draf ? ' Ada TP yang belum disimpan dalam kelas ini.' : '');
     d.returnValue = ''; d.showModal();
-    d.onclose = () => { if (d.returnValue !== 'ya') return;
-        tulisStor('pbd_kelas_saya', senaraiKelas().filter(x => !samaKelas(x, k))); lukis(); showToast(papar(k) + ' dibuang daripada senarai anda', 'info'); };
+    d.onclose = async () => { if (d.returnValue !== 'ya') return;
+        const baki = senaraiKelas().filter(x => !samaKelas(x, k));
+        if (daftarAktif(sesi)) try { saya = await daftarSaya(emel, namaGuruTersimpan()); await daftarSimpan(sesi, saya, baki); }
+            catch (e) { console.error(e); showToast('Tidak dapat dibuang: ' + e.message, 'error'); return; }
+        tulisStor('pbd_kelas_saya', baki); lukis(); showToast(papar(k) + ' dibuang daripada senarai anda', 'info'); };
 }
 
 $('laman').addEventListener('click', e => {
@@ -158,8 +193,9 @@ async function mula(akaun) {
     admin = !akaun || akaun.peranan !== 'guru'; emel = (akaun && akaun.emel) || '';
     try {
         sedia = false; P = null; sesi = await dapatkanTahunSemasa(); mulaSesiKelas(sesi); lukis();
+        if (daftarAktif(sesi)) { if (namaGuruTersimpan()) await selarasDaftar(); }
         // Kali pertama log masuk pada peranti ini: cari kelas atas nama akaun
-        if (KESELAMATAN_AKTIF && namaGuruTersimpan() && !senaraiKelas().length && bacaStor('pbd_dicari', '') !== namaGuruTersimpan() + sesi) { tulisStor('pbd_dicari', namaGuruTersimpan() + sesi); await cariKelas(namaGuruTersimpan()); }
+        else if (KESELAMATAN_AKTIF && namaGuruTersimpan() && !senaraiKelas().length && bacaStor('pbd_dicari', '') !== namaGuruTersimpan() + sesi) { tulisStor('pbd_dicari', namaGuruTersimpan() + sesi); await cariKelas(namaGuruTersimpan()); }
         sedia = true; lukis();
         (await firestoreRetry(() => db.collection('semakan_penilaian').where('tahun_rekod', '==', sesi).get())).forEach(d => semakan.push(d.data()));
         lukisSenarai();

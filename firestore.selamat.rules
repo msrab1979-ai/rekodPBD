@@ -73,6 +73,18 @@ service cloud.firestore {
       allow read, write: if isGuru();
     }
 
+    // Siapa memegang kelas mana. Guru hanya boleh mengubah kuncinya sendiri;
+    // hanya pentadbir boleh melepaskan kelas guru lain. ID = SHA-256 e-mel.
+    match /kelas_guru/{sesi} {
+      function idSaya() { return hashing.sha256(emel()).toHexString().lower()[0:10]; }
+      allow read: if isGuru();
+      allow create: if isAdmin() || (isGuru() && request.resource.data.guru.keys().hasOnly([idSaya()]));
+      allow update: if isAdmin() || (isGuru()
+        && ubahHanya(['guru', 'updatedAt'])
+        && request.resource.data.guru.diff(resource.data.guru).affectedKeys().hasOnly([idSaya()]));
+      allow delete: if false;
+    }
+
     match /config/{id} {
       allow read: if isGuru();
       // Guru hanya perlu menaikkan nombor rekod

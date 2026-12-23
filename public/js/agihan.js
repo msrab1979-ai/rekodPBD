@@ -20,10 +20,25 @@ async function agihanBaca(dok) {
     return JSON.parse((await r.json()).fields.json.stringValue);
 }
 const agihanNama = n => String(n || '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(x => x && !['BIN', 'BINTI', 'BT', 'BTE', 'B'].includes(x)).join(' ');
+async function agihanId(emel) {
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(emel.trim().toLowerCase()));
+    return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+}
+/* Untuk pentadbir: { "EMPAT INTEL|SAINS": [{id, nama}] }. Kelas DLP didaftarkan
+   di bawah kedua-dua nama subjek supaya mana-mana pilihan guru sepadan. */
+function agihanPeta(I) {
+    const nama = {}, out = {}; (I.guru || []).forEach(g => { nama[g.id] = g.nama; });
+    (I.kelas || []).forEach(k => Object.entries((I.agihan || {})[k.id] || {}).forEach(([kod, g]) => {
+        if (!AGIHAN_SUBJEK[kod]) return;
+        const fk = TAHUN_LIST[k.tahun - 1] + ' ' + String(k.nama).replace(/^\d\s*/, '').toUpperCase();
+        [].concat(AGIHAN_SUBJEK[kod]).forEach(s => { const x = out[fk + '|' + s] = out[fk + '|' + s] || [];
+            [].concat(g).forEach(id => { if (nama[id] && !x.some(y => y.id === id)) x.push({ id, nama: nama[id] }); }); });
+    }));
+    return out;
+}
 async function agihanIdGuru(guru, emel, nama) {
     if (emel) {
-        const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(emel.trim().toLowerCase()));
-        const id = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+        const id = await agihanId(emel);
         if (guru.some(g => g.id === id)) return id;
     }
     const n = agihanNama(nama), s = n ? guru.filter(g => agihanNama(g.nama) === n) : [];
