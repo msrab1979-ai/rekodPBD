@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         /* ── FORM SECTION ────────────────────────────────────── */
@@ -199,7 +200,7 @@
                     <p id="pageSubtitle">Masuk rekod baharu atau kemaskini rekod sedia ada</p>
                 </div>
             </div>
-            <a href="index.html" class="admin-link">🏠 HOME</a>
+            <a href="index.html" class="admin-link">Kelas saya</a>
         </div>
     </div>
 
@@ -282,8 +283,6 @@
                         <button class="btn btn-success btn-sm" onclick="setAllTP(4)">⚡ TP=4</button>
                         <button class="btn btn-sm" style="background:#10b981;color:white;" onclick="setAllTP(5)">⚡ TP=5</button>
                         <button class="btn btn-sm" style="background:#0891b2;color:white;" onclick="setAllTP(6)">⚡ TP=6</button>
-                        <button class="btn btn-sm" style="background:#16a34a;color:white;" onclick="setAllPenguasaan('Menguasai')">✅ Semua Menguasai</button>
-                        <button class="btn btn-sm" style="background:#dc2626;color:white;" onclick="setAllPenguasaan('Belum Menguasai')">❌ Semua Belum</button>
                     </div>
                 </div>
                 <div class="alert alert-info" style="margin-bottom:14px;">
@@ -475,6 +474,8 @@
     </div>
 
     <script src="js/firebase-config.js"></script>
+    <script src="js/keselamatan.js"></script>
+    <script src="js/ringkasan.js"></script>
     <script src="js/rekod.js"></script>
 </body>
 </html>

@@ -1,0 +1,100 @@
+rules_version = '2';
+// ============================================================================
+// PERATURAN SELAMAT — gantikan firestore.rules selepas senarai pengguna diisi dan diuji.
+// JANGAN deploy sebelum itu: semua orang akan terkunci keluar.
+// Turutan penuh: CLAUDE.md § Keselamatan.
+// ============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Google mengesahkan pemilik e-mel; pengguna/{e-mel} memberi peranan.
+    function googleSah() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') != '';
+    }
+    function emel() { return request.auth.token.email.lower(); }
+    function akaunPath() { return /databases/$(database)/documents/pengguna/$(emel()); }
+    function peranan(senarai) {
+      return googleSah() && exists(akaunPath())
+        && get(akaunPath()).data.status == 'aktif'
+        && get(akaunPath()).data.peranan in senarai;
+    }
+    function isAdmin()    { return peranan(['admin']); }
+    function isPenyemak() { return peranan(['penyemak', 'admin']); }
+    function isGuru()     { return peranan(['guru', 'penyemak', 'admin']); }
+
+    function ubahHanya(medan) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(medan);
+    }
+
+    // Akaun: disalin daripada Thumbin oleh pentadbir. Tidak pernah terbuka,
+    // walaupun semasa ujian — jika tidak sesiapa boleh melantik diri sebagai admin.
+    match /pengguna/{e} {
+      allow get: if isAdmin() || (googleSah() && emel() == e);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && e == e.lower()
+        && request.resource.data.keys().hasOnly(['nama', 'peranan', 'status', 'dikemas'])
+        && request.resource.data.nama is string
+        && request.resource.data.peranan in ['tiada', 'guru', 'penyemak', 'admin']
+        && request.resource.data.status in ['aktif', 'tutup']
+        // Pentadbir tidak boleh mengunci dirinya sendiri keluar
+        && (e != emel() || (request.resource.data.peranan == 'admin' && request.resource.data.status == 'aktif'));
+      allow delete: if isAdmin() && e != emel();
+    }
+
+    match /murid/{noKp} {
+      allow read, write: if isGuru();
+    }
+
+    match /subjek/{id} {
+      allow read: if isGuru();
+      allow write: if isAdmin();
+    }
+
+    match /topik_pembelajaran/{id} {
+      allow read, write: if isGuru();
+    }
+
+    match /rekod_pbd/{id} {
+      allow read, delete: if isGuru();
+      allow create, update: if isGuru()
+        && request.resource.data.kelas is string
+        && request.resource.data.subjek is string
+        && request.resource.data.tahun_rekod is string
+        && request.resource.data.tarikh_string is string
+        && request.resource.data.murid is list
+        && request.resource.data.murid.size() <= 100;
+    }
+
+    // Ringkasan dashboard, dikira semula oleh pelayar guru selepas menyimpan
+    match /ringkasan_pbd/{id} {
+      allow read, write: if isGuru();
+    }
+
+    match /config/{id} {
+      allow read: if isGuru();
+      // Guru hanya perlu menaikkan nombor rekod
+      allow update: if isAdmin()
+        || (isGuru() && ubahHanya(['lastRekodId'])
+            && request.resource.data.lastRekodId is int
+            && request.resource.data.lastRekodId > resource.data.lastRekodId);
+      allow create, delete: if isAdmin();
+    }
+
+    match /semakan_penilaian/{id} {
+      allow read: if isGuru();
+      allow create, delete: if isPenyemak();
+      // Guru hanya boleh menghantar semula rekod yang diminta dibaiki
+      allow update: if isPenyemak()
+        || (isGuru()
+            && resource.data.status_semak == 'PERLU_BAIKI'
+            && request.resource.data.status_semak == 'MENUNGGU_SEMAKAN'
+            && ubahHanya(['status_semak', 'nota_guru', 'tarikh_hantar_semula', 'updatedAt']));
+    }
+
+    // Koleksi lain (students, teachers, surat_* — semuanya kosong) ditutup
+    // secara lalai kerana tiada peraturan yang membenarkannya.
+  }
+}

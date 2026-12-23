@@ -1,0 +1,15 @@
+/* Akaun guru — dipakai dalam admin.html (dan mockup) */
+#ag{color:#16243a;font-size:16px;line-height:1.4}
+#ag p{margin:0}#ag h3{margin:0;font-size:22px}
+.ag-btn{min-height:44px;padding:6px 18px;border-radius:8px;border:1.5px solid #0b6b5d;background:#fff;color:#0b6b5d;font:inherit;font-weight:700;cursor:pointer}
+.ag-btn.utama{background:#0b6b5d;color:#fff}.ag-btn:disabled{opacity:.55;cursor:default}
+.ag-atas,.ag-nota,.ag-kaki{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.ag-nota{background:#fdf0dc;border-radius:8px;padding:12px 16px;margin-top:16px}.ag-nota p{flex:1 1 260px}
+#ag-cari{width:100%;height:44px;margin:16px 0 4px;border:1px solid #7a879c;border-radius:8px;padding:0 12px;font:inherit;background:#fff}
+.ag-baris{display:grid;grid-template-columns:minmax(0,1fr) auto 150px;gap:4px 18px;align-items:center;padding:9px 0;border-bottom:1px solid #d5dce6}
+.ag-baris>div{min-width:0}.ag-baris b{display:block;overflow-wrap:anywhere}.ag-baris div span{font-size:14px;color:#45526a;overflow-wrap:anywhere}
+.ag-baris.tutup b{color:#45526a;text-decoration:line-through}
+.ag-baris select{height:44px;width:100%;border:1px solid #7a879c;border-radius:8px;padding:0 10px;font:inherit;background:#fff;color:inherit}.ag-baris select:disabled{background:#eef1f5}
+.ag-tanda{font-size:14px;font-weight:600;color:#45526a}.ag-tanda.baharu{color:#0b6b5d}.ag-tanda.tutup{color:#a83a06}
+.ag-kaki{position:sticky;bottom:0;background:#fff;padding:12px 0;border-top:2px solid #16243a}
+@media(max-width:600px){.ag-baris{grid-template-columns:minmax(0,1fr) 132px}.ag-tanda{grid-column:1;grid-row:2}.ag-tanda:empty{display:none}.ag-kaki{flex-wrap:nowrap}}

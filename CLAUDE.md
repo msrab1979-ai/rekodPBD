@@ -18,8 +18,13 @@ firebase deploy --only hosting
 
 | Fail | Fungsi |
 |---|---|
-| `public/index.html` | Papan pemuka — 5 kad menu + 2 butang terapung |
-| `public/rekod.html` + `js/rekod.js` | Masuk/edit rekod penilaian |
+| `public/index.html` + `js/utama.js` | **Kelas saya** — halaman utama guru |
+| `public/buku.html` + `js/buku.js` | **Buku rekod** — murid × semua kemahiran satu topik (laluan utama merekod) |
+| `public/rekod.html` + `js/rekod.js` | Rekod terperinci satu kemahiran, PDF, padam (`?id=<docId>`) |
+| `public/log-masuk.html` + `js/log-masuk.js` + `js/keselamatan.js` | Log masuk Google (suis `KESELAMATAN_AKTIF`) |
+| `public/js/akaun-guru.js` + `css/akaun-guru.css` | Tab GURU admin: salin staf Thumbin, pilih peranan |
+| `public/js/paparan.js` · `css/pbd.css` | Nama paparan, storan peranti · gaya halaman guru |
+| `firestore.selamat.rules` | Peraturan Firestore selamat — menunggu langkah 6 § Keselamatan |
 | `public/analisa.html` + `js/analisa.js` | 6 tab analisis + Isi Pantas PBD |
 | `public/semakan.html` + `js/semakan.js` | Semakan pentadbir |
 | `public/pengurusan-murid.html` + `js/murid.js` | Urus murid |
@@ -31,6 +36,9 @@ firebase deploy --only hosting
 | `public/dashboard.html` | Dashboard Pelaporan PBD (pihak atasan) — data statik |
 | `public/js/dashboard-data.js` | Agregat untuk dashboard (DIJANA) |
 | `dashboard/jana-data.mjs` | Penjana: `node dashboard/jana-data.mjs 2026` |
+| `public/dashboard-baru.html` + `js/dashboard-pentas.js` | Dashboard pembentangan baharu (live di `/dashboard-baru.html`; `dashboard.html` kekal sehingga pengguna memilih) |
+| `public/js/ringkasan.js` | Analisis automatik: rekod → `ringkasan_pbd` → dashboard |
+| `mockup/bina-mockup.mjs` | Bina mockup satu fail (2027 = murid rekaan) |
 
 ## Koleksi Firestore
 
@@ -57,6 +65,52 @@ hantu dalam 1,459 rekod merentasi 13 kelas** — warisan padaman sebelum
 2. Fasa 1 mengumpul **id rekod sahaja**, bukan dokumen penuh; fasa 2 membaca
    semula 100 pada satu masa. Menyimpan 1,459 dokumen (array 33 murid setiap
    satu) dalam memori sekali gus ialah punca yang sama.
+
+## Buku Rekod — pagar yang mesti dikekalkan
+
+- Dokumen SAMA bentuk dengan `rekod.js`; TP 0 = belum dinilai. Tiada TP dipilih awal.
+- Isi seluruh kelas / seluruh murid hanya mengisi sel yang KOSONG.
+- Simpan = transaksi yang menggabungkan perubahan ikut No. KP. Catatan, aktiviti dan
+  nama guru sedia ada kekal. Jangan tukar kepada `set` seluruh dokumen.
+- Rekod baharu guna ID tetap `B<sesi><P1|P2><cincang>`, jadi tekan dua kali = satu rekod.
+- Status DISEMAK dibaca semula sebelum setiap simpan (juga dalam `rekod.js` dan `isipantas.js`).
+- Draf dalam `localStorage` (`pbd_draf_*`) sehingga berjaya disimpan.
+- `penguasaan` DIKIRA daripada TP (1–2 belum, 3–6 menguasai) — `penguasaanTP()`.
+- Halaman utama TIDAK membaca `rekod_pbd` setiap kali dibuka; kemajuan ditulis oleh
+  `buku.js` ke `pbd_maju`.
+
+`firebase-config.js` menyimpan fungsi kongsi: `dapatkanTahunSemasa`, `tempohTarikh`,
+`tarikhLalai`, `pbdSenaraiKelas`, `tempahIdRekod` (transaksi), `statusSemakan`, `esc`.
+Nov–Dis bukan P1 atau P2: rekod bertarikh itu tidak dikira di mana-mana.
+
+---
+
+# KESELAMATAN — log masuk Google, live dalam MOD UJIAN
+
+`KESELAMATAN_AKTIF = false`: PBD dibuka tanpa log masuk seperti dahulu. Hala tuju: Google Sign-In + koleksi `pengguna/{e-mel}` (`nama`, `peranan`, `status`, `dikemas`)
++ `firestore.selamat.rules`. Peranan: `tiada` | `guru` | `penyemak` | `admin`.
+
+**Thumbin (`thumbin-9a08d`, kod `~/Desktop/SKGS-PWA`) ialah punca tunggal senarai staf.**
+Rules tidak boleh membaca projek lain, jadi admin menyalinnya: `admin.html` → GURU →
+"Semak senarai Thumbin" (`js/akaun-guru.js`). Baca koleksi `profil` sahaja, BUKAN `users`
+(IC, PIN, peranti). Jangan tulis apa-apa ke Thumbin. Kedua-dua projek Spark: tiada Cloud Functions.
+
+Status 2026-12-23: langkah 4 SIAP (hosting + rules peralihan). Langkah 1–3 BELUM dibuat pengguna;
+sehingga itu butang Google memaparkan "belum dihidupkan". Langkah 5–7 menunggu 1–3.
+
+Turutan WAJIB (terbalik = semua orang terkunci keluar):
+1. Pengguna, Firebase PBD: Authentication → Get started → Google → Enable (kini belum wujud langsung).
+2. Pengguna, Firebase Thumbin: Authentication → Settings → Authorized domains → tambah `hipersispbd.web.app`.
+3. Pengguna, Firestore PBD: cipta `pengguna/<e-mel admin, huruf kecil>` = nama, peranan `admin`, status `aktif`.
+4. Deploy hosting + `firestore.rules` (data masih terbuka, tetapi `pengguna` sudah berpagar).
+5. Admin menyalin senarai Thumbin dan memilih peranan. Guru menguji di `log-masuk.html` (mod ujian, tiada yang terkunci).
+6. `KESELAMATAN_AKTIF = true` → deploy hosting → uji → salin `firestore.selamat.rules` ke `firestore.rules` → deploy rules.
+7. Padam `adminPassword`/`semakPassword` daripada `config/system_settings`.
+
+Rules diuji 2026-12-23 melalui Rules Test API (tanpa deploy): 117/117 selamat, 19/19 peralihan.
+Selepas aktif, `jana-data.mjs` dengan `PBD_EMEL`/`PBD_KOD` TIDAK lagi berfungsi (Google sahaja);
+guna "Kira semula sesi semasa".
+Mockup: `node mockup/bina-login.mjs` (kod sebenar + Google/Thumbin tiruan).
 
 ## Pantang Firestore
 
@@ -199,6 +253,13 @@ kemasukan manual, menjadi 33 klik.
 - Pratonton memaparkan setiap topik; guru boleh buang mana-mana
 - Setiap rekod ditanda `dijana_auto` + `dijana_kumpulan` → ikon 🗑️ "Buang janaan"
 
+## Nama guru
+
+Medan **Nama Guru wajib** dalam borang Jana (diingat pada peranti). Sebelum 2026-12-23
+kod membaca `#inputNamaGuru` yang tidak wujud di `analisa.html`: 6,395 rekod tersimpan
+tanpa nama. 🗑️ Urus Janaan → "Isi nama guru" membaiki rekod lama; hanya nama KOSONG
+diisi, TP tidak disentuh. Tulis semula juga hanya mengisi nama yang kosong.
+
 ## Duplikat — dua pagar dalam `ipSimpan`
 
 Berlaku sebenar DUA kali: PSV TIGA HIGEN (beza 9 saat) dan PJK SATU PIXEL
@@ -244,7 +305,7 @@ Setiap baris "tulis semula" menunjukkan tarikh rekod dan label sumber:
 Menanda rekod manual mencetuskan **dialog pengesahan kedua**.
 
 Tulis semula menukar `tp` + `penguasaan` + ketiga-tiga `jumlah_*` SAHAJA.
-Dikekalkan: tarikh, nama guru, aktiviti kelas, **catatan setiap murid**.
+Dikekalkan: tarikh, nama guru sedia ada, aktiviti kelas, **catatan setiap murid**.
 Ditanda `ditulis_semula: true` + `ditulis_semula_pada` sebagai jejak audit.
 
 ### Pagar keselamatan (jangan longgarkan)
@@ -354,6 +415,26 @@ Data sebenar 2026: 99.6% murid menguasai (TP3+) dan hampir setiap subjek 96–10
 
 ---
 
+# Dashboard pembentangan + analisis automatik
+
+`dashboard-baru.html`: setiap murid satu titik; babak skrin penuh; penapis sesi 2026/2027+.
+Semua tajuk DIKIRA daripada data — jangan tulis angka terus.
+
+- **2026** dibaca daripada `dashboard-data.js` (statik) sehingga `config/ringkasan_2026` wujud.
+- **2027 dan seterusnya** dibaca daripada koleksi `ringkasan_pbd`: satu dokumen bagi setiap
+  sesi+kelas+subjek (~500), dikira semula oleh `rkKemas()` selepas setiap simpan/padam.
+- **Setiap tempat yang menulis `rekod_pbd` MESTI memanggil `rkKemas`.** Kini: `buku.js`,
+  `rekod.js`, `rekod-pbd.js`, `isipantas.js`, `sync-murid.js`, `admin.js` (reset).
+- Tetapan sistem → "Kira semula sesi semasa" membina semula semuanya (~16,000 bacaan).
+- `ringkasan_pbd` perlukan peraturan Firestore (sudah ditambah dalam kedua-dua fail rules);
+  tanpa deploy rules, ringkasan gagal senyap dan dashboard 2027 kekal kosong.
+- Perbandingan tahun lepas hanya muncul bila ≥80% bilangan murid tahun lepas sudah dinilai;
+  jika tidak, minggu pertama menunjukkan "turun 72 mata".
+- Kunci murid dalam ringkasan ialah cincangan No. KP, bukan penyulitan. Dashboard tidak
+  memaparkan nama, No. KP atau nama guru.
+
+---
+
 # Berbilang tahun — seni bina (DRAF, belum disahkan pengguna)
 
 Prinsip: **rekod tidak dipadam; setiap rekod ditanda `tahun_rekod`;
@@ -363,17 +444,14 @@ skrin guru kosong, rekod lama kekal dan boleh dilihat di Dashboard.
 Status 2026-11-25: semua 15,785 `rekod_pbd` dan 4 `semakan_penilaian` sudah
 `tahun_rekod: "2026"` (string). Rekod, Rekod PBD, Semakan sudah menapis ikut tahun.
 
-**Mesti dibaiki SEBELUM Januari 2027:**
-- `analisa.js`, `sync-murid.js`, `isipantas.js` — query `rekod_pbd` tanpa
-  `tahun_rekod`; data dua tahun akan bercampur.
-- `isipantas.js` menetapkan `tahun_rekod` daripada `new Date().getFullYear()`,
-  bukan `config.tahunSemasa`.
-- **Bersih Murid Hantu** tanpa tapis tahun akan membuang murid daripada rekod
-  tahun lepas selepas murid naik Tahun (mereka "hilang" dari kelas lama).
+**Dibaiki 2026-12-23:** `analisa.js` (penapis Sesi; semua query melalui `anaRekod()`),
+`sync-murid.js`, `isipantas.js` dan Bersih Murid Hantu kini menapis `tahun_rekod`;
+Isi Pantas guna `config.tahunSemasa`.
+
+**Masih belum dibuat:**
+- `IP_CUTI` dalam `isipantas.js` hanya ada cuti 2026.
 - `admin.js` "Reset" (`resetRekodByFilter`) **MEMADAM** rekod ikut tahun —
   bukan cara memulakan tahun baharu.
-- Belum ada proses Naik Tahun murid (Tahun +1; ENAM → TAMAT, jangan padam —
-  jantina diperlukan untuk dashboard tahun lepas).
 - Menambah `tahun_rekod` pada query sedia ada yang ada `orderBy` perlukan index
   komposit baharu (`firestore.indexes.json`).
 
@@ -382,17 +460,19 @@ Status 2026-11-25: semua 15,785 `rekod_pbd` dan 4 `semakan_penilaian` sudah
 (import), bukan auto Tahun+1 dengan kelas sama.
 
 - Dokumen `murid` ber-ID No. KP — murid sama = kemas kini `tahun`+`kelas`, bukan doc baharu.
-- Import CSV `admin.js` sekarang MELANGKAU No. KP sedia ada → Ali kekal 4 INTEL.
-- `smTambahMuridKeRekod` / `smBuangMuridDariRekod` / `smBersihHantu` tapis `kelas`
-  sahaja, tiada `tahun_rekod` → akan menyentuh rekod 2026.
+- **Naik tahun = Import senarai kelas (CSV)** di `admin.html` (`csvBinaPelan` → pratonton → `importCSV`).
+  No. KP sedia ada → tahun/kelas dikemas kini; nama, agama, jantina asal kekal. `rekod_pbd` TIDAK disentuh.
+  Nama sama tetapi No. KP lain → amaran merah (sejarah murid akan terputus). Murid tiada dalam fail tidak
+  dipadam; hanya jadi `status: TAMAT` jika admin menanda kotaknya (lalai TIDAK ditanda). Senarai lama
+  dimuat turun automatik sebelum menulis dan boleh diimport semula untuk memulihkan.
 
 **Guru isi rekod 2026 selepas `tahunSemasa` = 2027:**
 - Edit TP rekod 2026 sedia ada → BOLEH (`rekod-pbd.js` ada dropdown tahun; guna
   salinan `murid` dalam rekod, tidak terjejas murid pindah kelas).
 - Rekod 2026 BAHARU → TIDAK (`rekod.js` tulis `tahunSemasa`, senarai murid dari
   koleksi `murid` semasa). Isi Pantas juga tidak.
-- Analisa / salin SPPB → BERCAMPUR 2026+2027 (kebanyakan tab tiada tapis tahun).
+- Analisa / salin SPPB → pilih Sesi di atas halaman; sesi tidak lagi bercampur.
 - Urutan selamat: siapkan PBD 2026 + SPPB DAHULU, baru naik tahun.
 
-Soalan belum dijawab pengguna: ENAM → TAMAT? Sumber senarai 2027 (APDM?)?
-SPPB 2026 siap sebelum cuti atau masih diisi Januari 2027?
+Dijawab 2026-12-23: senarai 2027 akan DIBERI pengguna. **Tiada sasaran % cemerlang — jangan buat.**
+Soalan belum dijawab: SPPB 2026 siap sebelum cuti atau masih diisi Januari 2027?

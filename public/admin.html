@@ -5,9 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel - Sistem Rekod PBD</title>
     <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/akaun-guru.css">
     <link rel="stylesheet" href="css/mobile.css">
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 </head>
 <body>
     <div id="loader">
@@ -137,15 +139,8 @@
                 </div>
             </div>
 
-            <!-- TAB 3: GURU (Placeholder) — TIDAK UBAH -->
-            <div id="tab-guru" class="tab-content" style="display: none;">
-                <h3>👨‍🏫 PENGURUSAN GURU</h3>
-                <div style="text-align: center; padding: 60px; color: var(--text-light);">
-                    <div style="font-size: 64px; margin-bottom: 20px;">🚧</div>
-                    <h3>Coming Soon</h3>
-                    <p>Modul pengurusan guru akan ditambah tidak lama lagi</p>
-                </div>
-            </div>
+            <!-- TAB 3: GURU -->
+            <div id="tab-guru" class="tab-content" style="display: none;"><div id="ag"></div></div>
 
             <!-- TAB 4: SUBJEK — TIDAK UBAH -->
             <div id="tab-subjek" class="tab-content" style="display: none;">
@@ -202,7 +197,12 @@
                     </div>
                     <div class="form-group">
                         <label>Tahun Semasa:</label>
-                        <input type="text" id="tahunSemasa" class="form-control" placeholder="2025">
+                        <input type="text" id="tahunSemasa" class="form-control" placeholder="2027">
+                    </div>
+                    <div class="form-group">
+                        <label>Dashboard pembentangan:</label>
+                        <button type="button" class="btn btn-secondary" onclick="kiraSemulaDashboard()">Kira semula sesi semasa</button>
+                        <small style="display:block;margin-top:6px;">Dashboard dikemas kini sendiri setiap kali guru menyimpan rekod. Guna butang ini hanya jika angka kelihatan salah.</small>
                     </div>
                     <div class="form-group">
                         <label>Header Title:</label>
@@ -237,11 +237,11 @@
         </div>
     </div>
 
-    <!-- MODAL: IMPORT CSV — TIDAK UBAH -->
+    <!-- MODAL: IMPORT CSV -->
     <div id="modalImportCSV" class="modal">
         <div class="modal-content" style="max-width: 700px;">
             <div class="modal-header">
-                <h2>📥 Import Murid dari CSV</h2>
+                <h2>📥 Import senarai kelas (CSV)</h2>
                 <button class="close-btn" onclick="closeModal('modalImportCSV')">✕</button>
             </div>
             <div class="modal-body">
@@ -249,26 +249,8 @@
                     <label>Pilih Fail CSV:</label>
                     <input type="file" id="csvFileInput" class="form-control" accept=".csv" onchange="previewCSV()">
                 </div>
-                <div id="csvPreview" style="display: none; margin-top: 20px;">
-                    <h4>Preview Data (5 baris pertama):</h4>
-                    <div style="overflow-x: auto;">
-                        <table style="width: 100%; font-size: 12px;">
-                            <thead>
-                                <tr style="background: var(--primary); color: white;">
-                                    <th style="padding: 8px;">NO KP</th>
-                                    <th style="padding: 8px;">NAMA</th>
-                                    <th style="padding: 8px;">TAHUN</th>
-                                    <th style="padding: 8px;">KELAS</th>
-                                    <th style="padding: 8px;">JANTINA</th>
-                                </tr>
-                            </thead>
-                            <tbody id="csvPreviewBody"></tbody>
-                        </table>
-                    </div>
-                    <div class="alert alert-info" style="margin-top: 15px;">
-                        <strong>Jumlah rekod:</strong> <span id="csvRecordCount">0</span>
-                    </div>
-                </div>
+                <p style="margin:0">Murid dikenal melalui No. KP. Murid sedia ada dipindahkan ke kelas baharu, dan rekod PBD tahun lepas tidak berubah.</p>
+                <div id="csvPreview" style="display:none;margin-top:16px"><div id="csvRingkasan"></div></div>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-primary" id="btnImportCSV" onclick="importCSV()" disabled>📥 Import Sekarang</button>
@@ -290,7 +272,7 @@
                 </div>
                 <div class="form-group">
                     <label>Taip password untuk pengesahan:</label>
-                    <input type="password" id="resetConfirmPassword" class="form-control" placeholder="adminpbd2024">
+                    <input type="password" id="resetConfirmPassword" class="form-control" autocomplete="off">
                 </div>
             </div>
             <div class="modal-footer">
@@ -347,6 +329,9 @@
     </div>
 
     <script src="js/firebase-config.js"></script>
+    <script src="js/keselamatan.js"></script>
+    <script src="js/ringkasan.js"></script>
+    <script src="js/akaun-guru.js"></script>
     <script src="js/admin.js"></script>
 </body>
 </html>

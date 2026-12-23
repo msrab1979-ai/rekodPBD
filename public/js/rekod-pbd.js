@@ -31,14 +31,8 @@ async function loadSystemConfig() {
 async function loadTahunRekodDropdown() {
     const select = document.getElementById('filterTahunRekod');
     try {
-        const snapshot = await db.collection('rekod_pbd').get();
-        const tahunSet = new Set();
-        snapshot.forEach(function(doc) {
-            var t = doc.data().tahun_rekod;
-            if (t) tahunSet.add(t);
-        });
-        var tahunList = Array.from(tahunSet).sort().reverse();
-        if (tahunList.length === 0) tahunList.push(tahunSemasa);
+        // Dahulu membaca KESELURUHAN rekod_pbd (16,000+ dokumen) untuk satu dropdown
+        var tahunList = senaraiSesi(tahunSemasa);
         select.innerHTML = '';
         tahunList.forEach(function(tahun) {
             var option = new Option(tahun, tahun);
@@ -61,7 +55,7 @@ async function loadSubjekList() {
     document.getElementById('filterKelas').innerHTML = '<option value="">Pilih Kelas</option>';
     if (!tahunRekod) return;
     try {
-        var snapshot = await db.collection('rekod_pbd').where('tahun_rekod', '==', tahunRekod).get();
+        var snapshot = await db.collection('subjek').where('aktif', '==', true).get();
         var subjekSet = new Set();
         snapshot.forEach(function(doc) { subjekSet.add(doc.data().subjek); });
         Array.from(subjekSet).sort().forEach(function(s) { selectSubjek.add(new Option(s, s)); });
@@ -293,6 +287,7 @@ async function editRekod(rekodId) {
                     '<td style="padding:8px;">' + murid.namaMurid + '</td>' +
                     '<td style="padding:8px;text-align:center;">' +
                         '<select class="form-control tp-dropdown" data-index="' + index + '" style="width:70px;padding:5px;" onchange="updateTPAnalysis()">' +
+                        '<option value="0"' + (!murid.tp ? ' selected' : '') + '>–</option>' +   // 0 = belum dinilai
                         '<option value="1"' + (murid.tp == 1 ? ' selected' : '') + '>1</option>' +
                         '<option value="2"' + (murid.tp == 2 ? ' selected' : '') + '>2</option>' +
                         '<option value="3"' + (murid.tp == 3 ? ' selected' : '') + '>3</option>' +
@@ -409,6 +404,7 @@ async function saveEditedRekod() {
             updatedAt: getTimestamp()
         });
         currentRekodData.murid = updatedMurid;
+        rkKemas(currentRekodData.kelas, currentRekodData.subjek, currentRekodData.tahun_rekod);
         showToast('✅ Perubahan berjaya disimpan', 'success');
         await loadRekodList();
         hideLoading();
@@ -476,15 +472,17 @@ async function generatePDF() {
 
         if (total > 0) {
             currentRekodData.murid.forEach(function(murid) {
-                var pen = murid.penguasaan || 'Menguasai';
-                var tp  = parseInt(murid.tp) || 1;
-                tpCount[tp]++;
-                if (pen === 'Menguasai') menguasaiCount++; else belumCount++;
+                var tp  = parseInt(murid.tp) || 0;   // 0 = belum dinilai
+                var pen = tp ? (murid.penguasaan || 'Menguasai') : 'Belum dinilai';
+                if (tp) {
+                    tpCount[tp]++;
+                    if (pen === 'Menguasai') menguasaiCount++; else belumCount++;
+                }
                 var row = tbody.insertRow();
                 row.innerHTML =
                     '<td class="pdh-bil-col">' + murid.bil + '</td>' +
                     '<td style="padding:5px 6px;">' + murid.namaMurid + '</td>' +
-                    '<td style="text-align:center;padding:5px 6px;"><span class="pdh-tp-ball tp-c' + tp + '">' + tp + '</span></td>' +
+                    '<td style="text-align:center;padding:5px 6px;"><span class="pdh-tp-ball tp-c' + tp + '">' + (tp || '–') + '</span></td>' +
                     '<td style="text-align:center;padding:5px 6px;"><span class="' + (pen === 'Menguasai' ? 'pdh-bdg-m' : 'pdh-bdg-b') + '">' + pen + '</span></td>' +
                     '<td style="padding:5px 6px;font-size:9.5px;color:#475569;">' + (murid.catatan || '—') + '</td>';
             });
@@ -575,7 +573,9 @@ async function confirmDelete() {
     showLoading('Deleting...');
     closeModal('modalConfirmDelete');
     try {
+        var dihapus = (await db.collection('rekod_pbd').doc(deleteItem).get()).data();
         await db.collection('rekod_pbd').doc(deleteItem).delete();
+        if (dihapus) rkKemas(dihapus.kelas, dihapus.subjek, dihapus.tahun_rekod);
         showToast('✅ Rekod berjaya dipadamkan', 'success');
         deleteItem = null;
         await loadRekodList();

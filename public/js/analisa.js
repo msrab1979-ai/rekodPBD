@@ -15,7 +15,44 @@ let currentAnalisaData = null;
 // INITIALIZE
 // ============================================================================
 
+/* Sesi (tahun_rekod) yang sedang dianalisis. Setiap query rekod_pbd dalam fail
+   ini MESTI melalui anaRekod(); tanpanya data dua sesi bercampur dan purata TP
+   yang disalin ke SPPB menjadi salah. */
+let anaSesi = '';
+let anaSesiSemasa = '';
+function anaRekod() { return db.collection('rekod_pbd').where('tahun_rekod', '==', anaSesi); }
+
+/* Muat semula halaman: tiada jadual atau pilihan sesi lama boleh tertinggal di
+   bawah label sesi baharu, terutama sebelum "Salin untuk SPPB". */
+function anaTukarSesi(sesi) { location.search = '?sesi=' + encodeURIComponent(sesi); }
+
+/* Darjah dan kelas untuk dropdown. Sesi semasa: daripada senarai murid (dicache).
+   Sesi lama: daripada rekod itu sendiri, kerana murid sudah bertukar kelas. */
+async function anaDarjah(subjek) {
+    let ada;
+    if (anaSesi === anaSesiSemasa) ada = new Set(Object.keys(await pbdSenaraiKelas()));
+    else {
+        ada = new Set();
+        (await firestoreRetry(() => anaRekod().where('subjek','==',subjek).get())).forEach(d => ada.add(d.data().tahun));
+    }
+    return TAHUN_LIST.filter(t => ada.has(t));
+}
+
+async function anaKelas(subjek, tahun) {      // nama kelas tanpa darjah, cth "INTEL"
+    if (anaSesi === anaSesiSemasa) return (await pbdSenaraiKelas())[tahun] || [];
+    const set = new Set();
+    (await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('tahun','==',tahun).get()))
+        .forEach(d => { const k = d.data().kelas; if (k) set.add(k.replace(tahun + ' ', '')); });
+    return Array.from(set).sort();
+}
+
 document.addEventListener('DOMContentLoaded', async function() {
+    anaSesi = anaSesiSemasa = await dapatkanTahunSemasa();
+    const selSesi = document.getElementById('ana-sesi');
+    senaraiSesi(anaSesiSemasa).forEach(y => selSesi.add(new Option(y, y)));
+    const diminta = new URLSearchParams(location.search).get('sesi');
+    if (senaraiSesi(anaSesiSemasa).includes(diminta)) anaSesi = diminta;
+    selSesi.value = anaSesi;
     await indLoadSubjek();
     const s=document.getElementById('ind-subjek');
     if(s&&s.options.length>1){s.value=s.options[1].value;await indLoadTahun();const t=document.getElementById('ind-tahun');if(t&&t.options.length>1){t.value=t.options[1].value;await indLoadKelas();const k=document.getElementById('ind-kelas');if(k&&k.options.length>1){k.value=k.options[1].value;await indLoadMurid();}}}
@@ -74,7 +111,13 @@ function getTPLabel(avg) {
 // Returns array of doc.data() objects, filtered by penilaian (P1/P2/empty=all)
 function filterSnapByPenilaian(snap, penilaian) {
     const docs = [];
-    snap.forEach(doc => docs.push(doc.data()));
+    snap.forEach(doc => {
+        const d = doc.data();
+        /* TP 0 = belum dinilai. Dikira sebagai markah, ia menurunkan purata kelas
+           dan menyenaraikan murid baharu sebagai "perlu intervensi". */
+        docs.push({ ...d, murid: (d.murid || []).filter(m => m.tp > 0) });
+    });
+    docs.sort((a, b) => (a.tarikh_string || '').localeCompare(b.tarikh_string || ''));
     if (!penilaian) return docs;
     return docs.filter(data => {
         const month = parseInt((data.tarikh_string || '').substring(5, 7));
@@ -148,10 +191,7 @@ async function indLoadTahun() {
     document.getElementById('ind-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">👤</div><p>Pilih murid untuk melihat analisis pencapaian</p></div>';
     if (!subjek) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).get());
-        const set = new Set();
-        snap.forEach(doc => set.add(doc.data().tahun));
-        Array.from(set).sort().forEach(t => sel.add(new Option(t, t)));
+        (await anaDarjah(subjek)).forEach(t => sel.add(new Option(t, t)));
     } catch(e) { console.error(e); }
 }
 
@@ -164,10 +204,7 @@ async function indLoadKelas() {
     document.getElementById('ind-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">👤</div><p>Pilih murid untuk melihat analisis pencapaian</p></div>';
     if (!subjek || !tahun) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).where('tahun','==',tahun).get());
-        const set = new Set();
-        snap.forEach(doc => { const k = doc.data().kelas; if(k) set.add(k.replace(tahun+' ','')); });
-        Array.from(set).sort().forEach(k => sel.add(new Option(k, k)));
+        (await anaKelas(subjek, tahun)).forEach(k => sel.add(new Option(k, k)));
     } catch(e) { console.error(e); }
 }
 
@@ -181,7 +218,7 @@ async function indLoadMurid() {
     if (!subjek || !tahun || !kelas) return;
     try {
         const fullKelas = tahun + ' ' + kelas;
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).where('kelas','==',fullKelas).get());
+        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('kelas','==',fullKelas).get());
         const map = {};
         snap.forEach(doc => { (doc.data().murid||[]).forEach(m => { if(!map[m.noKp]) map[m.noKp] = m.namaMurid; }); });
         Object.keys(map).sort((a,b) => map[a].localeCompare(map[b])).forEach(noKp => sel.add(new Option(map[noKp], noKp)));
@@ -200,7 +237,7 @@ async function indLoadData() {
     try {
         const fullKelas = tahun + ' ' + kelas;
         const penilaian = document.getElementById('ind-penilaian').value;
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).where('kelas','==',fullKelas).orderBy('tarikh_string','asc').get());
+        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('kelas','==',fullKelas).get());
         const namaSelected = document.getElementById('ind-murid').options[document.getElementById('ind-murid').selectedIndex].text;
 
         // *** GROUP BY TOPIK ***
@@ -331,10 +368,7 @@ async function klsLoadTahun() {
     document.getElementById('kls-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">🏫</div><p>Pilih subjek, tahun dan kelas</p></div>';
     if (!subjek) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).get());
-        const set = new Set();
-        snap.forEach(doc => set.add(doc.data().tahun));
-        Array.from(set).sort().forEach(t => sel.add(new Option(t, t)));
+        (await anaDarjah(subjek)).forEach(t => sel.add(new Option(t, t)));
     } catch(e) { console.error(e); }
 }
 
@@ -346,10 +380,7 @@ async function klsLoadKelas() {
     document.getElementById('kls-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">🏫</div><p>Pilih subjek, tahun dan kelas</p></div>';
     if (!subjek || !tahun) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).where('tahun','==',tahun).get());
-        const set = new Set();
-        snap.forEach(doc => { const k=doc.data().kelas; if(k) set.add(k.replace(tahun+' ','')); });
-        Array.from(set).sort().forEach(k => sel.add(new Option(k, k)));
+        (await anaKelas(subjek, tahun)).forEach(k => sel.add(new Option(k, k)));
     } catch(e) { console.error(e); }
 }
 
@@ -363,7 +394,7 @@ async function klsLoadData() {
     try {
         const fullKelas = tahun+' '+kelas;
         const penilaian = document.getElementById('kls-penilaian').value;
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).where('kelas','==',fullKelas).orderBy('tarikh_string','asc').get());
+        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('kelas','==',fullKelas).get());
 
         // *** GROUP BY TOPIK ***
         const topikMap = {};
@@ -489,10 +520,7 @@ async function intLoadTahun() {
     document.getElementById('int-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">⚠️</div><p>Pilih subjek, tahun dan kelas</p></div>';
     if (!subjek) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).get());
-        const set = new Set();
-        snap.forEach(doc => set.add(doc.data().tahun));
-        Array.from(set).sort().forEach(t => sel.add(new Option(t, t)));
+        (await anaDarjah(subjek)).forEach(t => sel.add(new Option(t, t)));
     } catch(e) { console.error(e); }
 }
 
@@ -504,10 +532,7 @@ async function intLoadKelas() {
     document.getElementById('int-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">⚠️</div><p>Pilih subjek, tahun dan kelas</p></div>';
     if (!subjek || !tahun) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).where('tahun','==',tahun).get());
-        const set = new Set();
-        snap.forEach(doc => { const k=doc.data().kelas; if(k) set.add(k.replace(tahun+' ','')); });
-        Array.from(set).sort().forEach(k => sel.add(new Option(k, k)));
+        (await anaKelas(subjek, tahun)).forEach(k => sel.add(new Option(k, k)));
     } catch(e) { console.error(e); }
 }
 
@@ -522,7 +547,7 @@ async function intLoadData() {
     try {
         const fullKelas = tahun+' '+kelas;
         const penilaian = document.getElementById('int-penilaian').value;
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).where('kelas','==',fullKelas).get());
+        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('kelas','==',fullKelas).get());
         const muridMap = {};
         const filteredDocs = filterSnapByPenilaian(snap, penilaian);
         filteredDocs.forEach(data => {
@@ -599,10 +624,7 @@ async function prbLoadTahun() {
     document.getElementById('prb-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">📊</div><p>Pilih subjek dan tahun</p></div>';
     if (!subjek) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).get());
-        const set = new Set();
-        snap.forEach(doc => set.add(doc.data().tahun));
-        Array.from(set).sort().forEach(t => sel.add(new Option(t, t)));
+        (await anaDarjah(subjek)).forEach(t => sel.add(new Option(t, t)));
     } catch(e) { console.error(e); }
 }
 
@@ -614,7 +636,7 @@ async function prbLoadData() {
     showLoading('Analysing...');
     try {
         const penilaian = document.getElementById('prb-penilaian').value;
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).where('tahun','==',tahun).get());
+        const snap = await firestoreRetry(() => anaRekod().where('subjek','==',subjek).where('tahun','==',tahun).get());
         const kelasMap = {};
         const filteredDocs = filterSnapByPenilaian(snap, penilaian);
         filteredDocs.forEach(data => {
@@ -696,12 +718,9 @@ async function prbLoadData() {
 async function trnLoadTahunRekod() {
     const sel = document.getElementById('trn-tahunrekod');
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').get());
-        const set = new Set();
-        snap.forEach(doc => { const t=doc.data().tahun_rekod; if(t) set.add(t); });
         sel.innerHTML = '<option value="">Pilih Tahun</option>';
-        Array.from(set).sort().reverse().forEach(t => sel.add(new Option(t, t)));
-        const cy = new Date().getFullYear().toString();
+        senaraiSesi(anaSesiSemasa).forEach(t => sel.add(new Option(t, t)));
+        const cy = anaSesi;
         if(sel.querySelector('option[value="'+cy+'"]')) { sel.value = cy; }
         else if(sel.options.length > 1) { sel.value = sel.options[1].value; }
         if(sel.value) { await trnLoadSubjek(); const ss=document.getElementById('trn-subjek');if(ss&&ss.options.length>1){ss.value=ss.options[1].value;await trnLoadTahun();const ts=document.getElementById('trn-tahun');if(ts&&ts.options.length>1){ts.value=ts.options[1].value;await trnLoadData();}} }
@@ -716,10 +735,7 @@ async function trnLoadSubjek() {
     document.getElementById('trn-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">📈</div><p>Pilih subjek dan tahun darjah</p></div>';
     if (!tahunRekod) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('tahun_rekod','==',tahunRekod).get());
-        const set = new Set();
-        snap.forEach(doc => set.add(doc.data().subjek));
-        Array.from(set).sort().forEach(s => sel.add(new Option(s, s)));
+        await loadSubjekInto('trn-subjek');
     } catch(e) { console.error(e); }
 }
 
@@ -731,10 +747,7 @@ async function trnLoadTahun() {
     document.getElementById('trn-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">📈</div><p>Pilih tahun darjah</p></div>';
     if (!tahunRekod || !subjek) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('tahun_rekod','==',tahunRekod).where('subjek','==',subjek).get());
-        const set = new Set();
-        snap.forEach(doc => set.add(doc.data().tahun));
-        Array.from(set).sort().forEach(t => sel.add(new Option(t, t)));
+        TAHUN_LIST.forEach(t => sel.add(new Option(t, t)));
     } catch(e) { console.error(e); }
 }
 
@@ -747,7 +760,7 @@ async function trnLoadData() {
     showLoading('Analysing...');
     try {
         const penilaian = document.getElementById('trn-penilaian').value;
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('tahun_rekod','==',tahunRekod).where('subjek','==',subjek).where('tahun','==',tahun).orderBy('tarikh_string','asc').get());
+        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('tahun_rekod','==',tahunRekod).where('subjek','==',subjek).where('tahun','==',tahun).get());
 
         const kelasSet = new Set(), topikSet = new Set(), kelasTopikMap = {}, topikOrder = {}, totalMurid = new Set();
         let allTP = [];
@@ -1045,12 +1058,7 @@ async function kptLoadTahun() {
     document.getElementById('kpt-content').innerHTML = '<div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">📋</div><p>Pilih tahun darjah</p></div>';
     if (!subjek) return;
     try {
-        const snap = await firestoreRetry(() => db.collection('rekod_pbd').where('subjek','==',subjek).get());
-        const set  = new Set();
-        snap.forEach(d => { if (d.data().tahun) set.add(d.data().tahun); });
-        const order = ['SATU','DUA','TIGA','EMPAT','LIMA','ENAM'];
-        Array.from(set).sort((a,b) => order.indexOf(a) - order.indexOf(b))
-            .forEach(t => sel.add(new Option(t, t)));
+        (await anaDarjah(subjek)).forEach(t => sel.add(new Option(t, t)));
     } catch(e) { console.error(e); }
 }
 
@@ -1061,11 +1069,7 @@ async function kptLoadKelas() {
     sel.innerHTML = '<option value="">Pilih Kelas</option>';
     if (!subjek || !tahun) return;
     try {
-        const snap = await firestoreRetry(() =>
-            db.collection('rekod_pbd').where('subjek','==',subjek).where('tahun','==',tahun).get());
-        const set = new Set();
-        snap.forEach(d => { if (d.data().kelas) set.add(d.data().kelas); });
-        Array.from(set).sort().forEach(k => sel.add(new Option(k, k)));
+        (await anaKelas(subjek, tahun)).forEach(k => sel.add(new Option(tahun + ' ' + k, tahun + ' ' + k)));
     } catch(e) { console.error(e); }
 }
 
@@ -1085,8 +1089,7 @@ async function kptLoadData() {
 
     try {
         const snap = await firestoreRetry(() =>
-            db.collection('rekod_pbd')
-                .where('subjek','==',subjek)
+            anaRekod().where('subjek','==',subjek)
                 .where('kelas','==',kelas).get());
 
         // Filter mengikut tempoh

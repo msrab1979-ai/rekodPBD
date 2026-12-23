@@ -5,12 +5,25 @@
 // BACA SAHAJA dari Firestore (REST, ~2 minit untuk ~16,000 rekod).
 // Output AGREGAT SAHAJA — tiada nama murid, No. KP atau nama guru ditulis.
 // Selepas jana: firebase deploy --only hosting
+//
+// Selepas firestore.selamat.rules dihidupkan, log masuk diperlukan:
+//   read -s PBD_KOD; export PBD_KOD; PBD_EMEL=guru@hipersispbd.web.app node dashboard/jana-data.mjs
+// Jangan sekali-kali tulis kod itu dalam fail ini — repo ini PUBLIC.
 import fs from 'fs';
 
 const TAHUN_REKOD = process.argv[2] || '2026';
 const KEY = 'AIzaSyDOGhlWApQwmgAySm85CSlN_NJTx75MSr4';   // kunci web awam, sama seperti firebase-config.js
 const BASE = 'https://firestore.googleapis.com/v1/projects/hipersispbd/databases/(default)/documents';
 const OUT = new URL('../public/js/dashboard-data.js', import.meta.url);
+
+const kepala = {};
+if (process.env.PBD_EMEL && process.env.PBD_KOD) {
+  const r = await (await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${KEY}`, {method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({email: process.env.PBD_EMEL, password: process.env.PBD_KOD, returnSecureToken: true})})).json();
+  if (!r.idToken) throw new Error('Log masuk gagal: ' + (r.error?.message || '?'));
+  kepala.Authorization = 'Bearer ' + r.idToken;
+}
 
 const plain = v => { if (!v) return v; const k = Object.keys(v)[0], x = v[k];
   if (k === 'mapValue') return Object.fromEntries(Object.entries(x.fields || {}).map(([a, b]) => [a, plain(b)]));
@@ -21,9 +34,9 @@ const fields = d => Object.fromEntries(Object.entries(d.fields || {}).map(([a, b
 
 async function* senarai(col) {
   let tok = '';
-  do { const r = await (await fetch(`${BASE}/${col}?pageSize=300&key=${KEY}${tok ? '&pageToken=' + tok : ''}`)).json();
+  do { const r = await (await fetch(`${BASE}/${col}?pageSize=300&key=${KEY}${tok ? '&pageToken=' + tok : ''}`, {headers: kepala})).json();
     if (r.error) throw new Error(JSON.stringify(r.error));
-    for (const d of r.documents || []) yield fields(d);
+    for (const d of r.documents || []) yield {...fields(d), __id: d.name.split('/').pop()};
     tok = r.nextPageToken; } while (tok);
 }
 // rekod_pbd ditapis ikut tahun_rekod — data tahun lain tidak bercampur
@@ -33,7 +46,7 @@ async function* rekodTahun(tahun) {
     const q = {structuredQuery: {from: [{collectionId: 'rekod_pbd'}], limit: 300, orderBy: [{field: {fieldPath: '__name__'}}],
       where: {fieldFilter: {field: {fieldPath: 'tahun_rekod'}, op: 'EQUAL', value: {stringValue: tahun}}},
       ...(start ? {startAt: {values: [{referenceValue: start}], before: false}} : {})}};
-    const r = await (await fetch(`${BASE}:runQuery?key=${KEY}`, {method: 'POST', body: JSON.stringify(q)})).json();
+    const r = await (await fetch(`${BASE}:runQuery?key=${KEY}`, {method: 'POST', headers: kepala, body: JSON.stringify(q)})).json();
     const docs = r.filter(x => x.document).map(x => x.document);
     if (r[0]?.error) throw new Error(JSON.stringify(r[0].error));
     for (const d of docs) yield fields(d);
@@ -42,17 +55,9 @@ async function* rekodTahun(tahun) {
   }
 }
 
-// Kod paparan. "SCEINCE" ialah ejaan sebenar dalam pangkalan data.
-const KOD = {
-  'BAHASA MELAYU': ['BM', 'Bahasa Melayu', 1], 'BAHASA INGGERIS': ['BI', 'Bahasa Inggeris', 1],
-  'MATEMATIK': ['MT', 'Matematik', 1], 'MATHEMATICS': ['MATH', 'Mathematics (DLP)', 1],
-  'SAINS': ['SN', 'Sains', 1], 'SCEINCE': ['SCI', 'Science (DLP)', 1], 'SCIENCE': ['SCI', 'Science (DLP)', 1],
-  'PENDIDIKAN ISLAM': ['PI', 'Pendidikan Islam', 0], 'MORAL': ['PM', 'Pendidikan Moral', 0], 'JAWI': ['JAWI', 'Jawi', 0],
-  'BAHASA ARAB': ['BA', 'Bahasa Arab', 0], 'PENDIDIKAN SENI VISUAL': ['PSV', 'Pendidikan Seni Visual', 0],
-  'PENDIDIKAN JASMANI & KESIHATAN': ['PJK', 'PJK', 0], 'MUZIK': ['MUZ', 'Muzik', 0],
-  'SEJARAH': ['SEJ', 'Sejarah', 0], 'REKA BENTUK TEKNOLOGI': ['RBT', 'Reka Bentuk Teknologi', 0],
-};
-const TERAS = {BM: 'BM', BI: 'BI', MT: 'MT', MATH: 'MT', SN: 'SN', SCI: 'SN'};
+// Kod subjek dikongsi dengan analisis automatik dalam pelayar
+const {KOD, TERAS} = new Function(fs.readFileSync(new URL('../public/js/ringkasan.js', import.meta.url), 'utf8')
+  + ';return {KOD: RK_KOD, TERAS: RK_TERAS}')();
 const g = (o, k, f) => o[k] ?? (o[k] = f());
 const tpMurid = (sum, n) => Math.max(1, Math.min(6, Math.round(sum / n)));   // sama seperti kptPurataMurid
 const H6 = () => [0, 0, 0, 0, 0, 0];
@@ -60,9 +65,15 @@ const H6 = () => [0, 0, 0, 0, 0, 0];
 // ── 1. Rujukan ──
 const jantina = {}; let muridN = 0;
 for await (const m of senarai('murid')) { muridN++; jantina[m.noKp] = m.jantina; }
-const subtopik = {};
-for await (const t of senarai('topik_pembelajaran'))
-  if (t.aktif !== false && t.is_subtopik) { const k = t.subjek + '|' + t.tahun; subtopik[k] = (subtopik[k] || 0) + 1; }
+const subtopik = {}, indukNama = {}, sub = [];
+for await (const t of senarai('topik_pembelajaran')) {
+  if (!t.is_subtopik) indukNama[t.__id] = t.topik_pembelajaran;
+  else { sub.push(t); if (t.aktif !== false) { const k = t.subjek + '|' + t.tahun; subtopik[k] = (subtopik[k] || 0) + 1; } }
+}
+// Isi Pantas dahulu menyimpan nama subtopik sebagai topik utama; pulihkan daripada
+// daftar topik supaya unit terlemah tidak terpecah kepada berpuluh "topik".
+const topikUtama = {};
+for (const t of sub) { const n = indukNama[t.parent_topik_id]; if (n) topikUtama[[t.subjek, t.tahun, t.topik_pembelajaran].join('|')] = n; }
 
 // ── 2. Imbas rekod tahun ini ──
 const S = {}, STU = {}; let n = 0;
@@ -75,7 +86,7 @@ for await (const r of rekodTahun(TAHUN_REKOD)) {
   g(s.subAss, r.kelas, () => new Set()).add(r.sub_topik || r.topik);
   const kl = g(s.kelas, r.kelas, () => ({tahun: r.tahun, sum: 0, n: 0, rekod: 0})); kl.rekod++;
   const th = g(s.tahun, r.tahun, H6);
-  const un = g(s.unit, r.tahun + '|' + (r.topik_pembelajaran_main || r.topik), () => ({sum: 0, n: 0, low: 0}));
+  const un = g(s.unit, r.tahun + '|' + (topikUtama[[r.subjek, r.tahun, r.sub_topik].join('|')] || r.topik_pembelajaran_main || r.topik), () => ({sum: 0, n: 0, low: 0}));
   const tps = (r.murid || []).map(m => m.tp).filter(t => t >= 1 && t <= 6);
   if (tps.length > 3 && new Set(tps).size === 1) s.flat++;
   for (const m of r.murid || []) { const t = m.tp; if (!(t >= 1 && t <= 6)) continue;

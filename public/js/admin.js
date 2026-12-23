@@ -4,7 +4,6 @@
 // ============================================================================
 
 let currentAdminTab = 'murid';
-let csvData = [];
 let resetType = '';
 let deleteSubjekItem = null;
 let allRekodData = [];
@@ -19,6 +18,15 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function checkRememberedLogin() {
+    if (KESELAMATAN_AKTIF) {
+        localStorage.removeItem('adminRemembered');
+        pbdSesiLog.then(() => {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'block';
+            loadAdminData();
+        });
+        return;
+    }
     const remembered = localStorage.getItem('adminRemembered');
     if (remembered === 'true') {
         document.getElementById('loginScreen').style.display = 'none';
@@ -49,6 +57,7 @@ function togglePasswordVisibility() {
 // ============================================================================
 
 async function loginAdmin() {
+    if (KESELAMATAN_AKTIF) return;   // keselamatan.js sudah mengesahkan peranan
     const password = document.getElementById('adminPassword').value;
     const rememberMe = document.getElementById('rememberMe').checked;
     
@@ -61,9 +70,9 @@ async function loginAdmin() {
     
     try {
         const configDoc = await db.collection('config').doc('system_settings').get();
-        const correctPassword = configDoc.exists ? configDoc.data().adminPassword : 'adminpbd2024';
+        const correctPassword = configDoc.exists ? configDoc.data().adminPassword : null;
         
-        if (password === correctPassword) {
+        if (correctPassword && password === correctPassword) {
             if (rememberMe) {
                 localStorage.setItem('adminRemembered', 'true');
             } else {
@@ -86,6 +95,7 @@ async function loginAdmin() {
 }
 
 function logoutAdmin() {
+    if (KESELAMATAN_AKTIF) { pbdLogKeluar(); return; }
     localStorage.removeItem('adminRemembered');
     
     document.getElementById('loginScreen').style.display = 'block';
@@ -116,6 +126,8 @@ function switchAdminTab(tabName) {
         loadMuridStats();
     } else if (tabName === 'reset') {
         loadTahunRekodDropdown();
+    } else if (tabName === 'guru') {
+        agMuat();
     } else if (tabName === 'subjek') {
         loadSubjekList();
     } else if (tabName === 'sistem') {
@@ -127,21 +139,37 @@ function switchAdminTab(tabName) {
 // TAB 1: MURID STATISTICS
 // ============================================================================
 
+async function kiraKoleksi(nama) {
+    const o = firebase.app().options, user = firebase.auth().currentUser;
+    const kepala = { 'Content-Type': 'application/json' };
+    if (user) kepala.Authorization = 'Bearer ' + await user.getIdToken();
+    const res = await fetch('https://firestore.googleapis.com/v1/projects/' + o.projectId +
+        '/databases/(default)/documents:runAggregationQuery?key=' + o.apiKey, {
+        method: 'POST', headers: kepala,
+        body: JSON.stringify({ structuredAggregationQuery: {
+            structuredQuery: { from: [{ collectionId: nama }] },
+            aggregations: [{ alias: 'n', count: {} }] } })
+    });
+    const j = await res.json();
+    if (!res.ok) throw new Error((j[0] || j).error.message);
+    return Number(j[0].result.aggregateFields.n.integerValue).toLocaleString('ms-MY');
+}
+
 async function loadMuridStats() {
     showLoading('Loading statistics...');
     
     try {
-        const muridSnapshot = await db.collection('murid').get();
-        const rekodSnapshot = await db.collection('rekod_pbd').get();
-        const subjekSnapshot = await db.collection('subjek').get();
+        // Kiraan di pelayan. Dahulu memuat turun semua 16,000+ rekod untuk satu angka.
+        const [nMurid, nRekod, nSubjek] = await Promise.all(
+            ['murid', 'rekod_pbd', 'subjek'].map(kiraKoleksi));
         
         const tbody = document.getElementById('muridStatsBody');
         tbody.innerHTML = '';
         
         const stats = [
-            { label: 'Jumlah Murid', value: muridSnapshot.size, icon: '👥' },
-            { label: 'Jumlah Rekod PBD', value: rekodSnapshot.size, icon: '📝' },
-            { label: 'Jumlah Subjek', value: subjekSnapshot.size, icon: '📚' }
+            { label: 'Jumlah Murid', value: nMurid, icon: '👥' },
+            { label: 'Jumlah Rekod PBD', value: nRekod, icon: '📝' },
+            { label: 'Jumlah Subjek', value: nSubjek, icon: '📚' }
         ];
         
         stats.forEach(stat => {
@@ -161,191 +189,200 @@ async function loadMuridStats() {
 // CSV IMPORT
 // ============================================================================
 
+/* Senarai kelas (setiap awal tahun, atau bila-bila murid bertukar kelas).
+   No. KP ialah pengenal murid:
+     sudah ada  → tahun + kelas dikemas kini; nama, agama dan jantina asal kekal
+     belum ada  → didaftarkan sebagai murid baharu
+   rekod_pbd TIDAK disentuh: rekod tahun lepas kekal di bawah kelas lamanya.
+   Murid yang tiada dalam senarai tidak pernah dipadam. Jika admin menanda
+   kotaknya, status mereka menjadi TAMAT (jantina masih diperlukan dashboard). */
+let csvPelan = null;
+
 function openImportCSVModal() {
     document.getElementById('csvFileInput').value = '';
     document.getElementById('csvPreview').style.display = 'none';
     document.getElementById('btnImportCSV').disabled = true;
-    csvData = [];
+    csvPelan = null;
     openModal('modalImportCSV');
 }
 
 function previewCSV() {
-    const fileInput = document.getElementById('csvFileInput');
-    const file = fileInput.files[0];
-    
+    const file = document.getElementById('csvFileInput').files[0];
     if (!file) return;
-    
     const reader = new FileReader();
-    reader.onload = function(e) {
-        const text = e.target.result;
-        parseCSV(text);
-    };
+    reader.onload = e => parseCSV(e.target.result);
     reader.readAsText(file);
 }
 
-function parseCSV(text) {
-    const lines = text.split('\n').filter(line => line.trim());
-    
-    if (lines.length < 2) {
-        showToast('Fail CSV kosong atau tidak sah', 'error');
-        return;
-    }
-    
-    const headerLine = lines[0].toUpperCase();
-    const header = headerLine.split(',').map(h => h.trim());
-    
-    console.log('CSV Header detected:', header);
-    
-    let colNoKp = -1;
-    let colNama = -1;
-    let colTahun = -1;
-    let colKelas = -1;
-    let colJantina = -1;
-    
-    header.forEach((col, index) => {
-        if (col.includes('NO') && (col.includes('KP') || col.includes('IC'))) colNoKp = index;
-        else if (col.includes('NAMA')) colNama = index;
-        else if (col.includes('TAHUN') || col.includes('DARJAH')) colTahun = index;
-        else if (col.includes('KELAS') || col.includes('CLASS')) colKelas = index;
-        else if (col.includes('JANTINA') || col.includes('GENDER')) colJantina = index;
-    });
-    
-    if (colNoKp === -1 || colNama === -1 || colTahun === -1 || colKelas === -1 || colJantina === -1) {
-        showToast('❌ Header CSV tidak lengkap!', 'error');
-        return;
-    }
-    
-    csvData = [];
-    const previewBody = document.getElementById('csvPreviewBody');
-    previewBody.innerHTML = '';
-    
-    let validCount = 0;
-    
-    for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        
-        const parts = line.split(',');
-        
-        if (parts.length < 5) continue;
-        
-        const noKp = parts[colNoKp].trim();
-        const namaMurid = parts[colNama].trim().toUpperCase();
-        let tahun = parts[colTahun].trim().toUpperCase();
-        const kelas = parts[colKelas].trim().toUpperCase();
-        let jantina = parts[colJantina].trim().toUpperCase();
-        
-        if (tahun === '1') tahun = 'SATU';
-        else if (tahun === '2') tahun = 'DUA';
-        else if (tahun === '3') tahun = 'TIGA';
-        else if (tahun === '4') tahun = 'EMPAT';
-        else if (tahun === '5') tahun = 'LIMA';
-        else if (tahun === '6') tahun = 'ENAM';
-        
-        if (jantina === 'L') jantina = 'LELAKI';
-        else if (jantina === 'P') jantina = 'PEREMPUAN';
-        
-        const murid = {
-            noKp: noKp,
-            namaMurid: namaMurid,
-            tahun: tahun,
-            kelas: kelas,
-            jantina: jantina
-        };
-        
-        csvData.push(murid);
-        validCount++;
-        
-        if (validCount <= 5) {
-            const row = previewBody.insertRow();
-            row.innerHTML = '<td style="padding: 8px;">' + murid.noKp + '</td>' +
-                '<td style="padding: 8px;">' + murid.namaMurid + '</td>' +
-                '<td style="padding: 8px;">' + murid.tahun + '</td>' +
-                '<td style="padding: 8px;">' + murid.kelas + '</td>' +
-                '<td style="padding: 8px;">' + murid.jantina + '</td>';
+/* Excel menyimpan nama yang ada koma dalam tanda petikan, dan sesetengah
+   tetapan bahasa menggunakan ; sebagai pemisah. */
+function csvBaris(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const kepala = text.split(/\r?\n/)[0];
+    const p = (kepala.match(/;/g) || []).length > (kepala.match(/,/g) || []).length ? ';' : ',';
+    const out = []; let baris = [], sel = '', petik = false;
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (petik) {
+            if (c === '"' && text[i + 1] === '"') { sel += '"'; i++; }
+            else if (c === '"') petik = false;
+            else sel += c;
         }
+        else if (c === '"') petik = true;
+        else if (c === p) { baris.push(sel); sel = ''; }
+        else if (c === '\n') { baris.push(sel); out.push(baris); baris = []; sel = ''; }
+        else if (c !== '\r') sel += c;
     }
-    
-    document.getElementById('csvRecordCount').textContent = csvData.length;
+    if (sel || baris.length) { baris.push(sel); out.push(baris); }
+    return out.map(b => b.map(x => x.trim())).filter(b => b.some(Boolean));
+}
+
+const CSV_TAHUN = ['SATU', 'DUA', 'TIGA', 'EMPAT', 'LIMA', 'ENAM'];
+
+/* Fungsi tulen: senarai fail + murid sedia ada → apa yang akan berlaku. */
+function csvBinaPelan(baris, sedia) {
+    const kepala = baris[0].map(h => h.toUpperCase());
+    const cari = f => kepala.findIndex(f);
+    const k = {
+        noKp: cari(h => h.includes('NO') && (h.includes('KP') || h.includes('IC') || h.includes('KAD PENGENALAN'))),
+        nama: cari(h => h.includes('NAMA') && !h.includes('KELAS')),
+        tahun: cari(h => h.includes('TAHUN') || h.includes('DARJAH')),
+        kelas: cari(h => h.includes('KELAS') || h.includes('CLASS')),
+        jantina: cari(h => h.includes('JANTINA') || h.includes('GENDER'))
+    };
+    const tiada = Object.keys(k).filter(x => k[x] < 0);
+    if (tiada.length) return { ralat: 'Lajur tidak dijumpai dalam fail: ' + tiada.join(', ') };
+
+    const kunciKp = x => String(x || '').replace(/[\s-]/g, '').toUpperCase();
+    const kunciNama = x => String(x || '').toUpperCase().replace(/[^A-Z]/g, '');
+    const ikutKp = {}, ikutNama = {};
+    sedia.forEach(m => { ikutKp[kunciKp(m.id)] = m; (ikutNama[kunciNama(m.namaMurid)] = ikutNama[kunciNama(m.namaMurid)] || []).push(m); });
+
+    const P = { pindah: [], sama: [], baharu: [], serupa: [], masalah: [], tiada: [] };
+    const nampak = new Set();
+    baris.slice(1).forEach((b, i) => {
+        const kp = kunciKp(b[k.noKp]), nama = (b[k.nama] || '').toUpperCase();
+        let tahun = (b[k.tahun] || '').toUpperCase().replace(/^(TAHUN|DARJAH)\s+/, '');
+        if (/^[1-6]$/.test(tahun)) tahun = CSV_TAHUN[tahun - 1];
+        let kelas = (b[k.kelas] || '').toUpperCase().replace(/\s+/g, ' ');
+        /* "1 INTEL" atau "SATU INTEL" dalam lajur kelas → "INTEL" */
+        const ti = CSV_TAHUN.indexOf(tahun);
+        if (ti >= 0) kelas = kelas.replace(new RegExp('^(' + (ti + 1) + '|' + tahun + ')\\s+'), '');
+        let jantina = (b[k.jantina] || '').toUpperCase();
+        jantina = { L: 'LELAKI', P: 'PEREMPUAN' }[jantina] || jantina;
+
+        const salah = !kp ? 'No. KP kosong'
+            : /E\+/.test(kp) ? 'No. KP rosak oleh Excel (' + b[k.noKp] + ')'
+            : kp.includes('/') ? 'No. KP tidak sah'
+            : nampak.has(kp) ? 'No. KP berulang dalam fail'
+            : ti < 0 ? 'Tahun tidak dikenali (' + (b[k.tahun] || 'kosong') + ')'
+            : !kelas ? 'Kelas kosong' : !nama ? 'Nama kosong' : '';
+        if (salah) { P.masalah.push({ baris: i + 2, nama, sebab: salah }); return; }
+        nampak.add(kp);
+
+        const ada = ikutKp[kp];
+        const m = { id: ada ? ada.id : kp, nama, tahun, kelas, jantina };
+        if (ada) {
+            m.dari = (ada.tahun + ' ' + ada.kelas).trim(); m.nama = ada.namaMurid || nama;
+            (ada.tahun === tahun && ada.kelas === kelas && ada.status === 'AKTIF' ? P.sama : P.pindah).push(m);
+        } else if (jantina !== 'LELAKI' && jantina !== 'PEREMPUAN') {
+            P.masalah.push({ baris: i + 2, nama, sebab: 'Jantina tidak dikenali' });
+        } else P.baharu.push(m);
+    });
+    P.tiada = sedia.filter(m => m.status === 'AKTIF' && !nampak.has(kunciKp(m.id)));
+    /* Nama sama, No. KP lain: mungkin salah taip, dan sejarah murid akan terputus. */
+    const tiadaId = new Set(P.tiada.map(m => m.id));
+    P.serupa = P.baharu.map(m => ({ m, lama: (ikutNama[kunciNama(m.nama)] || []).find(x => tiadaId.has(x.id)) })).filter(x => x.lama);
+    return P;
+}
+
+async function parseCSV(text) {
+    const btn = document.getElementById('btnImportCSV');
+    btn.disabled = true; csvPelan = null;
+    const baris = csvBaris(text);
+    if (baris.length < 2) { showToast('Fail kosong atau tidak sah', 'error'); return; }
+    showLoading('Membandingkan dengan senarai murid...');
+    try {
+        const snap = await firestoreRetry(() => db.collection('murid').get());
+        const sedia = []; snap.forEach(d => sedia.push({ ...d.data(), id: d.id }));
+        const P = csvBinaPelan(baris, sedia);
+        if (P.ralat) { showToast(P.ralat, 'error'); return; }
+        P.sedia = sedia; csvPelan = P;
+        csvPapar(P);
+        btn.disabled = !(P.pindah.length + P.baharu.length + P.tiada.length);
+    } catch (e) {
+        console.error(e); showToast('Ralat: ' + e.message, 'error');
+    } finally { hideLoading(); }
+}
+
+function csvPapar(P) {
+    const senarai = (tajuk, a, f, nota) => a.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">${tajuk}: ${a.length}</summary>${nota ? `<p style="margin:6px 0">${nota}</p>` : ''}<div style="max-height:180px;overflow:auto;font-size:14px">${a.map(x => `<div style="padding:3px 0;border-bottom:1px solid #eee">${f(x)}</div>`).join('')}</div></details>` : '';
+    const kiraan = {};
+    [...P.pindah, ...P.sama, ...P.baharu].forEach(m => { const x = m.tahun + ' ' + m.kelas; kiraan[x] = (kiraan[x] || 0) + 1; });
+    const kelas = Object.keys(kiraan).sort((a, b) => CSV_TAHUN.indexOf(a.split(' ')[0]) - CSV_TAHUN.indexOf(b.split(' ')[0]) || a.localeCompare(b));
+    document.getElementById('csvRingkasan').innerHTML =
+        `<div class="alert alert-info"><strong>${P.pindah.length}</strong> murid bertukar kelas, <strong>${P.baharu.length}</strong> murid baharu, <strong>${P.sama.length}</strong> tiada perubahan.</div>`
+        + (P.masalah.length ? `<div class="alert alert-danger"><strong>${P.masalah.length} baris tidak akan diimport.</strong> ${P.masalah.slice(0, 8).map(x => `Baris ${x.baris}${x.nama ? ' (' + esc(x.nama) + ')' : ''}: ${esc(x.sebab)}`).join('. ')}${P.masalah.length > 8 ? '. Dan lain-lain' : ''}.</div>` : '')
+        + (P.serupa.length ? `<div class="alert alert-danger"><strong>Semak No. KP ${P.serupa.length} murid ini.</strong> Nama sama dengan murid sedia ada tetapi No. KP berbeza. Jika diteruskan, rekod lama mereka tidak akan bersambung.<br>${P.serupa.map(x => `${esc(x.m.nama)}: fail ${esc(x.m.id)}, sistem ${esc(x.lama.id)}`).join('<br>')}</div>` : '')
+        + senarai('Bertukar kelas', P.pindah, m => `${esc(m.nama)}: ${esc(m.dari)} → <strong>${esc(m.tahun + ' ' + m.kelas)}</strong>`)
+        + senarai('Murid baharu', P.baharu, m => `${esc(m.nama)}: ${esc(m.tahun + ' ' + m.kelas)}`)
+        + senarai('Bilangan murid setiap kelas', kelas, x => `${esc(x)}: ${kiraan[x]} murid`)
+        + senarai('Tiada dalam fail', P.tiada, m => `${esc(m.namaMurid)}: ${esc(m.tahun + ' ' + m.kelas)}`, 'Biasanya murid Tahun 6 yang tamat atau murid yang berpindah sekolah.')
+        + (P.tiada.length ? `<label style="display:flex;gap:10px;margin-top:12px;align-items:flex-start"><input type="checkbox" id="csvTamat" style="width:20px;height:20px;flex:none"><span>Tandakan ${P.tiada.length} murid yang tiada dalam fail sebagai TAMAT. Mereka hilang daripada senarai kelas, tetapi rekod PBD mereka kekal. Jangan tanda jika fail ini hanya mengandungi sebahagian kelas.</span></label>` : '');
     document.getElementById('csvPreview').style.display = 'block';
-    document.getElementById('btnImportCSV').disabled = false;
+}
+
+/* Salinan senarai sebelum perubahan, dalam format yang boleh diimport semula. */
+function csvSandaran(sedia) {
+    const q = x => '"' + String(x || '').replace(/"/g, '""') + '"';
+    const isi = 'NO_KP,NAMA_MURID,TAHUN,KELAS,JANTINA\n' + sedia.filter(m => m.status === 'AKTIF')
+        .map(m => [m.id, m.namaMurid, m.tahun, m.kelas, m.jantina].map(q).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + isi], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'senarai-murid-sebelum-import-' + tarikhTempatan(new Date()) + '.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 async function importCSV() {
-    if (csvData.length === 0) return;
-    
-    showLoading('Importing...');
+    const P = csvPelan;
+    if (!P) return;
+    csvPelan = null;                       // tekan dua kali = satu import
+    const batal = () => { csvPelan = P; };
+    const tanda = document.getElementById('csvTamat');
+    const tamat = tanda && tanda.checked ? P.tiada : [];
+    if (!(P.pindah.length + P.baharu.length + tamat.length)) { showToast('Tiada perubahan untuk disimpan', 'warning'); return batal(); }
+    let sesi = '';
+    try { sesi = await dapatkanTahunSemasa(); } catch (e) { showToast('Ralat: ' + e.message, 'error'); return batal(); }
+    const amaran = P.pindah.length > 50
+        ? `\n\nSesi semasa sistem ialah ${sesi}. Selepas ini guru tidak boleh membuat rekod ${sesi} BAHARU untuk kelas lama. Pastikan PBD ${sesi} sudah siap jika ini senarai tahun depan.` : '';
+    if (!confirm(`${P.pindah.length} murid bertukar kelas\n${P.baharu.length} murid baharu\n${tamat.length} murid ditanda TAMAT${amaran}\n\nTeruskan?`)) return batal();
+
     closeModal('modalImportCSV');
-    
-    let successCount = 0;
-    let skipCount = 0;
-    
+    showLoading('Menyimpan senarai...');
     try {
-        const allNoKp = csvData.map(m => m.noKp);
-        const duplicates = new Set();
-        
-        const chunkSize = 10;
-        const totalChecks = Math.ceil(allNoKp.length / chunkSize);
-        
-        for (let i = 0; i < totalChecks; i++) {
-            const chunk = allNoKp.slice(i * chunkSize, (i + 1) * chunkSize);
-            
-            if (chunk.length === 0) continue;
-            
-            const snapshot = await db.collection('murid')
-                .where(firebase.firestore.FieldPath.documentId(), 'in', chunk)
-                .get();
-            
-            snapshot.forEach(doc => duplicates.add(doc.id));
-        }
-        
-        const batchSize = 500;
-        let batch = db.batch();
-        let batchCount = 0;
-        
-        for (let i = 0; i < csvData.length; i++) {
-            const murid = csvData[i];
-            
-            if (duplicates.has(murid.noKp)) {
-                skipCount++;
-                continue;
-            }
-            
-            const muridRef = db.collection('murid').doc(murid.noKp);
-            batch.set(muridRef, {
-                noKp: murid.noKp,
-                namaMurid: murid.namaMurid,
-                tahun: murid.tahun,
-                kelas: murid.kelas,
-                jantina: murid.jantina,
-                agama: 'ISLAM',
-                status: 'AKTIF',
-                tahun_kelas: murid.tahun + '_' + murid.kelas,
-                searchName: murid.namaMurid.toLowerCase(),
-                tarikhDaftar: firebase.firestore.FieldValue.serverTimestamp(),
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        csvSandaran(P.sedia);
+        const kini = () => firebase.firestore.FieldValue.serverTimestamp();
+        const kerja = [
+            ...P.pindah.map(m => [m.id, { tahun: m.tahun, kelas: m.kelas, tahun_kelas: m.tahun + '_' + m.kelas, status: 'AKTIF', updatedAt: kini() }, 1]),
+            ...P.baharu.map(m => [m.id, { noKp: m.id, namaMurid: m.nama, tahun: m.tahun, kelas: m.kelas, jantina: m.jantina, agama: 'ISLAM', status: 'AKTIF',
+                tahun_kelas: m.tahun + '_' + m.kelas, searchName: m.nama.toLowerCase(), tarikhDaftar: kini(), updatedAt: kini() }, 0]),
+            ...tamat.map(m => [m.id, { status: 'TAMAT', updatedAt: kini() }, 1])
+        ];
+        for (let i = 0; i < kerja.length; i += 400) {
+            const batch = db.batch();
+            kerja.slice(i, i + 400).forEach(([id, data, ada]) => {
+                const ref = db.collection('murid').doc(id);
+                ada ? batch.update(ref, data) : batch.set(ref, data);
             });
-            
-            successCount++;
-            batchCount++;
-            
-            if (batchCount === batchSize || i === csvData.length - 1) {
-                if (batchCount > 0) {
-                    await batch.commit();
-                    batch = db.batch();
-                    batchCount = 0;
-                }
-            }
+            await batch.commit();
+            showLoading('Menyimpan senarai... ' + Math.min(i + 400, kerja.length) + '/' + kerja.length);
         }
-        
         hideLoading();
-        alert('✅ Import selesai!\n\nBerjaya: ' + successCount + '\nDilangkau: ' + skipCount);
+        showToast(`Siap. ${P.pindah.length} bertukar kelas, ${P.baharu.length} baharu, ${tamat.length} tamat.`, 'success');
         loadMuridStats();
-        
     } catch (error) {
-        console.error('Error:', error);
-        showToast('Error: ' + error.message, 'error');
-        hideLoading();
+        console.error('Error:', error); hideLoading();
+        showToast('Import terhenti: ' + error.message + '. Import semula fail yang sama untuk menyambung.', 'error');
     }
 }
 
@@ -372,17 +409,11 @@ function downloadTemplate() {
 // --- LOAD DROPDOWN TAHUN dari rekod_pbd.tahun_rekod ---
 async function loadTahunRekodDropdown() {
     try {
-        const snap = await db.collection('rekod_pbd').get();
+        const years = new Set(senaraiSesi(await dapatkanTahunSemasa()));
+        const tahuns = new Set(TAHUN_LIST);
         allRekodData = [];
-        const years = new Set();
-        const tahuns = new Set();
-
-        snap.forEach(doc => {
-            const d = doc.data();
-            allRekodData.push(d);
-            if (d.tahun_rekod) years.add(d.tahun_rekod);
-            if (d.tahun) tahuns.add(d.tahun);
-        });
+        const peta = await pbdSenaraiKelas();
+        TAHUN_LIST.forEach(t => (peta[t] || []).forEach(k => allRekodData.push({ tahun: t, kelas: t + ' ' + k })));
 
         // Dropdown Year
         const selYear = document.getElementById('resetTahunRekod');
@@ -420,7 +451,6 @@ function updateKelasDd() {
 
     const kelasSet = new Set();
     allRekodData.forEach(d => {
-        if (year !== 'semua' && d.tahun_rekod !== year) return;
         if (tahun !== 'semua' && d.tahun !== tahun) return;
         if (d.kelas) kelasSet.add(d.kelas);
     });
@@ -471,8 +501,22 @@ function confirmReset(type) {
 async function executeReset() {
     const password = document.getElementById('resetConfirmPassword').value;
     
-    if (password !== 'adminpbd2024') {
-        showToast('Password salah!', 'error');
+    /* Dahulu kata laluan ini tertulis dalam kod DAN dalam placeholder borang —
+       sesiapa yang membuka modal nampak kunci untuk memadam semua data. */
+    try {
+        let sah;
+        if (KESELAMATAN_AKTIF) {
+            const user = firebase.auth().currentUser;
+            await user.reauthenticateWithCredential(
+                firebase.auth.EmailAuthProvider.credential(user.email, password));
+            sah = true;
+        } else {
+            const c = await db.collection('config').doc('system_settings').get();
+            sah = !!password && password === (c.data() || {}).adminPassword;
+        }
+        if (!sah) throw new Error('salah');
+    } catch (e) {
+        showToast('Kata laluan salah atau tidak dapat disahkan', 'error');
         return;
     }
     
@@ -494,6 +538,7 @@ async function executeReset() {
         } else if (resetType === 'semua') {
             await resetCollection('murid');
             await resetCollection('rekod_pbd');
+            await resetCollection('ringkasan_pbd');
             await resetCollection('subjek');
             await resetCollection('topik_pembelajaran');
         }
@@ -539,6 +584,29 @@ async function resetRekodByFilter(year, tahun) {
         snapshot.docs.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
     }
+
+    // Ringkasan dashboard bagi rekod yang dipadam
+    let r = db.collection('ringkasan_pbd');
+    if (year !== 'semua') r = r.where('sesi', '==', year);
+    const ringkas = (await r.get()).docs.filter(d => tahun === 'semua' || d.data().tahun === tahun);
+    for (let i = 0; i < ringkas.length; i += 100) {
+        const batch = db.batch();
+        ringkas.slice(i, i + 100).forEach(d => batch.delete(d.ref));
+        await batch.commit();
+    }
+}
+
+/* Kira semula semua ringkasan dashboard bagi sesi semasa. Biasanya tidak perlu:
+   ringkasan dikemas kini sendiri setiap kali guru menyimpan rekod. */
+async function kiraSemulaDashboard() {
+    try {
+        const sesi = await dapatkanTahunSemasa();
+        if (!confirm('Kira semula dashboard sesi ' + sesi + '?\n\nSemua rekod sesi ini dibaca sekali (boleh melebihi 16,000 bacaan Firestore). Rekod guru tidak diubah.')) return;
+        showLoading('Mengira semula...');
+        const n = await rkSemua(sesi, (i, jum) => showLoading('Mengira kelas ' + i + '/' + jum));
+        showToast('✅ Dashboard ' + sesi + ' dikemas kini: ' + n + ' kelas-subjek', 'success');
+    } catch (e) { console.error(e); showToast('Ralat: ' + e.message, 'error'); }
+    hideLoading();
 }
 
 // ============================================================================

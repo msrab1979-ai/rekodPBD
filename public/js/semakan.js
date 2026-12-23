@@ -19,6 +19,7 @@ let namaSekolah = 'SK Sultan Ismail';
 // ============================================================================
 document.addEventListener('DOMContentLoaded', function() {
     localStorage.removeItem('semakLoggedIn');
+    if (KESELAMATAN_AKTIF) pbdSesiLog.then(showPanel);
     console.log('✅ Semakan Pentadbir v2.0 loaded');
 });
 
@@ -26,6 +27,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // LOGIN / LOGOUT
 // ============================================================================
 async function loginSemak() {
+    if (KESELAMATAN_AKTIF) return;   // keselamatan.js sudah mengesahkan peranan
     var pw = document.getElementById('semakPassword').value;
     if (!pw) { showToast('Sila masukkan kata laluan', 'warning'); return; }
     showLoading('Menyemak kata laluan...');
@@ -45,7 +47,7 @@ async function loginSemak() {
         correctPw = defaultPw;
     }
 
-    if (pw === correctPw || pw === defaultPw) {
+    if (pw === correctPw) {   // default hanya terpakai jika config.semakPassword belum ditetapkan
         localStorage.setItem('semakLoggedIn', 'true');
         hideLoading();
         showPanel();
@@ -63,6 +65,7 @@ function showPanel() {
 }
 
 function logoutSemak() {
+    if (KESELAMATAN_AKTIF) { pbdLogKeluar(); return; }
     localStorage.removeItem('semakLoggedIn');
     document.getElementById('loginScreen').style.display = 'block';
     document.getElementById('mainPanel').style.display = 'none';
@@ -89,14 +92,16 @@ function togglePwVisible() {
 async function initDashboard() {
     showLoading('Memuatkan dashboard...');
     try {
-        var currentYear = new Date().getFullYear().toString();
+        var currentYear = await dapatkanTahunSemasa();
         var month = new Date().getMonth() + 1;
         var penilaian = month <= 5 ? 'P1' : 'P2';
 
         // Tetapkan dropdown awal dulu — jangan tunggu Firestore
         var sel = document.getElementById('filterTahunRekod');
         sel.innerHTML = '';
-        sel.add(new Option(currentYear, currentYear, true, true));
+        senaraiSesi(currentYear).forEach(function(y) {
+            sel.add(new Option(y, y, y === currentYear, y === currentYear));
+        });
         document.getElementById('filterPenilaian').value = penilaian;
 
         // Load config sahaja
@@ -119,6 +124,25 @@ async function initDashboard() {
 // ============================================================================
 // LOAD DASHBOARD
 // ============================================================================
+/* Satu sesi = ~16,000 dokumen. Dahulu dibaca semula setiap kali penapis ditukar
+   dan selepas SETIAP rekod disahkan; tiga pengesahan sudah menghampiri kuota
+   harian percuma Firestore (50,000 bacaan). Kini disimpan 15 minit. */
+var cacheRekod = { sesi: null, pada: 0, senarai: null };
+async function rekodSesi(sesi) {
+    if (cacheRekod.sesi === sesi && Date.now() - cacheRekod.pada < 900000) return cacheRekod.senarai;
+    var snap = await firestoreRetry(function() {
+        return db.collection('rekod_pbd').where('tahun_rekod', '==', sesi).get();
+    });
+    var senarai = [];
+    snap.forEach(function(doc) {
+        var d = doc.data();   // simpan medan yang perlu sahaja
+        senarai.push({ kelas: d.kelas, subjek: d.subjek, tahun: d.tahun, nama_guru: d.nama_guru,
+            tarikh_string: d.tarikh_string, kp: (d.murid || []).map(function(m) { return m.noKp; }) });
+    });
+    cacheRekod = { sesi: sesi, pada: Date.now(), senarai: senarai };
+    return senarai;
+}
+
 async function loadDashboard() {
     var tahunRekod = document.getElementById('filterTahunRekod').value;
     var penilaian  = document.getElementById('filterPenilaian').value;
@@ -132,11 +156,7 @@ async function loadDashboard() {
 
         // Query serentak — rekod_pbd satu where sahaja, tapis tarikh dalam JS
         var results = await Promise.all([
-            firestoreRetry(function() {
-                return db.collection('rekod_pbd')
-                    .where('tahun_rekod', '==', tahunRekod)
-                    .get();
-            }),
+            rekodSesi(tahunRekod),
             firestoreRetry(function() {
                 return db.collection('semakan_penilaian')
                     .where('tahun_rekod', '==', tahunRekod)
@@ -144,7 +164,7 @@ async function loadDashboard() {
             })
         ]);
 
-        var rekodSnap    = results[0];
+        var rekodSenarai = results[0];
         var allSemakSnap = results[1];
 
         // Pisah semakan ikut keperluan
@@ -162,8 +182,7 @@ async function loadDashboard() {
 
         // Group by kelas||subjek — tapis tarikh dalam JS
         var comboMap = {};
-        rekodSnap.forEach(function(doc) {
-            var d = doc.data();
+        rekodSenarai.forEach(function(d) {
             if (!d.tarikh_string) return;
             if (d.tarikh_string < startDate || d.tarikh_string > endDate) return;
             var key = d.kelas + '||' + d.subjek;
@@ -179,7 +198,7 @@ async function loadDashboard() {
             }
             if (!comboMap[key].namaGuru && d.nama_guru) comboMap[key].namaGuru = d.nama_guru;
             comboMap[key].jumlahRekod++;
-            (d.murid || []).forEach(function(m) { comboMap[key].muridSet.add(m.noKp); });
+            d.kp.forEach(function(kp) { comboMap[key].muridSet.add(kp); });
         });
 
         var semakMap = {};
@@ -678,6 +697,7 @@ async function loadMuridData(item) {
             (d.murid || []).forEach(function(m) { if (m.tp) topikMap[topikKey].tps.push(m.tp); });
 
             (d.murid || []).forEach(function(m) {
+                if (!(m.tp > 0)) return;   // TP 0 = belum dinilai, bukan markah sifar
                 if (!muridMap[m.noKp]) {
                     muridMap[m.noKp] = { noKp: m.noKp, namaMurid: m.namaMurid, tps: [], penguasaans: [] };
                 }
@@ -748,7 +768,7 @@ function sortAndDisplayMurid() {
         var stars   = getStars(m.avgTP);
         return '<div class="murid-row">' +
             '<div class="murid-bil">' + (i + 1) + '</div>' +
-            '<div class="murid-nama">' + m.namaMurid + '</div>' +
+            '<div class="murid-nama">' + esc(m.namaMurid) + '</div>' +
             '<div class="murid-rekod">' + m.bilRekod + 'x</div>' +
             '<div class="tp-stars">' + stars + '</div>' +
             '<div class="' + tpClass + '">' + m.avgTP.toFixed(1) + '</div>' +

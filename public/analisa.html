@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="css/mobile.css">
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
@@ -61,7 +62,8 @@
             .analisa-tabs { gap:5px; }
             .analisa-tab { padding:8px 12px; font-size:12px; }
             .summary-grid { grid-template-columns:repeat(2,1fr); }
-            .filter-row { flex-direction:column; }
+            .filter-row { flex-direction:column; align-items:stretch; }
+            .filter-row .form-group { flex:none; min-width:0; }
             .heatmap-table { font-size:11px; overflow-x:auto; display:block; }
         }
     </style>
@@ -84,6 +86,10 @@
     </div>
 
     <div class="content-container">
+        <div class="form-group" style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+            <label for="ana-sesi" style="margin:0;">Sesi:</label>
+            <select id="ana-sesi" class="form-control" style="width:auto;" onchange="anaTukarSesi(this.value)"></select>
+        </div>
         <!-- TAB NAVIGATION -->
         <div class="analisa-tabs">
             <button class="analisa-tab active" onclick="switchAnalisaTab('individu', this)">👤 Individu</button>
@@ -173,7 +179,6 @@
                 <div style="text-align:center;padding:60px;color:#999;"><div style="font-size:60px;">📈</div><p>Pilih tahun rekod, subjek dan tahun darjah</p></div>
             </div>
         </div>
-    </div>
 
         <!-- ============================================================ -->
         <!-- TAB 6: KEPUTUSAN KELAS                                        -->
@@ -216,6 +221,8 @@
                 </div>
             </div>
         </div>
+
+    </div><!-- /content-container -->
 
         <!-- Isi Pantas PBD — IKON SAHAJA, tanpa teks.
              Keputusan pengguna: alat ini menulis dan boleh menimpa TP secara
@@ -266,6 +273,8 @@
     </div>
 
     <script src="js/firebase-config.js"></script>
+    <script src="js/keselamatan.js"></script>
+    <script src="js/ringkasan.js"></script>
     <script src="js/analisa.js"></script>
     <script src="js/isipantas.js"></script>
 </body>

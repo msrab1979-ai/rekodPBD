@@ -501,3 +501,7 @@ tbody tr:hover {
 .toast-error {
   border-left-color: var(--danger);
 }
+
+/* Kepala jadual berlatar cerah: teks putih daripada thead tidak boleh dibaca */
+thead tr[style*="#f1f5f9"] th,
+.heatmap-table th:not([style*="background"]) { color: #334155; }

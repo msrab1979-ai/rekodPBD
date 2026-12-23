@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="css/mobile.css">
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 </head>
 <body>
     <div id="loader"><div class="spinner"></div><div class="loader-message">Loading...</div></div>
@@ -17,6 +18,8 @@
     <div id="modalMurid" class="modal"><div class="modal-content"><div class="modal-header"><h2 id="modalMuridTitle">➕ Tambah Murid Baru</h2><button class="close-btn" onclick="closeModal('modalMurid')">✕</button></div><div class="modal-body"><input type="hidden" id="editMuridNoKp"><div class="form-group"><label>No KP / No Pengenalan: *</label><input type="text" id="inputNoKp" class="form-control" placeholder="Contoh: 140102110011"></div><div class="form-group"><label>Nama Murid: *</label><input type="text" id="inputNamaMurid" class="form-control" placeholder="Nama penuh murid" style="text-transform:uppercase;"></div><div class="form-group"><label>Tahun: *</label><select id="inputTahun" class="form-control"><option value="">Pilih Tahun</option><option value="SATU">SATU</option><option value="DUA">DUA</option><option value="TIGA">TIGA</option><option value="EMPAT">EMPAT</option><option value="LIMA">LIMA</option><option value="ENAM">ENAM</option></select></div><div class="form-group"><label>Kelas: *</label><input type="text" id="inputKelas" class="form-control" placeholder="Contoh: INTEL" style="text-transform:uppercase;"></div><div class="form-group"><label>Jantina: *</label><select id="inputJantina" class="form-control"><option value="">Pilih Jantina</option><option value="LELAKI">LELAKI</option><option value="PEREMPUAN">PEREMPUAN</option></select></div><div class="form-group"><label>Agama: *</label><select id="inputAgama" class="form-control"><option value="ISLAM" selected>☪️ ISLAM</option><option value="BUKAN_ISLAM">✝️ BUKAN ISLAM</option></select><small style="color:#666;">Menentukan subjek yang diambil (Pendidikan Islam / Moral)</small></div></div><div class="modal-footer"><button class="btn btn-primary" onclick="saveMurid()">💾 Simpan</button><button class="btn btn-danger" onclick="closeModal('modalMurid')">❌ Batal</button></div></div></div>
     <div id="modalConfirmDelete" class="modal"><div class="modal-content" style="max-width:500px;"><div class="modal-header"><h2>⚠️ Pengesahan Padam</h2><button class="close-btn" onclick="closeModal('modalConfirmDelete')">✕</button></div><div class="modal-body"><p id="deleteConfirmMessage"></p></div><div class="modal-footer"><button class="btn btn-danger" onclick="confirmDelete()">🗑️ Ya, Padam</button><button class="btn btn-primary" onclick="closeModal('modalConfirmDelete')">❌ Batal</button></div></div></div>
     <script src="js/firebase-config.js"></script>
+    <script src="js/keselamatan.js"></script>
+    <script src="js/ringkasan.js"></script>
     <script src="js/sync-murid.js"></script>
     <script src="js/murid.js"></script>
 </body>

@@ -29,8 +29,12 @@ function smKiraSemula(muridArr) {
 /* Semua rekod PBD bagi satu kelas. `kelas` di sini ialah bentuk penuh
    ("LIMA HIGEN"), kerana itulah yang disimpan dalam rekod_pbd. */
 async function smRekodKelas(fullKelas) {
+    /* Sesi semasa SAHAJA. Selepas murid naik Tahun, kelas yang sama mengandungi
+       murid berbeza; tanpa tapisan ini rekod tahun lepas turut diubah. */
+    const sesi = await dapatkanTahunSemasa();
     const snap = await firestoreRetry(() =>
-        db.collection('rekod_pbd').where('kelas', '==', fullKelas).get());
+        db.collection('rekod_pbd').where('kelas', '==', fullKelas)
+            .where('tahun_rekod', '==', sesi).get());
     const out = [];
     snap.forEach(d => out.push({ id: d.id, ...d.data() }));
     return out;
@@ -50,6 +54,7 @@ async function smTulisBatch(senarai, bina, mesej) {
         siap += kepingan.length;
         if (mesej) showLoading(mesej + ' ' + siap + '/' + senarai.length);
     }
+    rkKemasBanyak(senarai);
 }
 
 // ── Padam: buang murid daripada semua rekod ─────────────────────────────────
@@ -111,6 +116,7 @@ async function smBersihHantu() {
 
     try {
         showLoading('Membaca senarai murid...');
+        const sesi = await dapatkanTahunSemasa();   // rekod sesi lama tidak disentuh
         const snapMurid = await firestoreRetry(() => db.collection('murid').get());
 
         const wujud = new Set();
@@ -137,7 +143,8 @@ async function smBersihHantu() {
             await new Promise(r => setTimeout(r, 0));   // lepaskan kawalan
 
             const snapRekod = await firestoreRetry(() =>
-                db.collection('rekod_pbd').where('kelas', '==', fk).get());
+                db.collection('rekod_pbd').where('kelas', '==', fk)
+                    .where('tahun_rekod', '==', sesi).get());
             jumlahImbas += snapRekod.size;
 
             snapRekod.forEach(d => {
@@ -166,7 +173,7 @@ async function smBersihHantu() {
             .join('\n');
 
         if (!confirm(
-            'BERSIH MURID HANTU — ' + skop + '\n\n' +
+            'BERSIH MURID HANTU — ' + skop + ' — SESI ' + sesi + '\n\n' +
             'Murid berikut sudah dipadam daripada senarai murid,\n' +
             'tetapi masih ada dalam rekod PBD:\n\n' + senarai +
             '\n\nRekod diimbas: ' + jumlahImbas +
@@ -178,6 +185,7 @@ async function smBersihHantu() {
            Membaca semula 100 dokumen pada satu masa mengelakkan menyimpan
            kesemuanya dalam memori sekali gus. */
         let siap = 0;
+        const kemas = {};
         for (let i = 0; i < idKena.length; i += 100) {
             const kepingan = idKena.slice(i, i + 100);
             showLoading('Membersih... ' + siap + '/' + idKena.length);
@@ -197,11 +205,13 @@ async function smBersihHantu() {
                 dalam++;
             });
             if (dalam) await batch.commit();
+            docs.forEach(d => { if (d.exists) { const r = d.data(); kemas[r.kelas + '|' + r.subjek] = { kelas: r.kelas, subjek: r.subjek, tahun_rekod: sesi }; } });
             siap += kepingan.length;
         }
 
         hideLoading();
         showToast('✅ ' + idKena.length + ' rekod dibersihkan', 'success');
+        rkKemasBanyak(Object.values(kemas));
         if (typeof loadMuridList === 'function') loadMuridList();
 
     } catch (e) {

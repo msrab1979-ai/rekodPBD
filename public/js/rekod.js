@@ -15,23 +15,80 @@ let currentPDFData = null;
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async function () {
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById('inputTarikh').value = today;
-    document.getElementById('inputTarikh').max = today;
+    // Tarikh tempatan — toISOString() ialah UTC, jadi sebelum 8 pagi ia memberi tarikh semalam
+    document.getElementById('inputTarikh').max = tarikhTempatan(new Date());
+    document.getElementById('inputNamaGuru').value = namaGuruTersimpan();
+    document.getElementById('inputNamaGuru').addEventListener('change', e => simpanNamaGuru(e.target.value));
 
-    try {
-        const cfg = await firestoreRetry(() => db.collection('config').doc('system_settings').get());
-        tahunSemasa = cfg.exists ? (cfg.data().tahunSemasa || new Date().getFullYear().toString())
-                                 : new Date().getFullYear().toString();
-    } catch (e) {
-        tahunSemasa = new Date().getFullYear().toString();
-    }
+    try { tahunSemasa = await dapatkanTahunSemasa(); }
+    catch (e) { tahunSemasa = new Date().getFullYear().toString(); }
+    document.getElementById('inputTarikh').value = tarikhLalaiBorang();
 
-    // Listener analisis live
-    document.getElementById('muridBody').addEventListener('change', updateAnalisis);
+    // Penguasaan dikira daripada TP: TP1–2 belum, TP3–6 menguasai
+    document.getElementById('muridBody').addEventListener('change', function (e) {
+        if (e.target.classList.contains('tp-dropdown')) selaraskanPenguasaan(e.target);
+        updateAnalisis();
+    });
+
+    // rekod.html?id=<docId> — dibuka terus daripada Buku Rekod
+    const id = new URLSearchParams(location.search).get('id');
+    if (id) loadRekodKeForm(id);
 });
 
 // ── HELPERS ───────────────────────────────────────────────────────────────────
+function tarikhLalaiBorang() {
+    return tarikhLalai(new Date().getMonth() + 1 <= 5 ? 'P1' : 'P2', tahunSemasa);
+}
+
+function selaraskanPenguasaan(dd) {
+    const pen = dd.closest('tr').querySelector('.penguasaan-dropdown');
+    pen.value = dd.value === '0' ? '' : penguasaanTP(parseInt(dd.value));
+}
+
+function pilihanTP(tp) {
+    return '<option value="0"' + (!tp ? ' selected' : '') + '>–</option>' +
+        [1,2,3,4,5,6].map(v => '<option value="' + v + '"' + (tp == v ? ' selected' : '') + '>' + v + '</option>').join('');
+}
+
+function pilihanPenguasaan(tp, pen) {
+    const p = tp ? pen : '';
+    return '<option value=""' + (!p ? ' selected' : '') + '>Belum dinilai</option>' +
+        '<option value="Menguasai"' + (p === 'Menguasai' ? ' selected' : '') + '>✅ Menguasai</option>' +
+        '<option value="Belum Menguasai"' + (p && p !== 'Menguasai' ? ' selected' : '') + '>❌ Belum Menguasai</option>';
+}
+
+/* Rekod dalam penilaian yang sudah DISEMAK tidak boleh diubah. Dahulu hanya
+   butang Edit dalam senarai dikunci; rekod yang sama masih boleh dibuka dan
+   ditimpa melalui dropdown. Semua laluan tulis mesti melalui fungsi ini. */
+async function semakKunci(kelas, subjek, tarikhSenarai) {
+    const st = await statusSemakan(kelas, subjek, tahunSemasa);
+    for (const t of tarikhSenarai) {
+        const p = tempohTarikh(t);
+        if (p && st[p] && st[p].status_semak === 'DISEMAK') return st[p];
+    }
+    return null;
+}
+
+function paparKunci(doc) {
+    const t = doc.tarikh_semak;
+    showDikunci(esc(doc.disemak_oleh || '-'), t && t.toDate ? formatDate(t) : '-');
+}
+
+function setKunciBorang(doc) {
+    const btn = document.getElementById('btnSimpan');
+    btn.disabled = !!doc;
+    btn.style.opacity = doc ? '.5' : '';
+    if (!doc) return;
+    btn.textContent = '🔒 Dikunci — sudah disemak';
+    const badge = document.getElementById('modeBadge');
+    badge.className = 'mode-badge edit';
+    badge.textContent = '🔒 Sudah disahkan penyemak';
+}
+
+/* Nama guru dan aktiviti yang dimuatkan daripada satu rekod tidak boleh terbawa
+   ke rekod BAHARU yang dibuka selepasnya. */
+let medanDariRekod = false;
+
 function resetDropdownFrom(ids) {
     ids.forEach(id => {
         const el = document.getElementById(id);
@@ -247,6 +304,7 @@ async function loadMuridOrRekod() {
             document.getElementById('inputNamaGuru').value = data.nama_guru || '';
             document.getElementById('inputTarikh').value = data.tarikh_string || '';
             document.getElementById('inputAktiviti').value = data.aktiviti_kelas || '';
+            medanDariRekod = true;
 
             // Render murid dari rekod
             renderMuridFromRekod(data.murid || []);
@@ -260,10 +318,20 @@ async function loadMuridOrRekod() {
             document.getElementById('btnPDF').style.display = 'inline-flex';
             currentPDFData = data;
 
-            showToast('Rekod sedia ada dimuatkan — boleh terus edit', 'success');
+            const kunci = await semakKunci(fullKelas, subjekName, [data.tarikh_string]);
+            setKunciBorang(kunci);
+            showToast(kunci ? 'Rekod ini sudah disahkan — paparan sahaja'
+                            : 'Rekod sedia ada dimuatkan — boleh terus edit', kunci ? 'warning' : 'success');
         } else {
-            // ── TIADA REKOD: load murid baru dengan default TP=3 ──
+            // ── TIADA REKOD: murid bermula "–" (belum dinilai), bukan TP3 ──
             currentRekodId = null;
+            if (medanDariRekod) {
+                document.getElementById('inputNamaGuru').value = namaGuruTersimpan();
+                document.getElementById('inputTarikh').value = tarikhLalaiBorang();
+                document.getElementById('inputAktiviti').value = '';
+                medanDariRekod = false;
+            }
+            setKunciBorang(null);
             renderMuridBaru(allMuridFiltered);
 
             // Badge: baru
@@ -299,19 +367,14 @@ function renderMuridBaru(list) {
     list.forEach(m => {
         const row = tbody.insertRow();
         row.innerHTML =
-            '<td>' + bil + '</td>' +
-            '<td style="font-size:12px;">' + m.noKp + '</td>' +
-            '<td>' + m.namaMurid + '</td>' +
-            '<td><select class="form-control tp-sel tp-dropdown" data-nokp="' + m.noKp + '">' +
-                '<option value="1">1</option><option value="2">2</option>' +
-                '<option value="3" selected>3</option><option value="4">4</option>' +
-                '<option value="5">5</option><option value="6">6</option>' +
-            '</select></td>' +
-            '<td><select class="form-control pen-sel penguasaan-dropdown" data-nokp="' + m.noKp + '">' +
-                '<option value="Menguasai" selected>✅ Menguasai</option>' +
-                '<option value="Belum Menguasai">❌ Belum Menguasai</option>' +
-            '</select></td>' +
-            '<td><input type="text" class="form-control catatan-input" data-nokp="' + m.noKp + '" placeholder="Catatan"></td>';
+            '<td data-label="Bil">' + bil + '</td>' +
+            '<td data-label="No. KP" style="font-size:12px;">' + esc(m.noKp) + '</td>' +
+            '<td data-label="Nama">' + esc(m.namaMurid) + '</td>' +
+            '<td data-label="TP"><select class="form-control tp-sel tp-dropdown" aria-label="TP" data-nokp="' + esc(m.noKp) + '">' +
+                pilihanTP(0) + '</select></td>' +
+            '<td data-label="Penguasaan"><select disabled class="form-control pen-sel penguasaan-dropdown" aria-label="Penguasaan" data-nokp="' + esc(m.noKp) + '">' +
+                pilihanPenguasaan(0) + '</select></td>' +
+            '<td data-label="Catatan"><input type="text" class="form-control catatan-input" data-nokp="' + esc(m.noKp) + '" placeholder="Catatan"></td>';
         bil++;
     });
     document.getElementById('totalMurid').textContent = list.length;
@@ -328,17 +391,15 @@ function renderMuridFromRekod(muridArr) {
     muridArr.forEach((m, i) => {
         const row = tbody.insertRow();
         row.innerHTML =
-            '<td>' + m.bil + '</td>' +
-            '<td style="font-size:12px;">' + (m.noKp || '') + '</td>' +
-            '<td>' + m.namaMurid + '</td>' +
-            '<td><select class="form-control tp-sel tp-dropdown" data-index="' + i + '">' +
-                [1,2,3,4,5,6].map(v => '<option value="' + v + '"' + (m.tp == v ? ' selected' : '') + '>' + v + '</option>').join('') +
-            '</select></td>' +
-            '<td><select class="form-control pen-sel penguasaan-dropdown" data-index="' + i + '">' +
-                '<option value="Menguasai"' + (m.penguasaan === 'Menguasai' ? ' selected' : '') + '>✅ Menguasai</option>' +
-                '<option value="Belum Menguasai"' + (m.penguasaan !== 'Menguasai' ? ' selected' : '') + '>❌ Belum Menguasai</option>' +
-            '</select></td>' +
-            '<td><input type="text" class="form-control catatan-input" data-index="' + i + '" value="' + (m.catatan || '') + '" placeholder="Catatan"></td>';
+            '<td data-label="Bil">' + m.bil + '</td>' +
+            '<td data-label="No. KP" style="font-size:12px;">' + esc(m.noKp || '') + '</td>' +
+            '<td data-label="Nama">' + esc(m.namaMurid) + '</td>' +
+            // TP 0 = belum dinilai. Tanpa pilihan "–" pelayar memilih TP1 secara senyap.
+            '<td data-label="TP"><select class="form-control tp-sel tp-dropdown" aria-label="TP" data-index="' + i + '">' +
+                pilihanTP(m.tp) + '</select></td>' +
+            '<td data-label="Penguasaan"><select disabled class="form-control pen-sel penguasaan-dropdown" aria-label="Penguasaan" data-index="' + i + '">' +
+                pilihanPenguasaan(m.tp, m.penguasaan || 'Menguasai') + '</select></td>' +
+            '<td data-label="Catatan"><input type="text" class="form-control catatan-input" data-index="' + i + '" value="' + esc(m.catatan || '') + '" placeholder="Catatan"></td>';
     });
     document.getElementById('totalMurid').textContent = muridArr.length;
 }
@@ -350,10 +411,10 @@ function updateAnalisis() {
     if (!tpDDs.length) return;
 
     const total = tpDDs.length;
-    const tpCount = {1:0,2:0,3:0,4:0,5:0,6:0};
+    const tpCount = {0:0,1:0,2:0,3:0,4:0,5:0,6:0};
     let menguasai = 0, belum = 0;
     tpDDs.forEach(d => tpCount[parseInt(d.value)]++);
-    penDDs.forEach(d => d.value === 'Menguasai' ? menguasai++ : belum++);
+    penDDs.forEach(d => { if (d.value === 'Menguasai') menguasai++; else if (d.value) belum++; });
 
     let html = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;">';
     for (let i = 1; i <= 6; i++) {
@@ -388,20 +449,26 @@ function updateAnalisis() {
 
 // ── BULK ACTIONS ──────────────────────────────────────────────────────────────
 function setAllTP(val) {
-    document.querySelectorAll('#muridBody .tp-dropdown').forEach(d => d.value = val);
+    document.querySelectorAll('#muridBody .tp-dropdown').forEach(d => { d.value = val; selaraskanPenguasaan(d); });
     updateAnalisis();
     showToast('Semua TP = ' + val, 'success');
-}
-
-function setAllPenguasaan(val) {
-    document.querySelectorAll('#muridBody .penguasaan-dropdown').forEach(d => d.value = val);
-    updateAnalisis();
-    showToast('Semua Penguasaan: ' + val, 'success');
 }
 
 // ── SIMPAN / KEMASKINI ────────────────────────────────────────────────────────
 async function simpanRekod() {
     if (!validate()) return;
+    const fullKelas  = document.getElementById('inputTahun').value + ' ' + document.getElementById('inputKelas').value;
+    const subjekName = document.getElementById('inputSubjek').value.split('|')[1];
+    const tarikh     = document.getElementById('inputTarikh').value;
+    if (!tempohTarikh(tarikh) && !confirm(
+        'Tarikh ' + tarikh + ' di luar Penilaian 1 (Jan–Mei) dan Penilaian 2 (Jun–Okt).\n\n' +
+        'Rekod ini TIDAK akan dikira dalam mana-mana penilaian atau semakan.\n\nSimpan juga?')) return;
+    try {
+        const lama = currentPDFData && currentRekodId ? [currentPDFData.tarikh_string] : [];
+        const kunci = await semakKunci(fullKelas, subjekName, lama.concat(tarikh));
+        if (kunci) { paparKunci(kunci); return; }
+    } catch (e) { showToast('Tidak dapat menyemak status semakan: ' + e.message, 'error'); return; }
+    simpanNamaGuru(document.getElementById('inputNamaGuru').value);
     if (currentRekodId) {
         await kemaskiniRekod();
     } else {
@@ -419,6 +486,10 @@ function validate() {
     }
     if (!document.querySelectorAll('#muridBody .tp-dropdown').length) {
         showToast('⚠️ Tiada murid dijumpai', 'warning');
+        return false;
+    }
+    if (![...document.querySelectorAll('#muridBody .tp-dropdown')].some(d => d.value !== '0')) {
+        showToast('⚠️ Isi TP sekurang-kurangnya seorang murid', 'warning');
         return false;
     }
     return true;
@@ -440,7 +511,7 @@ function collectMuridData(isNew) {
                     bil: bil++, noKp,
                     namaMurid: m.namaMurid,
                     tp: parseInt(dd.value),
-                    penguasaan: penDDs[i].value,
+                    penguasaan: penDDs[i].value || 'Belum Menguasai',
                     catatan: catInputs[i].value.trim()
                 });
             }
@@ -455,7 +526,7 @@ function collectMuridData(isNew) {
                 noKp: m.noKp || '',
                 namaMurid: m.namaMurid || '',
                 tp: parseInt(dd.value),
-                penguasaan: penDDs[i].value,
+                penguasaan: penDDs[i].value || 'Belum Menguasai',
                 catatan: catInputs[i].value.trim()
             });
         });
@@ -482,9 +553,7 @@ async function simpanRekodBaru() {
 
     showLoading('Menyimpan rekod...');
     try {
-        const cfg = await firestoreRetry(() => db.collection('config').doc('system_settings').get());
-        let lastId = (cfg.data().lastRekodId || 0) + 1;
-        const rekodId = 'R' + lastId.toString().padStart(5, '0');
+        const [rekodId] = await tempahIdRekod(1);
 
         const muridArr = collectMuridData(true);
         const totalM = muridArr.filter(m => m.penguasaan === 'Menguasai').length;
@@ -510,9 +579,8 @@ async function simpanRekodBaru() {
             createdAt: getTimestamp(),
             updatedAt: getTimestamp()
         });
-        await db.collection('config').doc('system_settings').update({ lastRekodId: lastId });
-
         showToast('✅ Rekod berjaya disimpan! (' + rekodId + ')', 'success');
+        rkKemas(fullKelas, subjekName, tahunSemasa);
 
         // Refresh senarai dan tukar badge ke edit
         await loadSenaraiRekod(fullKelas, subjekName, tahunSemasa);
@@ -558,6 +626,7 @@ async function kemaskiniRekod() {
 
         const fullKelas  = document.getElementById('inputTahun').value + ' ' + document.getElementById('inputKelas').value;
         const subjekName = document.getElementById('inputSubjek').value.split('|')[1];
+        rkKemas(currentPDFData.kelas || fullKelas, currentPDFData.subjek || subjekName, currentPDFData.tahun_rekod || tahunSemasa);
         await loadSenaraiRekod(fullKelas, subjekName, tahunSemasa);
 
     } catch (e) {
@@ -569,8 +638,8 @@ async function kemaskiniRekod() {
 // ── RESET FORM ────────────────────────────────────────────────────────────────
 function resetForm() {
     document.getElementById('inputTahun').value = '';
-    document.getElementById('inputNamaGuru').value = '';
-    document.getElementById('inputTarikh').value = new Date().toISOString().split('T')[0];
+    document.getElementById('inputNamaGuru').value = namaGuruTersimpan();
+    document.getElementById('inputTarikh').value = tarikhLalaiBorang();
     document.getElementById('inputAktiviti').value = '';
     resetDropdownFrom(['inputKelas','inputSubjek','inputTopik','inputSubtopik']);
     hideMuridSection();
@@ -739,6 +808,10 @@ function renderSenarai() {
                      : p === 'P2' ? '<span class="badge-p2">P2</span>' : '';
         const statusBadge = dikunci
             ? '<span style="background:#dcfce7;color:#16a34a;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;">✅ DISEMAK</span>'
+            : semakDoc && semakDoc.status_semak === 'PERLU_BAIKI'
+            ? '<span style="background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;">⚠️ PERLU BAIKI</span>'
+            : semakDoc && semakDoc.status_semak === 'MENUNGGU_SEMAKAN'
+            ? '<span style="background:#e0f2fe;color:#0369a1;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;">🔄 MENUNGGU</span>'
             : '<span style="background:#fff7ed;color:#ea580c;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;">🔴 BELUM</span>';
 
         let editBtn, hapusBtn;
@@ -752,14 +825,14 @@ function renderSenarai() {
 
         const row = tbody.insertRow();
         row.innerHTML =
-            '<td>' + bil + '</td>' +
-            '<td><strong>' + rekod.topik + '</strong><div class="rekod-meta">' + (rekod.topik_pembelajaran_main || '') + '</div></td>' +
-            '<td>' + rekod.sub_topik + '</td>' +
-            '<td>' + rekod.tarikh_string + ' ' + pBadge + '</td>' +
-            '<td>' + rekod.nama_guru + '</td>' +
-            '<td><span class="badge badge-success">' + rekod.jumlah_murid + ' org</span></td>' +
-            '<td>' + statusBadge + '</td>' +
-            '<td><div class="table-actions">' +
+            '<td data-label="Bil">' + bil + '</td>' +
+            '<td data-label="Topik"><strong>' + esc(rekod.topik) + '</strong><div class="rekod-meta">' + esc(rekod.topik_pembelajaran_main || '') + '</div></td>' +
+            '<td data-label="Sub-topik">' + esc(rekod.sub_topik) + '</td>' +
+            '<td data-label="Tarikh">' + esc(rekod.tarikh_string) + ' ' + pBadge + '</td>' +
+            '<td data-label="Guru">' + (esc(rekod.nama_guru) || '<em>tiada nama</em>') + '</td>' +
+            '<td data-label="Murid"><span class="badge badge-success">' + rekod.jumlah_murid + ' org</span></td>' +
+            '<td data-label="Status">' + statusBadge + '</td>' +
+            '<td data-label="Tindakan"><div class="table-actions">' +
                 editBtn +
                 '<button class="btn btn-sm btn-success" onclick=\'janaPDFById("' + rekod.id + '")\'>📄 PDF</button>' +
                 hapusBtn +
@@ -887,6 +960,10 @@ async function loadRekodKeForm(rekodId) {
         // ── STEP 7: Guru & Tarikh ─────────────────────────────────
         document.getElementById('inputNamaGuru').value = data.nama_guru || '';
         document.getElementById('inputTarikh').value   = data.tarikh_string || '';
+        // Aktiviti MESTI dimuatkan: kemaskiniRekod() menulis semula medan ini, jadi
+        // meninggalkannya kosong memadam catatan aktiviti asal guru.
+        document.getElementById('inputAktiviti').value = data.aktiviti_kelas || '';
+        medanDariRekod = true;
 
         // ── STEP 8: Render murid terus dari rekod ─────────────────
         currentRekodId = doc.id;
@@ -899,9 +976,11 @@ async function loadRekodKeForm(rekodId) {
         document.getElementById('btnSimpan').textContent = '💾 Kemaskini Rekod';
         document.getElementById('btnPDF').style.display  = 'inline-flex';
 
+        setKunciBorang(await semakKunci(fullKelas, data.subjek, [data.tarikh_string]));
         document.getElementById('muridSection').style.display = 'block';
         document.getElementById('emptyState').style.display   = 'none';
         updateAnalisis();
+        loadSenaraiRekod(fullKelas, data.subjek, tahunSemasa);
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
         showToast('Rekod dimuatkan — sedia untuk edit', 'info');
@@ -932,7 +1011,9 @@ async function confirmHapus() {
     showLoading('Memadam...');
     closeModal('modalHapus');
     try {
+        const dihapus = (await db.collection('rekod_pbd').doc(hapusTargetId).get()).data();
         await db.collection('rekod_pbd').doc(hapusTargetId).delete();
+        if (dihapus) rkKemas(dihapus.kelas, dihapus.subjek, dihapus.tahun_rekod);
         showToast('✅ Rekod berjaya dipadamkan', 'success');
 
         // Jika rekod yang dipadam adalah yang sedang diedit, reset
@@ -998,17 +1079,16 @@ async function janaPDF() {
         const total = r.murid ? r.murid.length : 0;
 
         (r.murid || []).forEach(m => {
-            const pen = m.penguasaan || 'Menguasai';
-            const tp = parseInt(m.tp) || 1;
-            tpCount[tp]++;
-            pen === 'Menguasai' ? menguasai++ : belum++;
+            const tp = parseInt(m.tp) || 0;                       // 0 = belum dinilai
+            const pen = tp ? (m.penguasaan || 'Menguasai') : 'Belum dinilai';
+            if (tp) { tpCount[tp]++; pen === 'Menguasai' ? menguasai++ : belum++; }
             const row = tbody.insertRow();
             row.innerHTML =
                 '<td class="pdh-bil-col">' + m.bil + '</td>' +
-                '<td style="padding:5px 6px;">' + m.namaMurid + '</td>' +
-                '<td style="text-align:center;padding:5px 6px;"><span class="pdh-tp-ball tp-c' + tp + '">' + tp + '</span></td>' +
+                '<td style="padding:5px 6px;">' + esc(m.namaMurid) + '</td>' +
+                '<td style="text-align:center;padding:5px 6px;"><span class="pdh-tp-ball tp-c' + tp + '">' + (tp || '–') + '</span></td>' +
                 '<td style="text-align:center;padding:5px 6px;"><span class="' + (pen === 'Menguasai' ? 'pdh-bdg-m' : 'pdh-bdg-b') + '">' + pen + '</span></td>' +
-                '<td style="padding:5px 6px;font-size:9.5px;color:#475569;">' + (m.catatan || '—') + '</td>';
+                '<td style="padding:5px 6px;font-size:9.5px;color:#475569;">' + esc(m.catatan || '—') + '</td>';
         });
 
         const tpColors = {1:'#dc2626',2:'#ea580c',3:'#d97706',4:'#65a30d',5:'#16a34a',6:'#0d9488'};
