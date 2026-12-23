@@ -23,10 +23,15 @@
 //   - Tarikh diagih merentasi tempoh, melangkau hujung minggu dan cuti
 // ============================================================================
 
-let ipTopikKosong  = [];   // [{topik, main, sub, pilih}]
-let ipTopikAda     = [];   // [{docId, topik, main, sub, tarikh, dijanaAuto, pilih}]
+let ipTopikKosong  = [];   // [{pen, topik, main, sub, pilih}]
+let ipTopikAda     = [];   // [{pen, docId, topik, main, sub, tarikh, dijanaAuto, pilih}]
 let ipMuridSenarai = [];   // [{noKp, nama, tp, cadangan}]
-let ipKonteks      = null; // {subjek, tahun, kelas, penilaian, label}
+let ipKonteks      = null; // {subjek, tahun, kelas, penilaian: ['P1'] | ['P2'] | ['P1','P2'], label}
+
+const IP_PEN = { P1: 'Penilaian 1', P2: 'Penilaian 2' };
+const ipKunci = (pen, topik, sub) => pen + '|' + (topik || '') + '|' + (sub || '');
+/* "10 dalam Penilaian 1, 25 dalam Penilaian 2" — hanya jika dua penilaian dipilih. */
+const ipPecahan = L => ipKonteks.penilaian.map(p => L.filter(t => t.pen === p).length + ' dalam ' + IP_PEN[p]).join(', ');
 
 // Cuti umum + cuti sekolah Malaysia 2026 (Terengganu: hujung minggu Jumaat–Sabtu)
 const IP_CUTI = [
@@ -59,8 +64,7 @@ function ipAgihTarikh(penilaian, n, sesi) {
     const thn = parseInt(sesi, 10);   // sesi persekolahan, bukan tahun kalendar
     let mula, akhir;
     if (penilaian === 'P1')      { mula = new Date(thn,0,5);  akhir = new Date(thn,4,31); }
-    else if (penilaian === 'P2') { mula = new Date(thn,5,1);  akhir = new Date(thn,9,31); }
-    else                         { mula = new Date(thn,0,5);  akhir = new Date(thn,9,31); }
+    else                         { mula = new Date(thn,5,1);  akhir = new Date(thn,9,31); }
 
     // Jangan melepasi hari ini — rekod bertarikh masa depan tidak masuk akal
     const kini = new Date(); kini.setHours(0,0,0,0);
@@ -94,7 +98,7 @@ function ipBuka() {
           <div style="margin-top:8px;font-size:13px;color:#475569;line-height:1.6;">
             Menjana rekod bagi topik yang <strong>belum diisi</strong>.
             Anda tetapkan satu TP bagi setiap murid; sistem mencipta rekod untuk
-            setiap topik yang masih kosong dalam tempoh dipilih.
+            setiap topik yang masih kosong dalam penilaian dipilih.
           </div>
           <div style="margin-top:10px;background:#eff6ff;border-left:4px solid #2563eb;
                padding:9px 12px;border-radius:6px;font-size:12px;color:#1e40af;">
@@ -113,7 +117,7 @@ function ipBuka() {
             <select id="ip-penilaian" class="form-control">
               <option value="P1">Penilaian 1 (Jan–Mei)</option>
               <option value="P2">Penilaian 2 (Jun–Okt)</option>
-              <option value="">Semua Tempoh (sepanjang tahun)</option>
+              <option value="DUA">Kedua-dua penilaian (TP yang sama)</option>
             </select>
           </div>
           <div class="form-group" style="margin-bottom:14px;">
@@ -176,7 +180,8 @@ async function ipLoadKelas() {
 // ── Jana: cari topik kosong + murid ──────────────────────────────────────────
 
 async function ipJana() {
-    const penilaian = document.getElementById('ip-penilaian').value;
+    const jenis     = document.getElementById('ip-penilaian').value;
+    let penilaian   = jenis === 'DUA' ? ['P1', 'P2'] : [jenis];
     const subjek    = document.getElementById('ip-subjek').value;
     const tahun     = document.getElementById('ip-tahun').value;
     const kelas     = document.getElementById('ip-kelas').value;
@@ -192,16 +197,14 @@ async function ipJana() {
     }
 
     const fullKelas = tahun + ' ' + kelas;
-    const label = penilaian === 'P1' ? 'Penilaian 1 (Jan–Mei)'
-                : penilaian === 'P2' ? 'Penilaian 2 (Jun–Okt)' : 'Semua Tempoh';
-
     showLoading('Menyemak topik dan murid...');
     try {
         const sesi = await dapatkanTahunSemasa();
         simpanNamaGuru(namaGuru);
 
-        // Tiga query serentak — elak menunggu berturutan
-        const [snapTopik, snapRekod, snapMurid] = await Promise.all([
+        // Serentak — elak menunggu berturutan
+        const [semak, snapTopik, snapRekod, snapMurid] = await Promise.all([
+            statusSemakan(fullKelas, subjek, sesi),
             pbdTopik(subjek, tahun),
             firestoreRetry(() => db.collection('rekod_pbd')
                 .where('subjek','==',subjek).where('kelas','==',fullKelas)
@@ -209,6 +212,17 @@ async function ipJana() {
             firestoreRetry(() => db.collection('murid')
                 .where('tahun','==',tahun).where('kelas','==',kelas).where('status','==','AKTIF').get())
         ]);
+
+        /* Penilaian yang belum bermula atau sudah disahkan ditinggalkan, supaya
+           penilaian yang satu lagi masih boleh diisi. */
+        const tolak = penilaian.map(p => !ipAgihTarikh(p, 1, sesi).length ? IP_PEN[p] + ' sesi ' + sesi + ' belum bermula'
+            : semak[p] && semak[p].status_semak === 'DISEMAK' ? '🔒 ' + IP_PEN[p] + ' sudah disahkan penyemak' : '');
+        const sebab = tolak.filter(Boolean).join('. ');
+        penilaian = penilaian.filter((p, i) => !tolak[i]);
+        if (!penilaian.length) { hideLoading(); showToast(sebab, 'warning'); return; }
+        if (sebab) showToast(sebab + '. ' + IP_PEN[penilaian[0]] + ' sahaja diisi.', 'info');
+        const label = penilaian.length > 1 ? 'Penilaian 1 dan Penilaian 2'
+            : penilaian[0] === 'P1' ? 'Penilaian 1 (Jan–Mei)' : 'Penilaian 2 (Jun–Okt)';
 
         // Subtopik sahaja — itulah unit rekod PBD
         const topik = [], induk = {};
@@ -228,18 +242,15 @@ async function ipJana() {
             return;
         }
 
-        // Rekod sedia ada dalam tempoh — kunci padanan ikut topik + subtopik
+        // Rekod sedia ada — kunci padanan ikut penilaian + topik + subtopik
         const sudahAda = new Set();
         const rekodAda = {};   // {kunci: {docId, tarikh, dijanaAuto}} untuk tulis semula
         const tpLepas  = {};   // {noKp: [tp,...]} untuk cadangan
         snapRekod.forEach(d => {
             const r = d.data();
-            const bln = parseInt((r.tarikh_string || '').substring(5,7), 10);
-            const dalamTempoh = !penilaian
-                || (penilaian === 'P1' && bln >= 1 && bln <= 5)
-                || (penilaian === 'P2' && bln >= 6 && bln <= 10);
-            if (dalamTempoh) {
-                const kunci = (r.topik || '') + '|' + (r.sub_topik || '');
+            const pen = tempohTarikh(r.tarikh_string);
+            if (penilaian.includes(pen)) {
+                const kunci = ipKunci(pen, r.topik, r.sub_topik);
                 sudahAda.add(kunci);
                 /* Satu topik boleh ada beberapa rekod dalam tempoh yang sama
                    (cth dinilai dua kali). Ambil yang TERKINI sahaja untuk
@@ -261,9 +272,11 @@ async function ipJana() {
             });
         });
 
-        ipTopikKosong = topik
-            .filter(t => !sudahAda.has((t.topik || '') + '|' + (t.topik_pembelajaran || '')))
-            .map(t => ({
+        const unit = penilaian.flatMap(pen => topik.map(t => ({ pen, t, kunci: ipKunci(pen, t.topik, t.topik_pembelajaran) })));
+        ipTopikKosong = unit
+            .filter(u => !sudahAda.has(u.kunci))
+            .map(({ pen, t }) => ({
+                pen,
                 topik: t.topik || '',
                 main: namaUtama(t),
                 sub: t.topik_pembelajaran || '',
@@ -273,11 +286,12 @@ async function ipJana() {
 
         /* Topik yang SUDAH ada rekod — calon tulis semula.
            pilih:false — guru mesti menandanya sendiri. */
-        ipTopikAda = topik
-            .filter(t => sudahAda.has((t.topik || '') + '|' + (t.topik_pembelajaran || '')))
-            .map(t => {
-                const r = rekodAda[(t.topik || '') + '|' + (t.topik_pembelajaran || '')] || {};
+        ipTopikAda = unit
+            .filter(u => sudahAda.has(u.kunci))
+            .map(({ pen, t, kunci }) => {
+                const r = rekodAda[kunci] || {};
                 return {
+                    pen,
                     docId: r.docId || '',
                     topik: t.topik || '',
                     main: namaUtama(t),
@@ -349,7 +363,7 @@ function ipPaparTP() {
             &middot; Guru: <strong>${esc(k.namaGuru)}</strong>
           </div>
           <div style="margin-top:8px;font-size:12px;color:#64748b;">
-            <strong>${ipTopikKosong.length}</strong> topik masih kosong &middot;
+            <strong>${ipTopikKosong.length}</strong> topik masih kosong${k.penilaian.length > 1 ? ' (' + ipPecahan(ipTopikKosong) + ')' : ''} &middot;
             <strong>${ipTopikAda.length}</strong> sudah ada rekod (boleh tulis semula) &middot;
             <strong>${ipMuridSenarai.length}</strong> murid
           </div>
@@ -457,7 +471,7 @@ function ipPratonton() {
                   <input type="checkbox" class="ip-pilih" data-i="${i}" ${t.pilih?'checked':''}
                          onchange="ipTopikKosong[${i}].pilih=this.checked;ipKiraPilih()"></td>
                 <td style="padding:6px 4px;color:#64748b;font-weight:600;">${esc(t.topik)}</td>
-                <td style="padding:6px 4px;">${esc(t.sub || t.main)}</td>
+                <td style="padding:6px 4px;">${esc(t.sub || t.main)}${k.penilaian.length > 1 ? `<br><small style="color:#64748b;">${IP_PEN[t.pen]}</small>` : ''}</td>
               </tr>`;
         });
         h += `</tbody></table>`;
@@ -490,7 +504,7 @@ function ipPratonton() {
                   <input type="checkbox" class="ip-pilih-ada" data-i="${i}" ${t.pilih?'checked':''}
                          onchange="ipTopikAda[${i}].pilih=this.checked;ipKiraPilih()"></td>
                 <td style="padding:6px 4px;color:#64748b;font-weight:600;">${esc(t.topik)}</td>
-                <td style="padding:6px 4px;">${esc(t.sub || t.main)}</td>
+                <td style="padding:6px 4px;">${esc(t.sub || t.main)}${k.penilaian.length > 1 ? `<br><small style="color:#64748b;">${IP_PEN[t.pen]}</small>` : ''}</td>
                 <td style="padding:6px 4px;font-size:12px;color:#475569;">${esc(t.guru) || '<em>tiada nama</em>'}</td>
                 <td style="padding:6px 4px;text-align:center;color:#64748b;">${esc(t.tarikh || '—')}</td>
                 <td style="padding:6px 4px;text-align:center;font-size:11px;">
@@ -580,7 +594,7 @@ async function ipSimpan() {
        Jangan longgarkan — tulis semula TIADA undo. */
     let msg = 'SIMPAN REKOD PBD\n\n' +
         k.subjek + ' — ' + k.fullKelas + '\n' + k.label + '\nGuru: ' + k.namaGuru + '\n\n';
-    if (pilih.length) msg += '➕ CIPTA BAHARU: ' + pilih.length + ' topik\n';
+    if (pilih.length) msg += '➕ CIPTA BAHARU: ' + pilih.length + ' rekod' + (k.penilaian.length > 1 ? ' (' + ipPecahan(pilih) + ')' : '') + '\n';
     if (tulis.length) {
         msg += '♻️ TULIS SEMULA: ' + tulis.length + ' topik\n' +
                '   TP lama akan HILANG — tiada undo.\n';
@@ -609,7 +623,7 @@ async function ipSimpan() {
         /* Penilaian yang sudah disahkan penyemak tidak boleh ditulis lagi —
            pagar yang sama seperti rekod.html dan Buku Rekod. */
         const semak = await statusSemakan(k.fullKelas, k.subjek, k.sesi);
-        const kena = (k.penilaian ? [k.penilaian] : ['P1', 'P2'])
+        const kena = k.penilaian.filter(p => [...pilih, ...tulis].some(t => t.pen === p))
             .filter(p => semak[p] && semak[p].status_semak === 'DISEMAK');
         if (kena.length) {
             hideLoading();
@@ -635,14 +649,10 @@ async function ipSimpan() {
             const adaSekarang = new Set();
             semakSnap.forEach(d => {
                 const r = d.data();
-                const bln = parseInt((r.tarikh_string || '').substring(5,7), 10);
-                const dalamTempoh = !k.penilaian
-                    || (k.penilaian === 'P1' && bln >= 1 && bln <= 5)
-                    || (k.penilaian === 'P2' && bln >= 6 && bln <= 10);
-                if (dalamTempoh) adaSekarang.add((r.topik || '') + '|' + (r.sub_topik || ''));
+                adaSekarang.add(ipKunci(tempohTarikh(r.tarikh_string), r.topik, r.sub_topik));
             });
 
-            pilihSah = pilih.filter(t => !adaSekarang.has(t.topik + '|' + t.sub));
+            pilihSah = pilih.filter(t => !adaSekarang.has(ipKunci(t.pen, t.topik, t.sub)));
             const dilangkau = pilih.length - pilihSah.length;
 
             if (dilangkau) {
@@ -671,10 +681,15 @@ async function ipSimpan() {
 
         // Nombor rekod + agihan tarikh hanya diperlukan untuk rekod BAHARU
         let idSenarai = [];
-        let tarikhSenarai = [];
+        const tarikhSenarai = [];
         if (pilihSah.length) {
-            tarikhSenarai = ipAgihTarikh(k.penilaian, pilihSah.length, k.sesi);
-            if (!tarikhSenarai.length) throw new Error('Tempoh ' + k.label + ' bagi sesi ' + k.sesi + ' belum bermula');
+            /* Tarikh diagih dalam penilaian masing-masing. pilihSah tersusun P1
+               dahulu, jadi senarai tarikh sepadan dengan susunannya. */
+            k.penilaian.forEach(p => {
+                const n = pilihSah.filter(t => t.pen === p).length, T = n ? ipAgihTarikh(p, n, k.sesi) : [];
+                if (T.length !== n) throw new Error(IP_PEN[p] + ' bagi sesi ' + k.sesi + ' belum bermula');
+                tarikhSenarai.push(...T);
+            });
             idSenarai = await tempahIdRekod(pilihSah.length);
         }
         /* Dahulu dibaca daripada #inputNamaGuru, medan yang hanya wujud di
@@ -704,7 +719,7 @@ async function ipSimpan() {
 
             kepingan.forEach((t, j) => {
                 const idRekod = idSenarai[i + j];
-                const tarikh  = tarikhSenarai[i + j] || tarikhSenarai[tarikhSenarai.length - 1];
+                const tarikh  = tarikhSenarai[i + j];
                 const ref = db.collection('rekod_pbd').doc();
 
                 batch.set(ref, {
@@ -833,13 +848,14 @@ async function ipBuangJanaan() {
             const r = d.data();
             const g = r.dijana_kumpulan || '(lama)';
             if (!kump[g]) {
-                kump[g] = { id: g, n: 0, ids: [], guru: new Set(), idTanpaGuru: [],
+                kump[g] = { id: g, n: 0, ids: [], unit: new Set(), guru: new Set(), idTanpaGuru: [],
                             subjek: r.subjek || '—', kelas: r.kelas || '—',
                             tahun: r.tahun || '', tarikhAwal: '', tarikhAkhir: '' };
             }
             const k = kump[g];
             k.n += 1;
             k.ids.push(d.id);
+            k.unit.add((r.kelas || '') + '|' + (r.subjek || '') + '|' + ipKunci(tempohTarikh(r.tarikh_string), r.topik, r.sub_topik));
             if (String(r.nama_guru || '').trim()) k.guru.add(r.nama_guru);
             else k.idTanpaGuru.push(d.id);
             const ts = r.tarikh_string || '';
@@ -873,13 +889,11 @@ async function ipBuangJanaan() {
 function ipPaparKumpulan() {
     ipTutup();
 
-    /* Kumpulan yang berkongsi subjek+kelas+tahun ialah tanda janaan berganda
-       (tersilap tekan dua kali) — ditandakan supaya guru nampak. */
+    /* Berganda = kemahiran yang SAMA dalam penilaian yang SAMA dijana oleh dua
+       kumpulan (tersilap tekan dua kali). Dua kumpulan bagi satu kelas yang tidak
+       bertindih ialah janaan sah, cth Penilaian 1 dahulu, kemudian Penilaian 2. */
     const kira = {};
-    ipKumpulan.forEach(k => {
-        const kunci = k.subjek + '|' + k.kelas;
-        kira[kunci] = (kira[kunci] || 0) + 1;
-    });
+    ipKumpulan.forEach(k => k.unit.forEach(u => { kira[u] = (kira[u] || 0) + 1; }));
 
     let h = `
     <div id="ip-overlay" style="position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;
@@ -910,7 +924,7 @@ function ipPaparKumpulan() {
             </tr></thead><tbody>`;
 
     ipKumpulan.forEach((k, i) => {
-        const berganda = kira[k.subjek + '|' + k.kelas] > 1;
+        const berganda = [...k.unit].some(u => kira[u] > 1);
         h += `<tr style="border-bottom:1px solid #f1f5f9;">
             <td style="padding:7px 4px;text-align:center;">
               <input type="checkbox" class="ip-kump" data-i="${i}"

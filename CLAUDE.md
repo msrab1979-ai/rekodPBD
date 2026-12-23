@@ -322,6 +322,10 @@ mencipta rekod untuk setiap topik kosong dalam tempoh dipilih.
 Satu subjek satu darjah boleh ada 40+ subtopik: 40 topik × 33 murid = 1,320
 kemasukan manual, menjadi 33 klik.
 
+- Jenis: Penilaian 1, Penilaian 2, atau **Kedua-dua penilaian** (`ipKonteks.penilaian` = array). Setiap unit
+  ialah penilaian × kemahiran (`ipKunci(pen, topik, sub)`), jadi kedua-dua = dua rekod bagi setiap kemahiran, TP sama.
+  Menggantikan "Semua Tempoh" (2026-12-23), yang mencipta SATU rekod setahun lalu kelihatan tidak lengkap dalam Buku
+  Rekod. Penilaian yang belum bermula atau DISEMAK ditinggalkan dengan mesej; yang satu lagi tetap diisi.
 - Pratonton memaparkan setiap topik; guru boleh buang mana-mana
 - Setiap rekod ditanda `dijana_auto` + `dijana_kumpulan` → ikon 🗑️ "Buang janaan"
 
@@ -357,8 +361,8 @@ Ikon 🗑️ sebelah ⚡ (juga tanpa teks). Rekod dikumpulkan ikut `dijana_kumpu
 (`IP<millis>`) — satu kumpulan = satu kali tekan "Jana". Masa dibaca terus dari
 ID, tiada bacaan tambahan. Guru menanda kumpulan; terbaharu di atas.
 
-Kumpulan yang berkongsi subjek+kelas ditanda **⚠️ berganda** — itu tanda
-tersilap tekan Jana dua kali.
+Kumpulan ditanda **⚠️ berganda** hanya jika kemahiran yang SAMA dalam penilaian yang SAMA dijana dua kali.
+Dua janaan yang tidak bertindih (P1, kemudian P2) adalah sah dan tidak ditanda.
 
 Dahulu ia `prompt()` meminta nama subjek, dan medan kosong bermakna "padam
 janaan SEMUA subjek semua kelas". Jangan kembali ke corak itu: salah eja
