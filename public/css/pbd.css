@@ -218,3 +218,7 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 #dt-isi ul{list-style:none;margin:8px 0 14px;padding:0}#dt-isi li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--garis)}#dt-isi li>p{flex:1 1 320px;min-width:0;overflow-wrap:anywhere}
 #dt-isi li small{display:block;color:var(--sub);font-size:14px}#dt-isi li.sorok>p{color:var(--sub)}#dt-isi li.dt-kump{font-weight:700;background:var(--lembut);padding:8px 12px;border:0;margin-top:10px}
 .dt-butang{display:flex;flex-wrap:wrap;gap:8px}.dt-butang .btn{padding:0 14px}.dt-edit{flex:1 1 100%;display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--pudar);border-radius:10px}.dt-edit .pautan{color:var(--utama);font-weight:600}
+
+/* ── Pendaftaran kelas tahun hadapan ── */
+#s-depan{margin-bottom:24px}#s-depan .nota{margin:0;font-size:17px}#h-kelas{margin:0 0 12px}.cip-lihat{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cip-lihat span{padding:5px 14px;border-radius:18px;background:#fff;font-weight:600;font-size:16px}
+.enam button:disabled:not([class^=tp]){opacity:.4;cursor:default}

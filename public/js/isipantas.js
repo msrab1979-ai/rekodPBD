@@ -200,7 +200,9 @@ async function ipJana() {
     showLoading('Menyemak topik dan murid...');
     try {
         const sesi = await dapatkanTahunSemasa();
-        simpanNamaGuru(namaGuru);
+        if (!namaGuruTersimpan()) simpanNamaGuru(namaGuru);   // nama peranti menentukan siapa boleh mengisi
+        const sekat = await daftarSekat(sesi, fullKelas, subjek, namaGuru);
+        if (sekat) { hideLoading(); showToast(sekat, 'error'); return; }
 
         // Serentak — elak menunggu berturutan
         const [semak, snapTopik, snapRekod, snapMurid] = await Promise.all([
@@ -626,13 +628,14 @@ async function ipSimpan() {
         const semak = await statusSemakan(k.fullKelas, k.subjek, k.sesi);
         const kena = k.penilaian.filter(p => [...pilih, ...tulis].some(t => t.pen === p))
             .filter(p => semak[p] && semak[p].status_semak === 'DISEMAK');
-        if (kena.length) {
+        const sekat = await daftarSekat(k.sesi, k.fullKelas, k.subjek, k.namaGuru);
+        if (kena.length || sekat) {
             hideLoading();
             if (btnSimpan) {
                 btnSimpan.disabled = false; btnSimpan.style.opacity = '';
                 btnSimpan.style.cursor = 'pointer'; btnSimpan.textContent = '✓ Simpan';
             }
-            showToast('🔒 ' + kena.join(' dan ') + ' sudah disahkan penyemak. Tiada rekod ditulis.', 'error');
+            showToast(sekat ? '🔒 ' + sekat : '🔒 ' + kena.join(' dan ') + ' sudah disahkan penyemak. Tiada rekod ditulis.', 'error');
             return;
         }
 
@@ -974,6 +977,14 @@ function ipKiraKumpulan() {
 
 /* Baiki rekod lama yang tersimpan tanpa nama guru. Hanya medan nama_guru yang
    KOSONG diisi; TP, tarikh, dan nama yang sudah ada tidak disentuh. */
+/* '' jika guru ini memegang setiap kelas dan subjek dalam janaan yang ditanda. */
+async function ipSekatKumpulan(dipilih, nama) {
+    const sesi = await dapatkanTahunSemasa(), unik = new Set();
+    dipilih.forEach(k => k.unit.forEach(u => unik.add(u.split('|').slice(0, 2).join('|'))));
+    for (const u of unik) { const [kelas, subjek] = u.split('|'), s = await daftarSekat(sesi, kelas, subjek, nama); if (s) return s; }
+    return '';
+}
+
 async function ipIsiNamaGuru() {
     const dipilih = ipKumpulan.filter(k => k.pilih);
     const ids = [];
@@ -988,6 +999,8 @@ async function ipIsiNamaGuru() {
 
     showLoading('Mengisi nama guru...');
     try {
+        const sekat = await ipSekatKumpulan(dipilih, nama);
+        if (sekat) { hideLoading(); showToast(sekat, 'error'); return; }
         for (let i = 0; i < ids.length; i += 100) {
             const batch = db.batch();
             ids.slice(i, i + 100).forEach(id => batch.update(db.collection('rekod_pbd').doc(id),
@@ -1021,6 +1034,8 @@ async function ipBuangPilihan() {
 
     showLoading('Membuang ' + jumlah + ' rekod...');
     try {
+        const sekat = await ipSekatKumpulan(dipilih, namaGuruTersimpan());
+        if (sekat) { hideLoading(); showToast(sekat, 'error'); return; }
         const semua = [];
         dipilih.forEach(k => k.ids.forEach(id => semua.push(id)));
 

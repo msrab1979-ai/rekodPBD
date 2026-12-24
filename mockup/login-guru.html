@@ -11,7 +11,7 @@
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.4 'Atkinson Hyperlegible Next','Segoe UI',Verdana,sans-serif;overflow-x:clip}
 h1,h2,h3,p{margin:0}
 a{color:var(--utama)}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled{cursor:default}
 :focus-visible{outline:3px solid #e08a1e;outline-offset:2px}
@@ -23,6 +23,7 @@ button:disabled{cursor:default}
 .btn:disabled{opacity:.6}
 label{font-size:14px;color:var(--sub);display:flex;flex-direction:column;gap:3px}
 input:not([type=checkbox]),select{height:44px;width:100%;min-width:0;border:1px solid #7a879c;border-radius:8px;padding:0 10px;font-size:16px;color:var(--ink);background:#fff}
+textarea{display:block;width:100%;min-width:0;min-height:44px;border:1px solid #7a879c;border-radius:8px;padding:9px 10px;font-size:16px;line-height:1.5;background:#fff;resize:none;overflow:hidden}
 .lebar{max-width:1240px;margin:0 auto}
 .tepi{padding-left:max(clamp(16px,2.3vw,32px),env(safe-area-inset-left));padding-right:max(clamp(16px,2.3vw,32px),env(safe-area-inset-right))}
 .kecil{font-size:14px;color:var(--sub)}
@@ -58,6 +59,20 @@ input:not([type=checkbox]),select{height:44px;width:100%;min-width:0;border:1px 
 .tanya h1{font-size:clamp(30px,3.6vw,44px);line-height:1.1;text-wrap:balance}.tanya p{font-size:18px;max-width:52ch}
 .tanya .btn{min-height:54px;font-size:18px;padding:0 28px}
 .tanya form{display:flex;flex-wrap:wrap;gap:10px;width:100%;max-width:620px}.tanya input:not([type=checkbox]){flex:1 1 280px;width:auto;height:54px;font-size:18px;text-transform:uppercase}.tanya input::placeholder{text-transform:none}
+/* Header halaman utama sahaja: foto guru mengajar, kertas pentaksiran, graf TP. Rasmi, bukan kartun (keputusan pengguna).
+   Hiasan (aria-hidden). Di kanan teks pada skrin lebar, jalur di bawah teks pada telefon dan tablet. */
+.utama-atas{position:relative;isolation:isolate;overflow:hidden}
+.hiasan{position:absolute;top:0;bottom:0;right:max(0px,calc(50% - 760px));width:min(66%,920px);z-index:-1;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 13%,#000 38%);mask-image:linear-gradient(90deg,transparent 13%,#000 38%)}
+.hiasan img{position:absolute;top:0;width:112%;max-width:none;left:-12%;height:100%;object-fit:cover;object-position:50% 0}
+.hiasan::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,59,54,.94) 0,rgba(11,59,54,.82) 52px,rgba(11,59,54,0) 125px)}
+.helaian{position:absolute;z-index:1;right:2.5%;bottom:-34px;width:38.5%;height:auto;filter:drop-shadow(0 6px 14px rgba(8,30,28,.38))}
+.helaian text{font:8.5px 'Atkinson Hyperlegible Next','Segoe UI',Verdana,sans-serif;fill:#45526a}
+.helaian .t{font-size:13px;font-weight:700;fill:#16243a}.helaian .k{font-size:8.2px;fill:#16243a}.helaian .b{font-weight:700;font-size:10px}
+.helaian .s{font-size:9.5px;fill:#16243a}.helaian .j{font:italic 15px 'Bradley Hand','Segoe Print','Comic Neue',cursive;fill:#1d3f9a}
+.kredit-foto{margin:0;padding-bottom:18px;font-size:12px;color:var(--sub)}.kredit-foto .lebar{display:block}.kredit-foto a{color:inherit}
+@media(min-width:981px){.utama-atas .tanya{max-width:46%;min-height:270px;justify-content:center}}
+@media(min-width:1520px){.hiasan{-webkit-mask-image:linear-gradient(90deg,transparent 13%,#000 38%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent 13%,#000 38%,#000 93%,transparent)}.helaian{right:5%;width:35%}}
+@media(max-width:980px){.utama-atas{padding-bottom:min(54vw,360px)}.utama-atas .tanya{padding-bottom:18px}.hiasan{top:auto;right:0;width:100%;height:min(54vw,360px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 26%);mask-image:linear-gradient(180deg,transparent,#000 26%)}.hiasan::after{background:none}.hiasan img{width:124%;left:-24%}.helaian{right:2%;bottom:-5%;width:min(44%,400px)}}
 .isi{padding-top:clamp(20px,2.6vw,32px);padding-bottom:48px}.isi>.lebar{display:flex;flex-direction:column;gap:34px}.isi h2{font-size:22px;margin-bottom:12px}
 #amaran:empty{display:none}#amaran .nota:last-child{margin:0}
 .grid-kelas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:16px}
@@ -156,23 +171,25 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 .kem-pilih h1{font-size:clamp(20px,2vw,25px);line-height:1.25;margin-top:14px;max-width:62ch}
 .soal{margin-top:24px}.soal h2{font-size:clamp(25px,2.8vw,34px);line-height:1.15}.soal p{color:var(--sub);font-size:17px;margin-top:4px}
 .kecil-soal h2{font-size:22px}.kecil-soal p{font-size:16px}
-.tp-enam{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px;max-width:520px}.tp-enam button{border:1px solid;border-radius:8px;min-height:44px;padding:0;font-size:18px}.tp-enam span{display:none}
-.tp-enam.besar{gap:12px;max-width:none;margin-top:20px}.tp-enam.besar button{min-height:132px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.tp-enam.besar b{font-size:46px;line-height:1}.tp-enam.besar span{display:block;font-size:17px}
+.tp-enam{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:8px;margin-top:12px;max-width:calc(var(--n,6)*88px)}.tp-enam button{border:1px solid;border-radius:8px;min-height:44px;padding:0;font-size:18px}.tp-enam span{display:none}
+.tp-enam.besar{gap:12px;max-width:none;margin-top:20px}.tp-enam.besar button{min-height:84px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.tp-enam.besar b{font-size:32px;line-height:1}.tp-enam.besar span{display:block;font-size:17px}
 .tp-enam button:not(:disabled):hover{box-shadow:0 0 0 4px #f5b54a}
 .soal-lain{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}.soal-lain .btn{min-height:52px}
-.murid-kad{columns:4 250px;column-gap:14px;margin-top:14px}
-.mrd{position:relative;break-inside:avoid;display:flex;align-items:center;gap:10px;height:46px;margin-bottom:6px;padding:0 6px 0 12px;border:1px solid #9fb0c4;border-radius:8px;background:#fff}
-.mrd>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mrd>b{flex:none;min-width:54px;height:34px;padding:0 22px 0 10px;border:1px solid;border-radius:6px;display:grid;place-items:center;font-size:18px;position:relative}.mrd>b.tp0{font-size:15px;font-weight:600;color:var(--sub)}
-.mrd>b::after{content:"";position:absolute;right:8px;top:13px;border:4.5px solid transparent;border-top:6px solid currentColor;border-bottom:0}
-.mrd select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0 12px}.mrd select:disabled{cursor:default}
-.mrd:hover{border-color:var(--utama);background:var(--pudar)}.mrd:focus-within{outline:3px solid #e08a1e;outline-offset:1px}.mrd.beza{border:2px solid var(--ink);padding:0 5px 0 11px}
+.isi-jad{width:100%;border-collapse:collapse;margin-top:18px}.isi-jad thead th{position:sticky;top:var(--atas,0);z-index:2;background:#fff;box-shadow:inset 0 -2px var(--ink);text-align:left;font-size:14px;color:var(--sub);padding:10px 8px}
+.isi-jad td,.isi-jad tbody th{border-bottom:1px solid var(--garis);padding:6px 8px;vertical-align:middle;text-align:left}.isi-jad tbody th{font-weight:600;line-height:1.25;min-width:150px}.isi-jad td:first-child{width:44px;color:var(--sub)}
+.isi-jad td:nth-child(3){width:calc(16px + var(--n,6)*50px)}.isi-jad td:nth-child(4){width:178px}.isi-jad td:last-child{width:34%}
+.isi-jad .enam{border-radius:8px;user-select:none}.isi-jad .enam button{height:42px}.isi-jad .enam button:not([class^=tp]):not(:disabled):hover{background:#fdf0dc;border-color:#e08a1e}.isi-jad button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.isi-jad .beza{background:#fdf6e8}
+.kuasa{font-weight:600;white-space:nowrap;color:var(--sub)}.kuasa.ya{color:var(--utama)}.kuasa.belum{color:var(--awas)}
+.medan textarea{white-space:pre-wrap;max-height:120px;overflow-y:auto}
+/* Skala 3 TP: tahap tertinggi mesti kelihatan tinggi, bukan kelabu tahap pertengahan */
+#buku[data-maks="3"]{--n:3}#buku[data-maks="4"]{--n:4}#buku[data-maks="3"] .tp3{background:#2f6db5;color:#fff;border-color:#2f6db5}
 .salin{flex-direction:row;align-items:center;gap:12px;margin-top:14px;padding:12px 16px;border-radius:10px;background:var(--pudar);color:var(--ink);font-size:17px;cursor:pointer}.salin input{flex:none;width:24px;height:24px;accent-color:var(--utama)}
 .butir{margin-top:10px;border:0}.butir summary{min-height:44px;font-weight:400;color:var(--sub);text-decoration:underline;justify-content:flex-start}.butir .medan{margin-bottom:8px}
 .mudah-kaki{position:sticky;bottom:0;z-index:3;background:#fff;border-top:1px solid #c3ccd9;padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}.mudah-kaki .mudah-dlm{display:flex;align-items:center;gap:12px}
 .mudah-kaki .btn{min-height:54px;white-space:nowrap}.mudah-kaki .btn:last-child{font-size:18px;min-width:230px}
 .ringkas{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--sub)}.ringkas b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;margin-right:6px}
-@media(max-width:760px){.mudah{padding-top:14px}.kem-pilih h1{font-size:19px}.soal{margin-top:18px}.tp-enam.besar{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.tp-enam.besar button{min-height:92px}.tp-enam.besar b{font-size:36px}.soal-lain .btn{width:100%}.mrd{height:50px}
+@media(max-width:760px){.mudah{padding-top:14px}.kem-pilih h1{font-size:19px}.soal{margin-top:18px}.tp-enam.besar{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.tp-enam.besar button{min-height:72px}.tp-enam.besar b{font-size:28px}.soal-lain .btn{width:100%}.isi-jad,.isi-jad tbody{display:block}.isi-jad thead,.isi-jad td:first-child{display:none}.isi-jad tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--garis)}.isi-jad tr.beza{margin:0 -8px;padding:12px 8px}.isi-jad td,.isi-jad tbody th{border:0;padding:0;width:auto!important}.isi-jad td:nth-child(4){grid-area:1/2}.isi-jad td:nth-child(3),.isi-jad td:last-child{grid-column:1/-1}.isi-jad .enam button{height:46px}.kuasa{font-size:14px}
 .mudah-kaki .mudah-dlm{flex-wrap:wrap;gap:8px}.ringkas{flex:1 1 100%;font-size:14px;gap:4px 12px}.ringkas b{width:22px;height:22px;margin-right:4px}.mudah-kaki .btn{min-height:50px;padding:0 14px}.mudah-kaki .btn:last-child{flex:1;min-width:0;font-size:17px}}
 
 /* ── Halaman utama: langkah dan pemilih kelas ── */
@@ -193,6 +210,22 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 .bar-pilih{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:12px;background:#fff;border-top:1px solid #c3ccd9;padding:12px 0 max(12px,env(safe-area-inset-bottom))}.bar-pilih span{flex:1;font-size:17px;font-weight:600}.bar-pilih .btn{min-height:54px;font-size:18px}.bar-pilih .utama{min-width:min(220px,40vw)}
 @media(max-width:600px){.baris-tahun{grid-template-columns:1fr;gap:6px}.baris-tahun>b{padding:0}.kerja a{min-height:78px}}
 .baris-tahun .btn small{display:block;font-size:13px;font-weight:400;line-height:1.2;overflow-wrap:anywhere}.baris-tahun .btn:disabled{opacity:1;background:var(--lembut);border-color:#c3ccd9;color:var(--sub);cursor:not-allowed}.baris-tahun .btn:disabled:hover{background:var(--lembut)}
+
+.erti-tp{margin-top:10px;border:0}.erti-tp summary{min-height:44px;font-weight:400;color:var(--sub);text-decoration:underline;justify-content:flex-start}.erti-tp ol{list-style:none;margin:0;padding:0}.erti-tp li{padding:5px 0;line-height:1.45}.erti-tp p{margin:8px 0;color:var(--sub);font-size:15px}
+
+/* ── Topik dan kemahiran ── */
+.dt-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end;max-width:900px}#dt-sukatan{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}#dt-sukatan:empty{display:none}#dt-sukatan [aria-pressed=true]{background:var(--utama);color:#fff}
+#dt-isi{display:flex;flex-direction:column;gap:12px;align-items:stretch}#dt-isi>.btn{align-self:flex-start}.dt-tajuk h2{margin:0}.dt-tajuk p{color:var(--sub)}#dt-isi .nota{margin:0}
+#dt-isi details{border:1.5px solid #c3ccd9;border-radius:12px;padding:0 16px}#dt-isi details[open]{padding-bottom:16px;border-color:var(--utama)}
+#dt-isi summary{min-height:56px;padding:10px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 16px;cursor:pointer;font-size:18px}#dt-isi summary span{font-size:15px;color:var(--sub)}#dt-isi summary::-webkit-details-marker{display:none}
+#dt-isi summary b::before{content:"›";display:inline-block;width:20px;color:var(--utama)}#dt-isi [open]>summary b::before{transform:rotate(90deg) translateX(2px)}
+#dt-isi ul{list-style:none;margin:8px 0 14px;padding:0}#dt-isi li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--garis)}#dt-isi li>p{flex:1 1 320px;min-width:0;overflow-wrap:anywhere}
+#dt-isi li small{display:block;color:var(--sub);font-size:14px}#dt-isi li.sorok>p{color:var(--sub)}#dt-isi li.dt-kump{font-weight:700;background:var(--lembut);padding:8px 12px;border:0;margin-top:10px}
+.dt-butang{display:flex;flex-wrap:wrap;gap:8px}.dt-butang .btn{padding:0 14px}.dt-edit{flex:1 1 100%;display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--pudar);border-radius:10px}.dt-edit .pautan{color:var(--utama);font-weight:600}
+
+/* ── Pendaftaran kelas tahun hadapan ── */
+#s-depan{margin-bottom:24px}#s-depan .nota{margin:0;font-size:17px}#h-kelas{margin:0 0 12px}.cip-lihat{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cip-lihat span{padding:5px 14px;border-radius:18px;background:#fff;font-weight:600;font-size:16px}
+.enam button:disabled:not([class^=tp]){opacity:.4;cursor:default}
 /* Akaun guru — dipakai dalam admin.html (dan mockup) */
 #ag,#kg{color:#16243a;font-size:16px;line-height:1.4}
 #ag p,#kg p{margin:0}#ag h3,#kg h3{margin:0;font-size:22px}
@@ -212,7 +245,7 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 #kg{margin-bottom:36px}#kg h3+p{margin-top:6px}.kg-guru{border:1px solid #9fb0c4;border-radius:10px;margin-top:12px;overflow:hidden}
 .kg-atas{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 14px;background:#eef1f5}.kg-atas>b{font-size:18px}
 .kg-guru ul{list-style:none;margin:0;padding:0 14px}.kg-guru li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #d5dce6}.kg-guru li:first-child{border:0}
-.kg-guru li b{font-weight:600}.kg-guru li span{display:block;font-size:14px;color:#a83a06;font-weight:600}.kg-guru li.silap{margin:0 -14px;padding:7px 14px;background:#fdf0dc}
+.kg-guru li b{font-weight:600}
 .ag-btn.bahaya{border-color:#a83a06;color:#a83a06}.ag-btn.penuh{background:#a83a06;color:#fff}.kg-kosong{padding:20px 0}
 #kg-tanya,#ag-tanya{border:0;border-radius:14px;padding:24px;width:min(460px,calc(100vw - 32px));color:#16243a}#kg-tanya::backdrop,#ag-tanya::backdrop{background:rgba(11,59,54,.55)}#kg-tanya form,#ag-tanya form{display:flex;flex-direction:column;gap:14px}.kg-butang{display:flex;gap:10px;justify-content:flex-end}
 #ag-tanya h3,#ag-tanya p{margin:0}#ag-tanya .kg-butang{flex-wrap:wrap}
@@ -221,6 +254,19 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 #ag-tambah{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-top:16px}#ag-tambah label{font-size:14px;font-weight:600;min-width:0}
 #ag-tambah input{display:block;width:100%;height:44px;margin-top:4px;border:1px solid #7a879c;border-radius:8px;padding:0 12px;font:inherit;font-size:16px;font-weight:400;background:#fff;box-sizing:border-box}
 @media(max-width:600px){#ag-tambah{grid-template-columns:minmax(0,1fr)}.ag-super .ag-baris{grid-template-columns:minmax(0,1fr) auto}}
+/* Tetapan TP */
+#tt{color:#16243a;font-size:16px;line-height:1.4}#tt h3{margin:0;font-size:22px}#tt p{margin:6px 0 0}
+.tt-atas{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}.tt-atas>div{flex:1 1 300px}.tt-atas label{font-size:14px;font-weight:600}
+#tt select{display:block;height:44px;width:100%;border:1px solid #7a879c;border-radius:8px;padding:0 10px;font:inherit;font-size:16px;font-weight:400;background:#fff;color:inherit}.tt-atas select{min-width:120px;margin-top:4px}#tt select:disabled{background:#eef1f5;color:#45526a}
+.tt-jad{width:100%;border-collapse:collapse;margin:16px 0}#tt .tt-jad th,#tt .tt-jad td{padding:7px 12px 7px 0;text-align:left;border:0;border-bottom:1px solid #d5dce6;background:none;color:inherit;text-transform:none;font-size:16px}#tt .tt-jad thead{background:none}#tt .tt-jad thead th{font-size:14px;color:#45526a;border-bottom:2px solid #16243a}
+.tt-jad th span{display:block;font-size:14px;font-weight:400;color:#45526a}.tt-jad td{width:32%}
+
+/* Tetapan pendaftaran kelas */
+#kt{color:#16243a;font-size:16px;line-height:1.4;margin-bottom:36px}#kt h3{margin:0;font-size:22px}#kt h4{margin:22px 0 0;font-size:18px}#kt p{margin:6px 0 0}
+#kt select{height:44px;border:1px solid #7a879c;border-radius:8px;padding:0 10px;font:inherit;font-size:16px;background:#fff;color:inherit}.kt-awal{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:16px;font-weight:600}
+#kt-borang{display:grid;grid-template-columns:2fr 1.2fr 1.4fr 1fr auto;gap:12px;align-items:end;margin-top:14px}#kt-borang label{font-size:14px;font-weight:600;min-width:0}#kt-borang select{display:block;width:100%;margin-top:4px;font-weight:400}
+.kt-had{list-style:none;margin:14px 0 0;padding:0}.kt-had li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 20px;align-items:center;padding:9px 0;border-bottom:1px solid #d5dce6}.kt-had li.kg-kosong{display:block}.kt-had span{display:block;color:#45526a;font-size:15px}
+@media(max-width:760px){#kt-borang{grid-template-columns:1fr 1fr}#kt-borang label:first-child,#kt-borang button{grid-column:1/-1}}
 
 .jalur{background:var(--emas);color:var(--ink);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
 .jalur .suis{background:#fff}.jalur .suis button{color:var(--ink)}.jalur .suis button[aria-pressed=true]{background:var(--tua);color:#fff}
@@ -231,23 +277,26 @@ body{background:var(--tua);min-height:100vh}#v-buku,#v-kelas{min-height:100vh}#v
 <div id="toast-container" aria-live="polite"></div>
 <main class="pentas">
 <div class="log-kad" id="v-log"><h1>Rekod PBD</h1><p class="kecil">SK Sultan Ismail</p><div id="log-isi" aria-live="polite"></div></div>
-<div class="helaian" id="v-admin" hidden><div id="kg"></div><div id="ag"></div></div>
+<div class="helaian" id="v-admin" hidden><div id="kt"></div><div id="kg"></div><div id="ag"></div></div>
 </main>
 <div id="v-kelas" style="background:#fff" hidden><div id="laman">
-<header class="atas tepi"><div class="lebar">
+<header class="atas tepi utama-atas"><div class="hiasan" aria-hidden="true"><img src="img/guru-mengajar.webp" alt="" width="1600" height="851">
+  <svg class="helaian" viewBox="0 0 436 330"><g transform="translate(8 14)"><rect width="204" height="160" rx="5" fill="#fff"/><text x="16" y="22" class="t">Taburan TP murid</text><text x="16" y="34">SK Sultan Ismail, sesi 2026</text><path d="M16 65h172M16 88h172M16 111h172" stroke="#e1e6ed"/><path d="M16 134.5h172" stroke="#7a879c"/><rect x="22" y="132.5" width="18" height="1.5" fill="#a83a06"/><text x="31" y="147" text-anchor="middle">TP1</text><rect x="50" y="132.5" width="18" height="1.5" fill="#f0a868"/><text x="59" y="147" text-anchor="middle">TP2</text><rect x="78" y="128.0" width="18" height="6.0" fill="#b9c8d8"/><text x="87" y="147" text-anchor="middle">TP3</text><rect x="106" y="99.0" width="18" height="35.0" fill="#a9c9ec"/><text x="115" y="147" text-anchor="middle">TP4</text><rect x="134" y="42.0" width="18" height="92.0" fill="#2f6db5"/><text x="143" y="147" text-anchor="middle">TP5</text><rect x="162" y="117.0" width="18" height="17.0" fill="#14325c"/><text x="171" y="147" text-anchor="middle">TP6</text></g><g transform="translate(217 66) rotate(4)"><rect x="5" y="4" width="212" height="300" fill="#e9edf1"/><rect width="212" height="300" fill="#fff"/><text x="106" y="22" text-anchor="middle" class="k">SEKOLAH KEBANGSAAN SULTAN ISMAIL</text><text x="106" y="35" text-anchor="middle" class="k b">PENTAKSIRAN BILIK DARJAH</text><text x="106" y="47" text-anchor="middle" class="k">PBD TAHUN 4</text><path d="M16 55h180" stroke="#16243a"/><text x="20" y="70">Nama:</text><path d="M46 71h74" stroke="#9aa5b5" stroke-width=".7"/><text x="128" y="70">Kelas:</text><path d="M152 71h42" stroke="#9aa5b5" stroke-width=".7"/><text x="20" y="92" class="s">1.</text><text x="34" y="92" class="s">3 456 + 2 187 =</text><path d="M34 115h118" stroke="#9aa5b5" stroke-width=".7"/><text x="44" y="111" class="j">5 643</text><path d="M168 104l5 7 12-17" fill="none" stroke="#c8201c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="20" y="134" class="s">2.</text><text x="34" y="134" class="s">8 × 125 =</text><path d="M34 157h118" stroke="#9aa5b5" stroke-width=".7"/><text x="44" y="153" class="j">1 000</text><path d="M168 146l5 7 12-17" fill="none" stroke="#c8201c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="20" y="176" class="s">3.</text><text x="34" y="176" class="s">Tulis 7/10 sebagai perpuluhan.</text><path d="M34 199h118" stroke="#9aa5b5" stroke-width=".7"/><text x="44" y="195" class="j">0.7</text><path d="M168 188l5 7 12-17" fill="none" stroke="#c8201c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="20" y="218" class="s">4.</text><text x="34" y="218" class="s">9 000 − 4 350 =</text><path d="M34 241h118" stroke="#9aa5b5" stroke-width=".7"/><text x="44" y="237" class="j">4 650</text><path d="M168 230l5 7 12-17" fill="none" stroke="#c8201c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
+<div class="lebar">
   <div class="menu"><b>Rekod PBD, SK Sultan Ismail</b><span id="siapa"></span></div>
   <ol class="langkah" id="langkah" aria-label="Langkah mengisi PBD"></ol>
   <div class="tanya" id="tanya"></div>
 </div></header>
 <main class="isi tepi"><div class="lebar">
   <div id="amaran"></div>
-  <section id="s-kelas" aria-label="Kelas saya"><div class="grid-kelas" id="senarai"></div></section>
+  <section id="s-depan" aria-label="Daftar kelas tahun hadapan" hidden></section>
+  <section id="s-kelas" aria-label="Kelas saya"><h2 id="h-kelas" hidden></h2><div class="grid-kelas" id="senarai"></div></section>
   <section id="s-pilih" aria-label="Pilih kelas dan subjek" hidden></section>
   <section id="s-lain"><h2>Kerja lain</h2><div class="kerja">
-    <a href="analisa.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8.5 16v-4M13 16V8M17.5 16v-6"/></svg><b>Lihat pencapaian</b><span>Graf TP setiap kelas dan murid</span></a>
-    <a href="helper-pbd.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v5h16v-5"/></svg><b>Hantar ke SPPB</b><span>Pindahkan TP ke sistem KPM</span></a>
+    <a href="analisa.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8.5 16v-4M13 16V8M17.5 16v-6"/></svg><b>Analisa PBD</b><span>Graf TP setiap kelas dan murid</span></a>
+    <a href="helper-pbd.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v5h16v-5"/></svg><b>PBD Helper</b><span>Pindahkan TP ke SPPB (KPM)</span></a>
     <a href="rekod.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6"/><path d="M7 17H4V9h16v8h-3"/><path d="M7 14h10v7H7z"/></svg><b>Cetak rekod</b><span>Simpan sebagai PDF atau padam</span></a>
-    <a href="pengurusan-murid.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5a3.5 3.5 0 0 1 0 6.5M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/></svg><b>Senarai murid</b><span>Tambah atau betulkan nama</span></a>
+    <a href="pengurusan-murid.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5a3.5 3.5 0 0 1 0 6.5M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/></svg><b>Pengurusan murid</b><span>Tambah atau betulkan nama</span></a>
     <a href="daftar-topik.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg><b>Topik dan kemahiran</b><span>Tambah topik yang tiada</span></a>
   </div></section>
   <section id="s-admin"><h2>Untuk pentadbir</h2><div class="kerja">
@@ -255,6 +304,7 @@ body{background:var(--tua);min-height:100vh}#v-buku,#v-kelas{min-height:100vh}#v
     <a href="admin.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><b>Tetapan sistem</b><span>Subjek, kelas, akaun guru</span></a>
   </div></section>
 </div></main>
+<p class="kredit-foto tepi"><span class="lebar">Foto: <a href="https://commons.wikimedia.org/wiki/File:Maths_Tutor.jpg" rel="noopener">Maths Tutor</a>, Preply.com Images, <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a>, dipotong, warna dan tulisan pada papan diubah.</span></p>
 <dialog id="d-buang" aria-labelledby="db-tajuk"><form method="dialog"><h2 id="db-tajuk"></h2><p id="db-isi"></p><div class="kaki-dialog"><button class="btn" value="">Batal</button><button class="btn awas" value="ya">Buang kelas</button></div></form></dialog>
 </div></div>
 <div id="v-buku" hidden><div id="buku"></div></div>
@@ -466,15 +516,60 @@ function esc(s) {
 /* config.tahunSemasa ialah suis tahun. JANGAN guna new Date().getFullYear()
    untuk tahun_rekod: pada Januari kalendar sudah bertukar sedangkan sekolah
    mungkin masih melengkapkan sesi lama. */
-let _janjiSesi = null;
+let _janjiSesi = null, _skalaTP = {}, _tetapanDaftar = {};   // _tetapanDaftar: lihat daftar-kelas.js
 function dapatkanTahunSemasa() {
     if (!_janjiSesi) {
         _janjiSesi = firestoreRetry(() => db.collection('config').doc('system_settings').get())
-            .then(d => String((d.exists && d.data().tahunSemasa) || new Date().getFullYear()))
+            .then(d => { const c = (d.exists && d.data()) || {}; _skalaTP = c.skalaTP || {}; _tetapanDaftar = c.daftar || {}; return String(c.tahunSemasa || new Date().getFullYear()); })
             .catch(e => { _janjiSesi = null; throw e; });
     }
     return _janjiSesi;
 }
+
+// ============================================================================
+// SKALA TP — berapa TP, dan TP berapa dikira menguasai. SATU sumber sahaja.
+// ----------------------------------------------------------------------------
+// Tahun 1 mulai 2027 (KP2027): TP1 Tahu, TP2 Faham, TP3 Buat. Tahun lain: 1–6.
+// Pentadbir menetapkannya ikut sesi dan Tahun (js/tetapan-tp.js), disimpan dalam
+// config/system_settings.skalaTP = { '2027': { SATU: { maks: 3, lulus: 3 } } }.
+// Setiap rekod baharu menyimpan tp_maks dan tp_lulus, jadi rekod lama sentiasa
+// dibaca dengan skala asalnya. JANGAN tulis 1–6 atau `tp >= 3` terus dalam halaman.
+// ============================================================================
+const TP_NAMA = { 3: ['', 'Tahu', 'Faham', 'Buat'], 4: ['', 'Tahu', 'Faham', 'Buat', 'Amal'],
+                  6: ['', 'Tahu', 'Faham', 'Boleh buat', 'Sistematik', 'Tekal', 'Kreatif'] };
+/* Tafsiran RASMI, disalin perkataan demi perkataan. JANGAN ubah ayatnya.
+   6: Panduan Pelaksanaan PBD Edisi ke-2 (KPM, 2019), Jadual 3.1.
+   3 dan 4: Dokumen Kurikulum KP2027 (Matematik Tahun 1), Jadual 8 dan 9.
+   KPM menamakan TP hanya dalam skala 3 dan 4. Nama pendek skala 6 di atas ialah kata
+   kunci daripada Jadual 3.1, bukan nama rasmi. "Beradab, Terpuji, Mithali" serta
+   "Cemerlang, Baik, Sederhana, Lemah" TIADA dalam panduan itu sebagai nama TP. */
+const TP_TAFSIR = {
+    3: ['', 'Murid boleh menyatakan sesuatu perkara dengan beradab berasaskan pengetahuan dan kemahiran',
+        'Murid boleh menerangkan sesuatu perkara dengan beradab berasaskan pengetahuan dan kemahiran',
+        'Murid boleh membuat sesuatu perkara dengan beradab berasaskan pengetahuan dan kemahiran'],
+    6: ['', 'Murid tahu perkara asas atau boleh melakukan kemahiran asas atau memberi respons terhadap perkara yang asas',
+        'Murid menunjukkan kefahaman dengan menjelaskan sesuatu perkara yang dipelajari dalam bentuk komunikasi',
+        'Murid menggunakan pengetahuan untuk melaksanakan sesuatu kemahiran atau tugasan pada suatu situasi',
+        'Murid menggunakan pengetahuan dan melaksanakan sesuatu kemahiran atau tugasan iaitu mengikut prosedur atau secara analitik dan sistematik',
+        'Murid menggunakan pengetahuan dan melaksanakan sesuatu kemahiran atau tugasan pada situasi baharu dengan mengikut prosedur atau secara analitik dan sistematik serta tekal dan bersikap positif',
+        'Murid berupaya menggunakan pengetahuan dan kemahiran sedia ada untuk digunakan pada situasi baharu secara analitik, sistematik, bersikap positif, kreatif dan inovatif dalam penghasilan idea baharu serta boleh dicontohi']
+};
+TP_TAFSIR[4] = [...TP_TAFSIR[3], 'Murid boleh mengamalkan perlakuan dengan beradab berasaskan pengetahuan dan kemahiran dalam kehidupannya secara kreatif dan inovatif'];
+const _skala = (maks, lulus) => ({ maks, lulus, nama: TP_NAMA[maks], erti: TP_TAFSIR[maks], nom: Array.from({ length: maks }, (_, i) => i + 1) });
+/* Panggil selepas `await dapatkanTahunSemasa()`: tetapan dibaca bersama-samanya. */
+function skalaTP(sesi, tahun) {
+    const x = (_skalaTP[sesi] || {})[tahun];
+    if (x && TP_NAMA[x.maks] && x.lulus >= 1 && x.lulus <= x.maks) return _skala(x.maks, x.lulus);
+    return tahun === 'SATU' && +sesi >= 2027 ? _skala(3, 3) : _skala(6, 3);
+}
+/* Skala satu rekod sedia ada. Rekod tanpa tp_maks (sebelum ciri ini) ikut sesinya. */
+function skalaRekod(r) {
+    return TP_NAMA[r.tp_maks] ? _skala(r.tp_maks, r.tp_lulus || 3) : skalaTP(r.tahun_rekod, r.tahun || String(r.kelas || '').split(' ')[0]);
+}
+/* Nombor warna 1–6: tahap tertinggi skala pendek mesti kelihatan tinggi. */
+const warnaTP = (v, maks) => maks === 3 ? [0, 1, 3, 5][v] || 0 : v;
+/* Sama, tetapi 1–2 (merah, jingga) hanya bagi BELUM menguasai: untuk Analisa dan Semakan */
+const warnaStatus = (v, sk) => !v ? 0 : v < sk.lulus ? Math.min(v, 2) : Math.max(3, warnaTP(v, sk.maks));
 
 /* Sesi bermula 2026. config.tahunList menyimpan darjah (SATU–ENAM), bukan sesi. */
 function senaraiSesi(tahunSemasa) {
@@ -511,7 +606,20 @@ function tarikhLalai(penilaian, sesi) {
     return tarikhTempatan(d);
 }
 
-function penguasaanTP(tp) { return tp >= 3 ? 'Menguasai' : 'Belum Menguasai'; }
+function penguasaanTP(tp, lulus) { return tp >= lulus ? 'Menguasai' : 'Belum Menguasai'; }
+
+/* Purata → TP → status. SATU peraturan bagi setiap halaman dan PDF: purata dibundarkan
+   (sama seperti angka ke SPPB), kemudian dibandingkan dengan ambang menguasai. */
+function tpPurata(purata, sk) { return Math.min(sk.maks, Math.max(1, Math.round(purata))); }
+function statusTP(purata, sk) {
+    const tp = tpPurata(purata, sk), ya = tp >= sk.lulus;
+    return { tp, ya, teks: 'TP' + tp + ' ' + penguasaanTP(tp, sk.lulus), ikon: ya ? '🟢' : '🔴' };
+}
+function ertiTP(sk) {
+    return '<details class="erti-tp"><summary>Maksud setiap TP mengikut KPM</summary><ol>' +
+        sk.nom.map(v => '<li><b>TP' + v + (sk.maks < 6 ? ' ' + sk.nama[v] : '') + '</b> ' + sk.erti[v] + '.</li>').join('') + '</ol><p>TP' + sk.lulus + (sk.lulus < sk.maks ? ' ke atas' : '') +
+        ' dikira menguasai. Sumber: ' + (sk.maks < 6 ? 'Dokumen Kurikulum KP2027.' : 'Panduan Pelaksanaan PBD Edisi ke-2, Jadual 3.1.') + '</p></details>';
+}
 
 // ============================================================================
 // PILIHAN KONGSI — jimat bacaan Firestore (had percuma: 50,000 sehari)
@@ -598,8 +706,24 @@ async function _ikutVersi(kunci, ambil) {
     } catch (e) { try { Object.keys(localStorage).filter(k => k.startsWith('pbd_simpan_')).forEach(k => localStorage.removeItem(k)); } catch (x) { /* storan disekat */ } }
     return isi;
 }
-/* Semua topik dan subtopik satu subjek satu tahun: [{id, topik, ...}] (~100 dokumen). */
-function pbdTopik(subjek, tahun) {
+/* SUKATAN IKUT SESI. Kurikulum Persekolahan 2027 bermula dengan Tahun 1 pada sesi 2027.
+   Topiknya ditanda `sesi_mula: 2027`; topik tanpa medan itu ialah sukatan lama. Sesi 2026
+   melihat topik lama sahaja, sesi 2027 topik baharu sahaja, jadi rekod lama tidak terjejas.
+   Tahun 2 pada 2028: tambah DUA: 2028 SELEPAS topiknya dimasukkan. */
+const SUKATAN_BAHARU = { SATU: 2027 };
+const sukatanSesi = (tahun, sesi) => SUKATAN_BAHARU[tahun] && Number(sesi) >= SUKATAN_BAHARU[tahun] ? SUKATAN_BAHARU[tahun] : 0;
+
+/* Subjek KP2027 yang topiknya belum dimasukkan: guru tetap boleh mendaftar kelasnya, dan
+   Buku Rekod memberitahu topiknya belum ada. Buang daripada senarai selepas dimasukkan. */
+const TUNGGU_TOPIK = { SATU: ['BAHASA INGGERIS', 'PENDIDIKAN ISLAM', 'MORAL'] };
+const tungguTopik = (subjek, tahun, sesi) => !!sukatanSesi(tahun, sesi) && (TUNGGU_TOPIK[tahun] || []).includes(subjek);
+
+/* Semua topik dan subtopik satu subjek satu tahun dalam satu sesi (lalai: sesi semasa). */
+async function pbdTopik(subjek, tahun, sesi) {
+    const s = sukatanSesi(tahun, sesi || await dapatkanTahunSemasa());
+    return (await _semuaTopik(subjek, tahun)).filter(t => (t.sesi_mula || 0) === s);
+}
+function _semuaTopik(subjek, tahun) {
     return _ikutVersi('topik_' + subjek + '_' + tahun, async () => {
         const out = []; (await firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', tahun).get()))
             .forEach(d => { const { createdAt, updatedAt, ...x } = d.data(); out.push({ id: d.id, ...x }); });
@@ -614,10 +738,14 @@ function pbdSubjek() {
     });
 }
 const pbdSubjekAktif = async () => (await pbdSubjek()).filter(s => s.aktif === true).sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
-/* Tahun yang mempunyai topik bagi satu subjek. Satu dokumen setiap tahun. */
-function pbdTahunAda(subjek) {
-    return _ikutVersi('tahun_' + subjek, async () => (await Promise.all(TAHUN_LIST.map(async t =>
+/* Tahun yang mempunyai topik bagi satu subjek dalam satu sesi. Satu dokumen setiap tahun,
+   kecuali Tahun yang mempunyai dua sukatan. */
+async function pbdTahunAda(subjek, sesi) {
+    sesi = sesi || await dapatkanTahunSemasa();
+    const ada = await _ikutVersi('tahun_' + sesi + '_' + subjek, async () => (await Promise.all(TAHUN_LIST.map(async t =>
+        SUKATAN_BAHARU[t] ? ((await pbdTopik(subjek, t, sesi)).length ? t : '') :
         (await firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', t).limit(1).get())).empty ? '' : t))).filter(Boolean));
+    return TAHUN_LIST.filter(t => ada.includes(t) || tungguTopik(subjek, t, sesi));
 }
 
 /* Tempah n nombor rekod dalam transaksi. Dahulu lastRekodId dibaca kemudian
@@ -771,7 +899,7 @@ async function pbdLogKeluar() {
 const DARJAH_NO = { SATU: 1, DUA: 2, TIGA: 3, EMPAT: 4, LIMA: 5, ENAM: 6 };
 function hurufBesarAwal(s) { return String(s || '').toLowerCase().replace(/(^|[\s(/&-]['‘’]?)([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase()); }
 /* "SCEINCE" ialah ejaan sebenar dalam pangkalan data. Betulkan paparan sahaja. */
-function namaSubjek(s) { return s === 'SCEINCE' ? 'Science' : hurufBesarAwal(s); }
+function namaSubjek(s) { return s === 'SCEINCE' ? 'Science' : hurufBesarAwal(s).replace(/ Dan /g, ' dan '); }
 function namaKelas(tahun, kelas) { return (DARJAH_NO[tahun] || tahun) + ' ' + hurufBesarAwal(kelas); }
 function pautanBuku(k, lain) { return 'buku.html?' + new URLSearchParams({ tahun: k.tahun, kelas: k.kelas, subjek: k.subjek, ...lain }); }
 
@@ -794,79 +922,15 @@ function mulaSesiKelas(sesi) {
 }
 
 // ============================================================================
-// AGIHAN — kelas guru daripada MyClass (jadual waktu, projek Thumbin)
-// ----------------------------------------------------------------------------
-// Baca SAHAJA dua dokumen awam: myclass/config (sesi) dan myclass/induk (siapa
-// mengajar apa). Tiada No. KP di dalamnya. Tidak pernah menulis ke Thumbin.
-//
-// Guru dikenali melalui e-mel log masuk: ID guru MyClass = 10 aksara pertama
-// SHA-256(e-mel). Tanpa log masuk, nama mesti sepadan TEPAT dengan seorang guru.
-// Hasilnya hanya CADANGAN: guru menyemak dan menekan Simpan sendiri.
-// ============================================================================
-const AGIHAN_URL = 'https://firestore.googleapis.com/v1/projects/thumbin-9a08d/databases/(default)/documents/myclass/';
-/* Kod MyClass → nama subjek PBD. Senarai dua nama = [kelas DLP, kelas biasa]. */
-const AGIHAN_SUBJEK = { BM: 'BAHASA MELAYU', BI: 'BAHASA INGGERIS', MAT: ['MATHEMATICS', 'MATEMATIK'], SN: ['SCEINCE', 'SAINS'], PI: 'PENDIDIKAN ISLAM', MO: 'MORAL',
-    JW: 'JAWI', BA: 'BAHASA ARAB', SEJ: 'SEJARAH', PJK: 'PENDIDIKAN JASMANI & KESIHATAN', PJ: 'PENDIDIKAN JASMANI & KESIHATAN', PK: 'PENDIDIKAN JASMANI & KESIHATAN',
-    PSV: 'PENDIDIKAN SENI VISUAL', MZ: 'MUZIK', RBT: 'REKA BENTUK TEKNOLOGI' };
-
-async function agihanBaca(dok) {
-    const r = await fetch(AGIHAN_URL + dok, { signal: AbortSignal.timeout(6000) });
-    if (!r.ok) throw new Error('MyClass ' + r.status);
-    return JSON.parse((await r.json()).fields.json.stringValue);
-}
-const agihanNama = n => String(n || '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(x => x && !['BIN', 'BINTI', 'BT', 'BTE', 'B'].includes(x)).join(' ');
-async function agihanId(emel) {
-    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(emel.trim().toLowerCase()));
-    return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
-}
-/* Untuk pentadbir: { "EMPAT INTEL|SAINS": [{id, nama}] }. Kelas DLP didaftarkan
-   di bawah kedua-dua nama subjek supaya mana-mana pilihan guru sepadan. */
-function agihanPeta(I) {
-    const nama = {}, out = {}; (I.guru || []).forEach(g => { nama[g.id] = g.nama; });
-    (I.kelas || []).forEach(k => Object.entries((I.agihan || {})[k.id] || {}).forEach(([kod, g]) => {
-        if (!AGIHAN_SUBJEK[kod]) return;
-        const fk = TAHUN_LIST[k.tahun - 1] + ' ' + String(k.nama).replace(/^\d\s*/, '').toUpperCase();
-        [].concat(AGIHAN_SUBJEK[kod]).forEach(s => { const x = out[fk + '|' + s] = out[fk + '|' + s] || [];
-            [].concat(g).forEach(id => { if (nama[id] && !x.some(y => y.id === id)) x.push({ id, nama: nama[id] }); }); });
-    }));
-    return out;
-}
-async function agihanIdGuru(guru, emel, nama) {
-    if (emel) {
-        const id = await agihanId(emel);
-        if (guru.some(g => g.id === id)) return id;
-    }
-    const n = agihanNama(nama), s = n ? guru.filter(g => agihanNama(g.nama) === n) : [];
-    return s.length === 1 ? s[0].id : '';
-}
-/* → [{tahun, kelas, subjek}]. `peta` = kelas PBD; `adaTopik(subjek, tahun)` memilih
-   antara nama subjek DLP dan biasa. Sesi MyClass mesti sama dengan sesi PBD. */
-async function agihanSaya(sesi, emel, nama, peta, adaTopik) {
-    if (String((await agihanBaca('config')).sesi) !== sesi) return [];
-    const I = await agihanBaca('induk'), id = await agihanIdGuru(I.guru || [], emel, nama), out = [];
-    if (!id) return out;
-    for (const k of I.kelas || []) for (const [kod, g] of Object.entries((I.agihan || {})[k.id] || {})) {
-        if (![].concat(g).includes(id) || !AGIHAN_SUBJEK[kod]) continue;
-        const tahun = TAHUN_LIST[k.tahun - 1], kelas = String(k.nama).replace(/^\d\s*/, '').toUpperCase();
-        if (!tahun || !(peta[tahun] || []).includes(kelas)) continue;
-        const s = AGIHAN_SUBJEK[kod], calon = Array.isArray(s) ? (k.dlp ? s : [s[1]]) : [s];
-        for (const subjek of calon) if (await adaTopik(subjek, tahun)) {
-            if (!out.some(x => x.tahun === tahun && x.kelas === kelas && x.subjek === subjek)) out.push({ tahun, kelas, subjek });
-            break;
-        }
-    }
-    return out;
-}
-
-// ============================================================================
-// DAFTAR KELAS — siapa memegang kelas dan subjek mana (mulai sesi 2027)
+// DAFTAR KELAS — siapa memegang kelas dan subjek mana (mulai sesi 2027), dan siapa
+// boleh MENGISI TP. Guru lain boleh melihat sahaja (daftarHak, daftarSekat).
 // ----------------------------------------------------------------------------
 // Satu dokumen bagi setiap sesi, jadi satu bacaan sudah cukup:
 //   kelas_guru/{sesi} = { sesi, guru: { <id>: { nama, kelas: { "EMPAT INTEL|SAINS": 1 } } } }
 //
 // Disusun ikut GURU, bukan ikut kelas, supaya peraturan Firestore boleh memastikan
 // seorang guru hanya mengubah kuncinya sendiri; hanya pentadbir boleh mengubah
-// kunci orang lain. ID = 10 aksara SHA-256 e-mel (sama seperti MyClass), atau
+// kunci orang lain. ID = 10 aksara SHA-256 e-mel, atau
 // "n:<nama>" selagi log masuk belum aktif. E-mel tidak disimpan.
 //
 // Daftar ini TIDAK menyentuh rekod_pbd. Melepaskan kelas tidak memadam TP.
@@ -875,29 +939,50 @@ async function agihanSaya(sesi, emel, nama, peta, adaTopik) {
 // ============================================================================
 const DAFTAR_MULA = 2027;
 const daftarAktif = sesi => Number(sesi) >= DAFTAR_MULA;
-/* Dua guru bagi satu kelas memang berlaku dalam dua subjek ini (jadual waktu 2027:
-   23 kelas Pendidikan Islam, 20 kelas PJK). Subjek lain: seorang. */
-const daftarHad = subjek => ['PENDIDIKAN ISLAM', 'PENDIDIKAN JASMANI & KESIHATAN'].includes(subjek) ? 2 : 1;
+/* Tetapan pentadbir (config/system_settings.daftar), dibaca bersama dapatkanTahunSemasa():
+     awal  sesi yang dibuka untuk pendaftaran sebelum tahun sistem ditukar, '' = ditutup.
+           Tiada tetapan: 2027 dibuka semasa sesi 2026.
+     had   { "SUBJEK|TAHUN|KELAS": n } bilangan guru bagi satu kelas. '*' = semua.
+           Contoh: "ALAM DAN MANUSIA|SATU|*": 2. Peraturan paling khusus menang; tiada = seorang. */
+function daftarSesiAwal(kini) {
+    const depan = String(+kini + 1), a = _tetapanDaftar.awal;
+    return +depan >= DAFTAR_MULA && (a === undefined ? +depan === DAFTAR_MULA : a === depan) ? depan : '';
+}
+function daftarHad(k) {
+    const h = _tetapanDaftar.had || {}, s = DAFTAR_SETARA[k.subjek] || k.subjek;
+    return Math.max(1, +(h[[s, k.tahun, k.kelas].join('|')] || h[[s, k.tahun, '*'].join('|')] || h[s + '|*|*']) || 1);
+}
+
+/* Satu kelas + satu subjek = SEORANG guru, melainkan pentadbir menaikkan `had`.
+   Sains dan Science (DLP) ialah subjek yang sama, begitu juga Matematik dan Mathematics:
+   jika tidak, dua guru boleh memegang Sains kelas yang sama melalui dua nama. */
+const DAFTAR_SETARA = { 'SCEINCE': 'SAINS', 'MATHEMATICS': 'MATEMATIK' };
+const daftarSetara = k => k.tahun + ' ' + k.kelas + '|' + (DAFTAR_SETARA[k.subjek] || k.subjek);
 const daftarKunci = k => k.tahun + ' ' + k.kelas + '|' + k.subjek;
 function daftarUrai(kunci) { const [fk, subjek] = kunci.split('|'), i = fk.indexOf(' '); return { tahun: fk.slice(0, i), kelas: fk.slice(i + 1), subjek }; }
 
-async function daftarSaya(emel, nama) { return { id: emel ? await agihanId(emel) : 'n:' + agihanNama(nama), nama }; }
+const guruNama = n => String(n || '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(x => x && !['BIN', 'BINTI', 'BT', 'BTE', 'B'].includes(x)).join(' ');
+async function guruId(emel) {
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(emel.trim().toLowerCase()));
+    return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+}
+async function daftarSaya(emel, nama) { return { id: emel ? await guruId(emel) : 'n:' + guruNama(nama), nama }; }
 /* Kunci "n:" tidak dikira lagi sebaik guru yang sama mendaftar melalui e-mel. */
 function daftarSah(guru) {
-    const e = new Set(Object.keys(guru).filter(i => !i.startsWith('n:')).map(i => agihanNama(guru[i].nama)));
+    const e = new Set(Object.keys(guru).filter(i => !i.startsWith('n:')).map(i => guruNama(guru[i].nama)));
     return Object.fromEntries(Object.entries(guru).filter(([i]) => !i.startsWith('n:') || !e.has(i.slice(2))));
 }
 function daftarKelasSaya(guru, saya) {
-    const g = guru[saya.id] || guru['n:' + agihanNama(saya.nama)];
+    const g = guru[saya.id] || guru['n:' + guruNama(saya.nama)];
     return g ? Object.keys(g.kelas || {}).map(daftarUrai) : [];
 }
-const milikSaya = (id, saya) => id === saya.id || id === 'n:' + agihanNama(saya.nama);
+const milikSaya = (id, saya) => id === saya.id || id === 'n:' + guruNama(saya.nama);
 /* Nama guru LAIN yang memegang kelas ini. */
 function daftarPemegang(guru, k, saya) {
-    const q = daftarKunci(k);
-    return Object.entries(daftarSah(guru)).filter(([id, g]) => (!saya || !milikSaya(id, saya)) && (g.kelas || {})[q]).map(([, g]) => g.nama);
+    const q = daftarSetara(k);
+    return Object.entries(daftarSah(guru)).filter(([id, g]) => (!saya || !milikSaya(id, saya)) && Object.keys(g.kelas || {}).some(x => daftarSetara(daftarUrai(x)) === q)).map(([, g]) => g.nama);
 }
-const daftarPenuh = (guru, k, saya) => daftarPemegang(guru, k, saya).length >= daftarHad(k.subjek);
+const daftarPenuh = (guru, k, saya) => daftarPemegang(guru, k, saya).length >= daftarHad(k);
 
 async function daftarBaca(sesi) {
     const d = await firestoreRetry(() => db.collection('kelas_guru').doc(sesi).get({ source: 'server' }), 2);
@@ -908,6 +993,7 @@ async function daftarBaca(sesi) {
 function daftarSimpan(sesi, saya, senarai) {
     const ref = db.collection('kelas_guru').doc(sesi);
     return db.runTransaction(async tx => {
+        const c = await tx.get(db.collection('config').doc('system_settings')); _tetapanDaftar = (c.exists && c.data().daftar) || {};
         const d = await tx.get(ref), guru = (d.exists && d.data().guru) || {}, ada = new Set(daftarKelasSaya(guru, saya).map(daftarKunci));
         const tolak = senarai.filter(k => !ada.has(daftarKunci(k)) && daftarPenuh(guru, k, saya)).map(k => ({ k, oleh: daftarPemegang(guru, k, saya) }));
         const jadi = senarai.filter(k => !tolak.some(t => t.k === k)), kelas = {};
@@ -927,42 +1013,65 @@ function daftarLepas(sesi, id, kunci) {
     });
 }
 
+// ── Siapa boleh mengisi TP ───────────────────────────────────────────────────
+/* SETIAP laluan yang menulis rekod_pbd atas arahan guru MESTI memanggil daftarHak atau
+   daftarSekat sejurus sebelum menulis: buku.js, rekod.js, rekod-pbd.js, isipantas.js.
+   `nama` = nama guru pada peranti ini, BUKAN nama_guru yang dimuatkan daripada rekod.
+   Sesi sebelum 2027 tidak disekat. → { boleh, oleh: [nama], penuh, saya, k } */
+async function daftarHak(sesi, fullKelas, subjek, nama) {
+    if (!daftarAktif(sesi)) return { boleh: true, oleh: [], penuh: false };
+    const a = await pbdSesiLog, k = { ...daftarUrai(fullKelas + '|' + subjek) }, saya = await daftarSaya((a && a.emel) || '', nama || '');
+    const guru = await daftarBaca(sesi), oleh = daftarPemegang(guru, k, null);
+    return { boleh: daftarKelasSaya(guru, saya).some(x => daftarSetara(x) === daftarSetara(k)), oleh, penuh: oleh.length >= daftarHad(k), saya, k };
+}
+const daftarMesej = h => h.oleh.length ? 'Lihat sahaja. Hanya ' + h.oleh.map(hurufBesarAwal).join(' dan ') + ' boleh mengisi ' + namaKelas(h.k.tahun, h.k.kelas) + ', ' + namaSubjek(h.k.subjek) + '.'
+    : 'Lihat sahaja. ' + namaKelas(h.k.tahun, h.k.kelas) + ', ' + namaSubjek(h.k.subjek) + ' belum didaftarkan. Tambah kelas ini dalam Kelas saya dahulu.';
+/* '' jika guru ini boleh mengisi; jika tidak, ayat untuk dipaparkan. */
+async function daftarSekat(sesi, fullKelas, subjek, nama) { const h = await daftarHak(sesi, fullKelas, subjek, nama); return h.boleh ? '' : daftarMesej(h); }
+/* Tambah satu kelas tanpa menyentuh kelas lain guru itu. → true jika berjaya */
+async function daftarTambah(sesi, saya, k) {
+    const milik = daftarKelasSaya(await daftarBaca(sesi), saya);
+    return !(await daftarSimpan(sesi, saya, milik.concat(k))).tolak.length;
+}
+/* Pentadbir: `ubah(tetapan)` mengubah salinan terkini dalam transaksi, jadi dua admin tidak saling menimpa. */
+function daftarUbahTetapan(ubah) {
+    const ref = db.collection('config').doc('system_settings');
+    return db.runTransaction(async tx => {
+        const d = await tx.get(ref), lama = (d.exists && d.data().daftar) || {}, t = { ...lama, had: { ...(lama.had || {}) } };
+        ubah(t); tx.update(ref, { daftar: t, updatedAt: getTimestamp() }); return t;
+    }).then(t => { _tetapanDaftar = t; });
+}
+
 // ============================================================================
 // KELAS GURU — skrin pentadbir: siapa memegang kelas apa, dan melepaskannya
 // ----------------------------------------------------------------------------
 // Kegunaan utama: guru bertukar tetapi terlupa membuang kelasnya, jadi guru
-// pengganti tidak boleh mendaftar. Baris yang bercanggah dengan jadual waktu
-// MyClass ditanda dan diletakkan di atas.
+// pengganti tidak boleh mendaftar.
 // ============================================================================
-let kgGuru = {}, kgSesi = '', kgCari = '', kgJadual = null;
+let kgGuru = {}, kgSesi = '', kgCari = '';
 
 async function kgMuat() {
     const el = document.getElementById('kg'); el.innerHTML = '<p role="status">Memuatkan kelas guru...</p>';
     try {
-        kgSesi = await dapatkanTahunSemasa();
-        if (!daftarAktif(kgSesi)) { el.innerHTML = `<h3>Kelas setiap guru</h3><p>Pendaftaran kelas bermula sesi ${DAFTAR_MULA}. Selepas tahun sistem ditukar, setiap kelas yang didaftarkan guru muncul di sini dan boleh dilepaskan.</p>`; return; }
+        _janjiSesi = null;                                   // baca tetapan terkini
+        const kini = await dapatkanTahunSemasa();
+        kgSesi = daftarAktif(kini) ? kini : String(DAFTAR_MULA);
+        await ktLukis(kini);
         kgGuru = await daftarBaca(kgSesi);
-        try { kgJadual = String((await agihanBaca('config')).sesi) === kgSesi ? agihanPeta(await agihanBaca('induk')) : null; } catch (e) { kgJadual = null; console.warn('Jadual waktu:', e.message); }
         kgLukis();
     } catch (e) { console.error(e); el.innerHTML = `<h3>Kelas setiap guru</h3><p>Senarai tidak dapat dibuka. ${esc(e.message)}</p><button class="ag-btn" onclick="kgMuat()">Cuba lagi</button>`; }
 }
-/* Guru lain yang sepatutnya mengajar kelas ini menurut jadual waktu, atau ''. */
-function kgCanggah(id, g, kunci) {
-    const p = kgJadual && kgJadual[kunci]; if (!p || !p.length) return '';
-    return p.some(x => x.id === id || agihanNama(x.nama) === agihanNama(g.nama)) ? '' : p.map(x => hurufBesarAwal(x.nama)).join(' dan ');
-}
 const kgPapar = kunci => { const k = daftarUrai(kunci); return namaKelas(k.tahun, k.kelas) + ', ' + namaSubjek(k.subjek); };
 function kgLukis() {
-    const G = Object.entries(daftarSah(kgGuru)).map(([id, g]) => ({ id, g, kelas: Object.keys(g.kelas || {}).sort((a, b) => kgPapar(a).localeCompare(kgPapar(b))).map(q => ({ q, lain: kgCanggah(id, g, q) })) })).filter(x => x.kelas.length);
-    const jum = G.reduce((n, x) => n + x.kelas.length, 0), silap = G.reduce((n, x) => n + x.kelas.filter(k => k.lain).length, 0);
+    const G = Object.entries(daftarSah(kgGuru)).map(([id, g]) => ({ id, g, kelas: Object.keys(g.kelas || {}).sort((a, b) => kgPapar(a).localeCompare(kgPapar(b))).map(q => ({ q })) })).filter(x => x.kelas.length);
+    const jum = G.reduce((n, x) => n + x.kelas.length, 0);
     const s = G.filter(x => !kgCari || (x.g.nama + ' ' + x.kelas.map(k => kgPapar(k.q)).join(' ')).toLowerCase().includes(kgCari))
-        .sort((a, b) => b.kelas.some(k => k.lain) - a.kelas.some(k => k.lain) || a.g.nama.localeCompare(b.g.nama));
+        .sort((a, b) => a.g.nama.localeCompare(b.g.nama));
     document.getElementById('kg').innerHTML = `<h3>Kelas setiap guru, sesi ${esc(kgSesi)}</h3>
       <p>${G.length} guru memegang ${jum} kelas dan subjek. Jika guru sudah bertukar, lepaskan kelasnya supaya guru lain boleh mendaftar. TP murid tidak dipadam.</p>
-      ${silap ? `<div class="ag-nota"><p><b>${silap} kelas tidak sepadan dengan jadual waktu.</b> Semak yang bertanda oren di bawah.</p></div>` : ''}
       <input id="kg-cari" type="search" placeholder="Cari nama guru atau kelas" aria-label="Cari nama guru atau kelas" value="${esc(kgCari)}">
       <div>${s.map(x => `<div class="kg-guru"><div class="kg-atas"><b>${esc(hurufBesarAwal(x.g.nama))}</b><button class="ag-btn bahaya" data-id="${esc(x.id)}">Lepaskan semua (${x.kelas.length})</button></div>
-        <ul>${x.kelas.map(k => `<li class="${k.lain ? 'silap' : ''}"><div><b>${esc(kgPapar(k.q))}</b>${k.lain ? `<span>Jadual waktu: ${esc(k.lain)}</span>` : ''}</div><button class="ag-btn" data-id="${esc(x.id)}" data-q="${esc(k.q)}" aria-label="Lepaskan ${esc(kgPapar(k.q))} daripada ${esc(x.g.nama)}">Lepaskan</button></li>`).join('')}</ul></div>`).join('') || `<p class="kg-kosong">${G.length ? 'Tiada guru atau kelas sepadan.' : 'Belum ada guru mendaftar kelas.'}</p>`}</div>
+        <ul>${x.kelas.map(k => `<li><div><b>${esc(kgPapar(k.q))}</b></div><button class="ag-btn" data-id="${esc(x.id)}" data-q="${esc(k.q)}" aria-label="Lepaskan ${esc(kgPapar(k.q))} daripada ${esc(x.g.nama)}">Lepaskan</button></li>`).join('')}</ul></div>`).join('') || `<p class="kg-kosong">${G.length ? 'Tiada guru atau kelas sepadan.' : 'Belum ada guru mendaftar kelas.'}</p>`}</div>
       <dialog id="kg-tanya" aria-labelledby="kg-tajuk"><form method="dialog"><h3 id="kg-tajuk"></h3><p id="kg-isi"></p><div class="kg-butang"><button class="ag-btn" value="">Batal</button><button class="ag-btn bahaya penuh" value="ya">Lepaskan</button></div></form></dialog>`;
     const c = document.getElementById('kg-cari');
     c.oninput = () => { kgCari = c.value.trim().toLowerCase(); kgLukis(); const y = document.getElementById('kg-cari'); y.focus(); y.setSelectionRange(y.value.length, y.value.length); };
@@ -981,9 +1090,42 @@ function kgLepas(id, q) {
     };
 }
 
-/* MyClass tiruan: agihan 2027 bagi seorang guru. Razali sudah bertukar tetapi masih memegang 5 Intel. */
-agihanBaca=async d=>{await new Promise(r=>setTimeout(r,300));if(d==='config')return{sesi:'2027'};const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('faridah.musa@contoh.my')))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,10);
- return{guru:[{id,nama:'FARIDAH BINTI MUSA'}],kelas:[['5-PENTIUM','5 Pentium',5],['5-INTEL','5 Intel',5],['4-PIXEL','4 Pixel',4],['4-NEXUS','4 Nexus',4]].map(([id,nama,tahun])=>({id,nama,tahun})),agihan:{'5-PENTIUM':{MAT:id,SN:id},'5-INTEL':{MAT:id},'4-PIXEL':{MAT:id},'4-NEXUS':{MAT:id}}}};
+// ── Tetapan pendaftaran: buka awal, dan kelas yang diajar lebih daripada seorang guru ──
+let ktKini = '', ktSubjek = [], ktKelas = {}, ktP = { s: '', t: '*', k: '*' };
+async function ktLukis(kini) {
+    if (!document.getElementById('kt')) return;
+    ktKini = kini; ktKelas = await pbdSenaraiKelas();
+    ktSubjek = (await pbdSubjekAktif()).map(s => s.subjek).filter(s => !DAFTAR_SETARA[s]).sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b)));
+    ktPapar();
+}
+const ktNama = q => { const [s, t, k] = q.split('|'); return [namaSubjek(s), t === '*' ? 'Semua Tahun' : k === '*' ? 'Tahun ' + DARJAH_NO[t] + ', semua kelas' : namaKelas(t, k)]; };
+function ktPapar() {
+    const el = document.getElementById('kt'), depan = String(+ktKini + 1), had = Object.entries(_tetapanDaftar.had || {}).sort((a, b) => ktNama(a[0]).join().localeCompare(ktNama(b[0]).join()));
+    const pilih = (id, L, v) => `<select id="${id}">${L.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
+    el.innerHTML = `<h3>Pendaftaran kelas</h3><p>Guru memilih kelasnya sendiri di halaman utama. Hanya guru yang mendaftar boleh mengisi TP kelas itu; guru lain boleh melihat sahaja.</p>
+      ${+depan >= DAFTAR_MULA ? `<label class="kt-awal">Guru boleh mendaftar kelas tahun ${depan} sekarang${pilih('kt-awal', [[depan, 'Ya, dibuka'], ['', 'Tidak, ditutup']], daftarSesiAwal(ktKini))}</label>` : ''}
+      <h4>Kelas yang ada lebih daripada seorang guru</h4><p>Setiap kelas dan subjek dipegang seorang guru, kecuali yang anda tambah di sini.</p>
+      <form id="kt-borang"><label>Subjek${pilih('kt-s', [['', 'Pilih subjek'], ...ktSubjek.map(s => [s, namaSubjek(s)])], ktP.s)}</label>
+        <label>Tahun${pilih('kt-t', [['*', 'Semua Tahun'], ...TAHUN_LIST.map(t => [t, 'Tahun ' + DARJAH_NO[t]])], ktP.t)}</label>
+        <label>Kelas${pilih('kt-k', [['*', 'Semua kelas'], ...(ktKelas[ktP.t] || []).map(k => [k, namaKelas(ktP.t, k)])], ktP.k)}</label>
+        <label>Bilangan guru${pilih('kt-n', [2, 3, 4, 1].map(n => [String(n), n + ' guru']), '2')}</label><button class="ag-btn utama">Tambah</button></form>
+      <ul class="kt-had">${had.map(([q, n]) => { const [a, b] = ktNama(q); return `<li><div><b>${esc(a)}</b><span>${esc(b)}</span></div><strong>${n} guru</strong><button class="ag-btn" data-buang="${esc(q)}" aria-label="Buang ${esc(a + ', ' + b)}">Buang</button></li>`; }).join('') || '<li class="kg-kosong">Belum ada. Semua kelas seorang guru.</li>'}</ul>`;
+    const g = id => document.getElementById(id);
+    if (g('kt-awal')) g('kt-awal').onchange = e => ktSimpan(t => { t.awal = e.target.value; }, e.target.value ? 'Pendaftaran ' + depan + ' dibuka' : 'Pendaftaran ' + depan + ' ditutup');
+    g('kt-s').onchange = e => { ktP.s = e.target.value; };
+    g('kt-t').onchange = e => { ktP.t = e.target.value; ktP.k = '*'; ktPapar(); g('kt-t').focus(); };
+    g('kt-k').onchange = e => { ktP.k = e.target.value; };
+    g('kt-borang').onsubmit = e => { e.preventDefault();
+        if (!ktP.s) { showToast('Pilih subjek dahulu', 'error'); g('kt-s').focus(); return; }
+        const q = [ktP.s, ktP.t, ktP.k].join('|'), n = +g('kt-n').value; ktSimpan(t => { t.had[q] = n; }, ktNama(q).join(', ') + ': ' + n + ' guru'); };
+    el.querySelectorAll('[data-buang]').forEach(b => { b.onclick = () => ktSimpan(t => { delete t.had[b.dataset.buang]; }, 'Sudah dibuang. Guru yang sudah mendaftar kekal.'); });
+}
+async function ktSimpan(ubah, mesej) {
+    document.querySelectorAll('#kt button, #kt select').forEach(x => { x.disabled = true; });
+    try { await daftarUbahTetapan(ubah); showToast(mesej, 'success'); } catch (e) { console.error(e); showToast('Tidak dapat disimpan: ' + e.message, 'error'); }
+    ktPapar();
+}
+
 // ============================================================================
 // LOG MASUK — Google sahaja. Tiada kata laluan ditaip dalam sistem ini.
 // ============================================================================
@@ -1062,7 +1204,8 @@ firebase.auth().onAuthStateChanged(semak);
 // ----------------------------------------------------------------------------
 // Direka untuk guru yang pertama kali membuka sistem: SATU soalan pada satu masa.
 //   belum ada nama  → "Siapa nama anda?"
-//   belum ada kelas → subjek, kemudian tanda SEMUA kelas yang diajar (atau cadangan MyClass)
+//   belum ada kelas → subjek, kemudian tanda SEMUA kelas yang diajar
+//   sebelum tahun dibuka → bahagian "Kelas anda tahun 2027" (daftarSesiAwal), senarai 2026 kekal
 //   sudah ada kelas → kad kelas; tekan untuk mengisi, atau Buang jika tidak lagi mengajarnya
 //
 // Senarai kelas disimpan pada peranti. Kali pertama, ia dicari daripada rekod
@@ -1071,7 +1214,7 @@ firebase.auth().onAuthStateChanged(semak);
 // ============================================================================
 (function () {
 const $ = id => document.getElementById(id), pergi = window.PBD_PERGI || (u => { location.href = u; });
-let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true, D = {}, saya = null;
+let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true, D = {}, saya = null, depan = '', kelasDepan = [];
 const senaraiKelas = () => bacaStor('pbd_kelas_saya', []);
 const papar = k => namaKelas(k.tahun, k.kelas) + ', ' + namaSubjek(k.subjek);
 
@@ -1083,7 +1226,7 @@ function lukisTanya() {
         $('tanya').innerHTML = `<h1>Siapa nama anda?</h1><p>Nama ini akan tertulis dalam setiap rekod PBD yang anda isi.</p>
           <form id="f-nama"><input id="nama" aria-label="Nama guru" placeholder="Contoh: Aminah binti Yaacob" autocomplete="name" value="${esc(tukarNama ? nama : '')}" required><button class="btn emas">Teruskan</button></form>`;
         $('f-nama').onsubmit = simpanNama;
-    } else $('tanya').innerHTML = `<h1>Selamat datang, ${esc(hurufBesarAwal(nama))}</h1><p>${!P && ada ? 'Tekan kelas untuk mula mengisi PBD.' : ada ? 'Tambah atau buang kelas yang anda ajar.' : 'Kelas mana yang anda ajar pada tahun ' + esc(sesi) + '?'}</p>`;
+    } else $('tanya').innerHTML = `<h1>Selamat datang, ${esc(hurufBesarAwal(nama))}</h1><p>${P ? (P.milik.length ? 'Tambah atau buang kelas anda, tahun ' + esc(P.sesi) + '.' : 'Kelas mana yang anda ajar pada tahun ' + esc(P.sesi) + '?') : ada || !depan ? 'Tekan kelas untuk mula mengisi PBD.' : kelasDepan.length ? 'Kelas anda untuk tahun ' + esc(depan) + ' sudah didaftarkan.' : 'Daftar kelas anda untuk tahun ' + esc(depan) + '.'}</p>`;
     const kini = !nama || tukarNama ? 0 : 1;
     $('langkah').innerHTML = [KESELAMATAN_AKTIF ? 'Log masuk' : 'Nama guru', 'Pilih kelas', 'Isi TP'].map((t, i) =>
         `<li class="${i < kini ? 'siap' : i === kini ? 'kini' : ''}" ${i === kini ? 'aria-current="step"' : ''}>${t}</li>`).join('');
@@ -1107,14 +1250,29 @@ function lukisSenarai() {
           <button class="kad-buang" data-a="buang" data-k="${esc(JSON.stringify(k))}" aria-label="Buang ${esc(papar(k))}">Buang</button></div>`;
     }).join('');
     $('s-lain').hidden = !!P; $('s-admin').hidden = !!P || !admin;
-    $('s-kelas').hidden = !nama || tukarNama || !s.length || !!P;
+    $('s-kelas').hidden = !nama || tukarNama || (!s.length && !depan) || !!P;
+    $('h-kelas').hidden = !depan; $('h-kelas').textContent = 'Kelas tahun ' + sesi;
+    lukisDepan(nama);
     $('senarai').innerHTML = kad + '<button class="kad tambah" data-a="tambah"><span aria-hidden="true">+</span>Tambah kelas</button>';
     const b = semakan.filter(x => x.status_semak === 'PERLU_BAIKI' && s.some(k => k.tahun + ' ' + k.kelas === x.kelas && k.subjek === x.subjek));
     $('amaran').innerHTML = b.map(x => { const k = s.find(z => z.tahun + ' ' + z.kelas === x.kelas && z.subjek === x.subjek);
         return `<div class="nota baiki"><div><b>${esc(papar(k))} perlu dibaiki.</b> ${esc(x.catatan_semak || '')}</div><a class="btn awas" href="${esc(pautanBuku(k, { pen: x.penilaian }))}">Baiki sekarang</a></div>`; }).join('');
 }
+/* Pendaftaran awal: guru menyediakan kelas tahun hadapan sebelum tahun sistem ditukar.
+   Hanya daftar pusat ditulis; senarai sesi semasa pada peranti ini tidak disentuh. */
+function lukisDepan(nama) {
+    const el = $('s-depan'), n = kelasDepan.length; el.hidden = !depan || !nama || tukarNama || !!P; if (el.hidden) return;
+    el.innerHTML = `<div class="nota"><div><b>${n ? 'Kelas anda tahun ' + esc(depan) : 'Daftar kelas anda untuk tahun ' + esc(depan)}</b>${n ? `<div class="cip-lihat">${kelasDepan.map(k => `<span>${esc(papar(k))}</span>`).join('')}</div>`
+        : '<br>Pilih subjek dan kelas yang anda akan ajar. Kelas yang sudah diambil guru lain tidak boleh dipilih.'}</div><button class="btn ${n ? '' : 'utama'}" data-a="depan">${n ? 'Tambah atau buang' : 'Daftar kelas ' + esc(depan)}</button></div>`;
+}
+async function muatDepan() {
+    depan = daftarSesiAwal(sesi); kelasDepan = [];
+    if (!depan || !namaGuruTersimpan()) return;
+    try { kelasDepan = daftarKelasSaya(await daftarBaca(depan), await daftarSaya(emel, namaGuruTersimpan())); }
+    catch (e) { console.warn('Kelas tahun hadapan:', e.message); }
+}
 const lukis = () => { lukisTanya(); lukisSenarai(); lukisPilih();
-    if (sedia && namaGuruTersimpan() && !tukarNama && !senaraiKelas().length && !P && !memuat) bukaPilih(); };
+    if (sedia && namaGuruTersimpan() && !tukarNama && !senaraiKelas().length && !depan && !P && !memuat) bukaPilih(); };
 
 /* Daftar pusat ialah punca sebenar mulai 2027: senarai pada peranti ini disamakan
    dengannya, jadi telefon dan komputer guru sentiasa sama. Jika tidak dapat dibaca,
@@ -1152,29 +1310,31 @@ async function simpanNama(e) {
             tulisStor('pbd_kelas_saya', []); tulisStor('pbd_akhir', null);
         }
         simpanNamaGuru(n); if (daftarAktif(sesi)) await selarasDaftar(); else await cariKelas(n);
+        await muatDepan();
     }
     lukis();
 }
 
 // ── Pilih kelas: satu subjek, tanda semua kelasnya, simpan sekali ────────────
-const lain = k => daftarAktif(sesi) && saya ? daftarPemegang(D, k, saya).map(hurufBesarAwal).join(' dan ') : '';
-const penuh = k => daftarAktif(sesi) && !!saya && daftarPenuh(D, k, saya) && !senaraiKelas().some(x => samaKelas(x, k));
-const notaTolak = t => `<div class="nota baiki"><div><b>${t.map(k => esc(papar(k)) + ' masih didaftarkan oleh ' + esc(lain(k))).join('. ')}.</b> Jika guru itu sudah bertukar, minta pentadbir lepaskan kelas itu, kemudian cuba lagi.</div></div>`;
-const adaDalam = (s, k) => s.some(x => samaKelas(x, k));
+const lain = k => daftarAktif(P.sesi) && saya ? daftarPemegang(D, k, saya).map(hurufBesarAwal).join(' dan ') : '';
+const penuh = k => daftarAktif(P.sesi) && !!saya && daftarPenuh(D, k, saya) && !adaDalam(P.milik, k);
+const notaTolak = t => `<div class="nota baiki"><div><b>${t.map(k => esc(papar(k)) + ' masih didaftarkan oleh ' + esc(lain(k))).join('. ')}.</b> Jika itu nama anda, tekan Tukar nama dan tulis nama yang sama. Jika guru itu sudah bertukar, minta pentadbir lepaskan kelas itu.</div></div>`;
+const adaDalam = (s, k) => s.some(x => daftarSetara(x) === daftarSetara(k));
 const terbanyak = s => { const n = {}; s.forEach(k => { n[k.subjek] = (n[k.subjek] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''; };
-async function bukaPilih() {
+async function bukaPilih(untuk = sesi) {
     memuat = true; showLoading('Memuatkan kelas...');
     try {
         const [peta, sj] = await Promise.all([pbdSenaraiKelas(), pbdSubjekAktif()]);
         const nama = sj.map(s => s.subjek);
-        const x = { peta, ada: {}, subjek: nama.sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b))), pilih: senaraiKelas(), cadang: 0, tolak: [] };
-        if (daftarAktif(sesi)) { saya = await daftarSaya(emel, namaGuruTersimpan()); D = await daftarBaca(sesi); }
-        /* Jadual waktu MyClass: cadangan sahaja. Jika gagal, guru memilih sendiri. */
-        if (!x.pilih.length) try { x.pilih = await agihanSaya(sesi, emel, namaGuruTersimpan(), peta, async (s, t) => nama.includes(s) && (await tahunAda(x, s)).has(t)); 
-            x.tolak = x.pilih.filter(k => penuh(k)); x.pilih = x.pilih.filter(k => !penuh(k)); x.cadang = x.pilih.length; }
-            catch (e) { console.warn('Agihan MyClass:', e.message); }
+        const x = { peta, ada: {}, subjek: nama.sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b))), pilih: senaraiKelas(), tolak: [], sesi: untuk, milik: [], dlp: {} };
+        /* Satu butang bagi Sains dan Matematik: kelas DLP terus mendapat topik bahasa Inggeris. */
+        Object.entries(DAFTAR_SETARA).forEach(([v, s]) => { if (nama.includes(v) && nama.includes(s)) x.dlp[s] = v; });
+        x.subjek = x.subjek.filter(s => !Object.values(x.dlp).includes(s));
+        if (daftarAktif(untuk)) { saya = await daftarSaya(emel, namaGuruTersimpan()); D = await daftarBaca(untuk); }
+        if (untuk !== sesi) x.pilih = daftarKelasSaya(D, saya);
+        x.milik = x.pilih;
         x.s = terbanyak(x.pilih) || terbanyak(Object.values(bacaStor('pbd_kelas_arkib', {})).flat());
-        if (!nama.includes(x.s)) x.s = '';
+        x.s = DAFTAR_SETARA[x.s] || x.s; if (!x.subjek.includes(x.s)) x.s = '';
         if (x.s) await tahunAda(x, x.s);
         P = x; lukis(); scrollTo(0, 0);
     } catch (e) { showToast('Tidak dapat memuatkan kelas: ' + e.message, 'error'); }
@@ -1183,20 +1343,25 @@ async function bukaPilih() {
 /* Tahun yang mempunyai topik bagi satu subjek. Tahun tanpa topik ialah jalan mati,
    jadi ia tidak ditawarkan. */
 function tahunAda(x, subjek) {
-    return x.ada[subjek] || (x.ada[subjek] = pbdTahunAda(subjek)
-        .then(a => (x.ada[subjek].siap = new Set(a))).catch(e => { console.warn('Tahun bagi subjek:', e.message); return (x.ada[subjek].siap = new Set(TAHUN_LIST)); }));
+    const ambil = s => pbdTahunAda(s, x.sesi).then(a => new Set(a)).catch(e => { console.warn('Tahun bagi subjek:', e.message); return new Set(TAHUN_LIST); });
+    return x.ada[subjek] || (x.ada[subjek] = Promise.all([ambil(subjek), x.dlp[subjek] ? ambil(x.dlp[subjek]) : null]).then(a => (x.ada[subjek].siap = a)));
+}
+/* Nama subjek sebenar bagi satu kelas, atau '' jika tiada topik. */
+function subjekKelas(tahun, kelas) {
+    const [biasa, dlp] = P.ada[P.s].siap;
+    return dlp && /\(DLP\)/i.test(kelas) && dlp.has(tahun) ? P.dlp[P.s] : biasa.has(tahun) ? P.s : '';
 }
 function lukisPilih() {
     const el = $('s-pilih'); el.hidden = !P || !namaGuruTersimpan() || tukarNama; if (el.hidden) { el.innerHTML = ''; return; }
     const f = document.activeElement && document.activeElement.dataset.f, n = P.pilih.length, siap = P.s && P.ada[P.s] && P.ada[P.s].siap;
-    const kira = s => P.pilih.filter(k => k.subjek === s).length, butang = (a, v, t, on, fid) => `<button class="btn" data-a="${a}" data-v="${esc(v)}" data-f="${esc(fid)}" aria-pressed="${on}">${t}</button>`;
-    el.innerHTML = (P.cadang ? `<div class="nota"><div><b>${P.cadang} kelas anda dijumpai dalam jadual waktu ${esc(sesi)}.</b> Semak senarai ini. Jika betul, terus tekan Simpan.</div></div>` : '') + (P.tolak.length ? notaTolak(P.tolak) : '')
+    const kira = s => P.pilih.filter(k => (DAFTAR_SETARA[k.subjek] || k.subjek) === s).length, butang = (a, v, t, on, fid) => `<button class="btn" data-a="${a}" data-v="${esc(v)}" data-f="${esc(fid)}" aria-pressed="${on}">${t}</button>`;
+    el.innerHTML = (P.tolak.length ? notaTolak(P.tolak) : '')
         + (n ? `<div class="baris-pilih"><h2>Kelas anda</h2><div class="cip">${P.pilih.map(k => `<button data-a="p-buang" data-k="${esc(JSON.stringify(k))}" aria-label="Buang ${esc(papar(k))}">${esc(papar(k))}<span aria-hidden="true">×</span></button>`).join('')}</div></div>` : '')
         + `<div class="baris-pilih"><h2>${n ? 'Tambah kelas: pilih subjek' : 'Subjek apa yang anda ajar?'}</h2><div role="group" aria-label="Subjek">${P.subjek.map(s => butang('p-subjek', s, esc(namaSubjek(s)) + (kira(s) ? `<i>${kira(s)}</i>` : ''), s === P.s, 's-' + s)).join('')}</div></div>`
         + (P.s ? `<div class="baris-pilih" id="p-kelas"><h2>Kelas mana yang anda ajar ${esc(namaSubjek(P.s))}?</h2><p>Tekan semua kelas anda. Tekan sekali lagi untuk buang.</p>${!siap ? '<p role="status">Memuatkan kelas...</p>'
-            : Object.keys(DARJAH_NO).filter(t => P.peta[t] && siap.has(t)).map(t => `<div class="baris-tahun"><b>Tahun ${DARJAH_NO[t]}</b><div role="group" aria-label="Tahun ${DARJAH_NO[t]}">${P.peta[t].map(k => butangKelas({ tahun: t, kelas: k, subjek: P.s })).join('')}</div></div>`).join('')
+            : Object.keys(DARJAH_NO).map(t => [t, (P.peta[t] || []).filter(k => subjekKelas(t, k))]).filter(x => x[1].length).map(([t, K]) => `<div class="baris-tahun"><b>Tahun ${DARJAH_NO[t]}</b><div role="group" aria-label="Tahun ${DARJAH_NO[t]}">${K.map(k => butangKelas({ tahun: t, kelas: k, subjek: subjekKelas(t, k) })).join('')}</div></div>`).join('')
               || '<p>Topik untuk subjek ini belum didaftarkan. <a href="daftar-topik.html">Daftar topik</a></p>'}</div>` : '')
-        + `<div class="bar-pilih"><span>${n ? n + ' kelas dipilih' : 'Belum ada kelas dipilih'}</span>${senaraiKelas().length ? '<button class="btn" data-a="p-batal">Batal</button>' : ''}<button class="btn utama" data-a="p-simpan" ${n ? '' : 'disabled'}>Simpan</button></div>`;
+        + `<div class="bar-pilih"><span>${n ? n + ' kelas dipilih' : 'Belum ada kelas dipilih'}</span>${senaraiKelas().length || P.sesi !== sesi ? '<button class="btn" data-a="p-batal">Batal</button>' : ''}<button class="btn utama" data-a="p-simpan" ${n || P.milik.length ? '' : 'disabled'}>Simpan</button></div>`;
     const x = f && el.querySelector('[data-f="' + CSS.escape(f) + '"]'); if (x) x.focus({ preventScroll: true });
 }
 /* Kelas yang sudah penuh tidak boleh ditekan; nama pemegangnya ditunjukkan. */
@@ -1204,21 +1369,22 @@ function butangKelas(k) {
     const on = adaDalam(P.pilih, k), n = lain(k), mati = !on && penuh(k), nama = hurufBesarAwal(k.kelas).replace(/\(dlp\)/i, '(DLP)');
     return `<button class="btn" data-a="p-kelas" data-v="${esc(k.tahun + '|' + k.kelas)}" data-f="${esc(k.tahun + k.kelas)}" aria-pressed="${on}" ${mati ? 'disabled' : ''}><span>${esc(nama)}${n ? `<small>${mati ? '' : 'Bersama '}${esc(n)}</small>` : ''}</span></button>`;
 }
-const tukarPilih = k => { P.pilih = adaDalam(P.pilih, k) ? P.pilih.filter(x => !samaKelas(x, k)) : P.pilih.concat(k); lukisPilih(); };
+const tukarPilih = k => { P.pilih = adaDalam(P.pilih, k) ? P.pilih.filter(x => daftarSetara(x) !== daftarSetara(k)) : P.pilih.concat(k); lukisPilih(); };
 async function pilih(a, b) {
     if (a === 'p-batal') { P = null; lukis(); scrollTo(0, 0); }
-    if (a === 'p-kelas') { const [tahun, kelas] = b.dataset.v.split('|'); tukarPilih({ tahun, kelas, subjek: P.s }); }
+    if (a === 'p-kelas') { const [tahun, kelas] = b.dataset.v.split('|'); tukarPilih({ tahun, kelas, subjek: subjekKelas(tahun, kelas) }); }
     if (a === 'p-buang') tukarPilih(JSON.parse(b.dataset.k));
     if (a === 'p-simpan') {
         let s = P.pilih, tolak = [];
-        if (daftarAktif(sesi)) {
+        const untuk = P.sesi;
+        if (daftarAktif(untuk)) {
             b.disabled = true; b.textContent = 'Menyimpan...';
-            try { const h = await daftarSimpan(sesi, saya, s); s = h.jadi; tolak = h.tolak.map(t => t.k); if (tolak.length) D = await daftarBaca(sesi); }
+            try { const h = await daftarSimpan(untuk, saya, s); s = h.jadi; tolak = h.tolak.map(t => t.k); if (tolak.length) D = await daftarBaca(untuk); }
             catch (e) { console.error(e); showToast('Tidak dapat disimpan: ' + e.message, 'error'); lukisPilih(); return; }
         }
-        tulisStor('pbd_kelas_saya', s);
-        if (tolak.length) { P.pilih = s; P.tolak = tolak; P.cadang = 0; lukis(); scrollTo(0, 0); return; }   // guru lain mendaftar sebentar tadi
-        P = null; lukis(); scrollTo(0, 0); showToast(s.length + ' kelas disimpan dalam senarai anda', 'success');
+        if (untuk === sesi) tulisStor('pbd_kelas_saya', s); else kelasDepan = s;
+        if (tolak.length) { P.pilih = P.milik = s; P.tolak = tolak; lukis(); scrollTo(0, 0); return; }   // guru lain mendaftar sebentar tadi
+        P = null; lukis(); scrollTo(0, 0); showToast(untuk === sesi ? s.length + ' kelas disimpan dalam senarai anda' : s.length + ' kelas didaftarkan untuk tahun ' + untuk, 'success');
         muatSemakan().catch(e => console.warn('Status semakan:', e.message));
     }
     if (a === 'p-subjek') { const x = P; x.s = b.dataset.v; const janji = tahunAda(x, x.s); lukisPilih(); await janji; if (P !== x || x.s !== b.dataset.v) return; lukisPilih();
@@ -1243,6 +1409,7 @@ $('laman').addEventListener('click', e => {
     if (b.dataset.a === 'nama') { tukarNama = true; lukis(); $('nama').focus(); }
     if (b.dataset.a === 'keluar') pbdLogKeluar();
     if (b.dataset.a === 'tambah') bukaPilih();
+    if (b.dataset.a === 'depan') bukaPilih(depan);
     if (b.dataset.a.startsWith('p-')) pilih(b.dataset.a, b);
     if (b.dataset.a === 'buang') buangKelas(JSON.parse(b.dataset.k));
 });
@@ -1263,10 +1430,11 @@ async function mula(akaun) {
     /* Guru biasa tidak perlu melihat pautan yang akan menolaknya. */
     admin = !akaun || akaun.peranan !== 'guru'; emel = (akaun && akaun.emel) || '';
     try {
-        sedia = false; P = null; sesi = await dapatkanTahunSemasa(); mulaSesiKelas(sesi); lukis();
+        sedia = false; P = null; sesi = await dapatkanTahunSemasa(); mulaSesiKelas(sesi); depan = daftarSesiAwal(sesi); lukis();
         if (daftarAktif(sesi)) { if (namaGuruTersimpan()) await selarasDaftar(); }
         // Kali pertama log masuk pada peranti ini: cari kelas atas nama akaun
         else if (KESELAMATAN_AKTIF && namaGuruTersimpan() && !senaraiKelas().length && bacaStor('pbd_dicari', '') !== namaGuruTersimpan() + sesi) { tulisStor('pbd_dicari', namaGuruTersimpan() + sesi); await cariKelas(namaGuruTersimpan()); }
+        await muatDepan();
         sedia = true; lukis();
         await muatSemakan();
         if (location.hash === '#tambah' && namaGuruTersimpan()) { history.replaceState(null, '', location.pathname); bukaPilih(); }
@@ -1469,8 +1637,8 @@ const RK_KOD = {
   'SAINS': ['SN', 'Sains', 1], 'SCEINCE': ['SCI', 'Science (DLP)', 1], 'SCIENCE': ['SCI', 'Science (DLP)', 1],
   'PENDIDIKAN ISLAM': ['PI', 'Pendidikan Islam', 0], 'MORAL': ['PM', 'Pendidikan Moral', 0], 'JAWI': ['JAWI', 'Jawi', 0],
   'BAHASA ARAB': ['BA', 'Bahasa Arab', 0], 'PENDIDIKAN SENI VISUAL': ['PSV', 'Pendidikan Seni Visual', 0],
-  'PENDIDIKAN JASMANI & KESIHATAN': ['PJK', 'PJK', 0], 'MUZIK': ['MUZ', 'Muzik', 0],
-  'SEJARAH': ['SEJ', 'Sejarah', 0], 'REKA BENTUK TEKNOLOGI': ['RBT', 'Reka Bentuk Teknologi', 0],
+  'PENDIDIKAN JASMANI & KESIHATAN': ['PJK', 'PJK', 0], 'PENDIDIKAN JASMANI': ['PJ', 'Pendidikan Jasmani', 0], 'MUZIK': ['MUZ', 'Muzik', 0],
+  'ALAM DAN MANUSIA': ['AM', 'Alam dan Manusia', 0], 'SEJARAH': ['SEJ', 'Sejarah', 0], 'REKA BENTUK TEKNOLOGI': ['RBT', 'Reka Bentuk Teknologi', 0],
 };
 const RK_TERAS = { BM: 'BM', BI: 'BI', MT: 'MT', MATH: 'MT', SN: 'SN', SCI: 'SN' };
 
@@ -1490,6 +1658,7 @@ function rkBina(kelas, subjek, sesi, rekod, jantina) {
   const hist = [0, 0, 0, 0, 0, 0], murid = {}, unit = {};
   const tempoh = { P1: [0, new Set(), ''], P2: [0, new Set(), ''] };   // untuk halaman Semakan
   let tahun = kelas.split(' ')[0];
+  const sk = rekod.length ? skalaRekod(rekod[0]) : skalaTP(String(sesi), tahun);   // satu kelas satu sesi = satu skala (dikunci di admin)
   rekod.forEach(r => {
     if (r.tahun) tahun = r.tahun;
     const tk = r.tarikh_string || '', T = tk.slice(0, 4) !== String(sesi) ? null : tk.slice(5) <= '05-31' ? tempoh.P1 : tk.slice(5) >= '06-01' && tk.slice(5) <= '10-31' ? tempoh.P2 : null;
@@ -1499,24 +1668,28 @@ function rkBina(kelas, subjek, sesi, rekod, jantina) {
     const u = unit[nama] || (unit[nama] = { nama, s: 0, n: 0, l: 0 });
     (r.murid || []).forEach(m => {
       const tp = m.tp; if (!(tp >= 1 && tp <= 6)) return;
-      hist[tp - 1]++; u.s += tp; u.n++; if (tp <= 2) u.l++;
+      hist[tp - 1]++; u.s += tp; u.n++; if (tp < sk.lulus) u.l++;
       const j = jantina[m.noKp], k = rkCincang(String(m.noKp));
       const x = murid[k] || (murid[k] = [0, 0, j === 'LELAKI' ? 'L' : j === 'PEREMPUAN' ? 'P' : '']);
       x[0] += tp; x[1]++;
     });
   });
-  return { sesi: String(sesi), tahun, kelas, subjek, rekod: rekod.length, hist, murid,
+  return { sesi: String(sesi), tahun, kelas, subjek, maks: sk.maks, lulus: sk.lulus, rekod: rekod.length, hist, murid,
     tempoh: Object.fromEntries(Object.entries(tempoh).map(([k, [n, m, guru]]) => [k, { n, m: m.size, guru }])), unit: Object.values(unit).filter(u => u.n) };
 }
 
 /* Sama seperti kptPurataMurid: purata topik yang dinilai sahaja, dibundarkan. */
 const rkTP = (s, n) => Math.max(1, Math.min(6, Math.round(s / n)));
 
+/* `skala[tahun]` = {maks, lulus}. Kiraan TP disimpan BERASINGAN bagi setiap Tahun (tahunHist,
+   tahunMurid, tahun). Jangan jumlahkan TP daripada skala berbeza: TP3 daripada 3 bukan TP3
+   daripada 6. Yang boleh dijumlahkan hanya bilangan MENGUASAI, ikut ambang Tahun masing-masing. */
+
 function rkGabung(docs, sesi) {
   const H6 = () => [0, 0, 0, 0, 0, 0], g = (o, k, f) => o[k] ?? (o[k] = f());
-  const S = {}, M = {}; let rekodN = 0;
+  const S = {}, M = {}, skala = {}, lulus = t => skala[t].lulus; let rekodN = 0;
   docs.filter(d => d.rekod > 0).forEach(d => {
-    rekodN += d.rekod;
+    rekodN += d.rekod; skala[d.tahun] = { maks: d.maks || 6, lulus: d.lulus || 3 };
     const s = g(S, d.subjek, () => ({ rekod: 0, hist: H6(), tahun: {}, murid: {}, unit: {} }));
     s.rekod += d.rekod; const th = g(s.tahun, d.tahun, H6);
     d.hist.forEach((n, i) => { s.hist[i] += n; th[i] += n; });
@@ -1530,18 +1703,18 @@ function rkGabung(docs, sesi) {
   const subjek = Object.entries(S).filter(([, s]) => Object.keys(s.murid).length).map(([nm, s]) => {
     const [kod, nama, teras] = RK_KOD[nm] || [nm.slice(0, 4), nm, 0], muridHist = H6(), tahunMurid = {}, jantina = { L: [0, 0], P: [0, 0] };
     Object.values(s.murid).forEach(m => { const tp = rkTP(m.s, m.n); muridHist[tp - 1]++; g(tahunMurid, m.t, H6)[tp - 1]++;
-      if (m.j) { jantina[m.j][0]++; if (tp >= 3) jantina[m.j][1]++; } });
+      if (m.j) { jantina[m.j][0]++; if (tp >= lulus(m.t)) jantina[m.j][1]++; } });
     const unit = Object.values(s.unit).filter(u => u.n >= 60).map(u => ({ t: u.t, u: u.u, p: u.s / u.n, low: u.l / u.n, n: u.n })).sort((a, b) => a.p - b.p).slice(0, 6);
     return { nm, kod, nama, teras, rekod: s.rekod, hist: s.hist, tahun: s.tahun, muridHist, tahunMurid, jantina, unit };
   });
   const keseluruhan = H6(), tahunHist = {}, risk = { jum: 0, L: 0, P: 0, tahun: {}, subj: { BM: 0, BI: 0, MT: 0, SN: 0 }, satu: 0 };
   Object.values(M).forEach(m => {
     const tp = rkTP(m.s, m.n), lemah = new Set(); keseluruhan[tp - 1]++; g(tahunHist, m.t, H6)[tp - 1]++;
-    Object.entries(m.sj).forEach(([sj, [a, b]]) => { const k = RK_TERAS[(RK_KOD[sj] || [])[0]]; if (k && Math.round(a / b) <= 2) lemah.add(k); });
+    Object.entries(m.sj).forEach(([sj, [a, b]]) => { const k = RK_TERAS[(RK_KOD[sj] || [])[0]]; if (k && rkTP(a, b) < lulus(m.t)) lemah.add(k); });
     if (lemah.size) risk.satu++;
     if (lemah.size > 1) { risk.jum++; if (m.j) risk[m.j]++; risk.tahun[m.t] = (risk.tahun[m.t] || 0) + 1; lemah.forEach(k => risk.subj[k]++); }
   });
-  return { dijana: new Date().toISOString(), tahunRekod: String(sesi), rekodN, keseluruhan, tahunHist, risk, subjek };
+  return { dijana: new Date().toISOString(), tahunRekod: String(sesi), rekodN, skala, keseluruhan, tahunHist, risk, subjek };
 }
 
 // ── Pelayar sahaja ──────────────────────────────────────────────────────────
@@ -1662,10 +1835,10 @@ function jalanBuku(){
 //   - Rekod baharu guna ID tetap (sesi+tempoh+kelas+kemahiran), jadi dua tab atau
 //     dua kali tekan Simpan tidak boleh menghasilkan duplikat.
 //   - Penilaian yang sudah DISEMAK tidak boleh ditulis.
+//   - Mulai 2027 hanya guru yang mendaftar kelas ini boleh mengisi (S.hak); yang lain lihat sahaja.
 // ============================================================================
 (function () {
 const $ = id => document.getElementById(id);
-const NAMA_TP = ['', 'Tahu', 'Faham', 'Boleh buat', 'Beradab', 'Terpuji', 'Mithali'];
 const BLN = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogos','Sep','Okt','Nov','Dis'];
 const tkh = d => d ? (+d.slice(8)) + ' ' + BLN[+d.slice(5, 7) - 1] : '';
 const telefon = matchMedia('(max-width: 760px)');
@@ -1675,8 +1848,8 @@ const K = { tahun: q.get('tahun') || '', kelas: q.get('kelas') || '', subjek: q.
 const S = {
     sesi: '', pen: q.get('pen'), t: 0, sel: { j: 'cell', s: 0, p: 0 }, mod: 'kemahiran', senarai: telefon.matches,
     topik: [], murid: [], rek: { P1: {}, P2: {} }, semak: { P1: null, P2: null },
-    ubah: {}, hist: [], guru: namaGuruTersimpan(), idSubjek: '', simpan: false, papan: false,
-    papar: bacaStor('pbd_paparan', 'jadual'), satuSatu: false, salin: false
+    hak: { boleh: true, oleh: [] }, namaDahulu: {}, ubah: {}, hist: [], guru: namaGuruTersimpan(), idSubjek: '', simpan: false, papan: false,
+    papar: bacaStor('pbd_paparan', 'jadual'), salin: false, sk: skalaTP('', K.tahun)
 };
 const fullKelas = K.tahun + ' ' + K.kelas;
 let kunciDraf = '';
@@ -1688,11 +1861,13 @@ function pecahKemahiran(teks) {
     // Pemisah dalam data tidak seragam: " / 1.1.1", "/1.1.1", "/ 1.1.1"
     const pisah = bersih.match(/^(\d+(?:\.\d+)*\.?\s[^/]*?)\s*\/\s*(?=\d+\.\d)/);
     let kump = pisah ? pisah[1] : '', isi = pisah ? bersih.slice(pisah[0].length) : bersih;
-    const kod = (isi.match(/^\d+(?:\.\d+)*/) || [''])[0];
+    // Pendidikan Jasmani KP2027: P1.1.1 (psikomotor), K1.1.1 (kognitif), A1.1.1 (afektif)
+    const kod = (isi.match(/^(?:[PKA](?=\d+\.\d))?\d+(?:\.\d+)*/) || [''])[0];
     isi = isi.slice(kod.length).replace(/^[.:\s]+/, '');
     const rom = (isi.match(/\(([IVX]+)\)/) || [])[1];
     const arab = /[\u0600-\u06FF]/.test(isi);
-    const ayat = s => arab ? s : s.toLowerCase().replace(/[a-z]/, c => c.toUpperCase()).replace(/\brm(?=\s?\d)/gi, 'RM');
+    // Teks yang sudah ada huruf kecil dipaparkan seperti ditulis (ayat rasmi KP2027)
+    const ayat = s => arab || /[a-z]/.test(s) ? s : s.toLowerCase().replace(/[a-z]/, c => c.toUpperCase()).replace(/\brm(?=\s?\d)/gi, 'RM');
     const g2 = kod.split('.').slice(0, 2).join('.');
     const kumpNama = kump.replace(/^\d+(?:\.\d+)*\.?\s*/, '');
     return { kod: kod + (rom ? ' ' + rom.toLowerCase() : ''), teks: ayat(isi) || bersih,
@@ -1701,7 +1876,7 @@ function pecahKemahiran(teks) {
 // "NOMBOR DAN OPERASI / 1.0 NOMBOR BULAT DAN OPERASI ASAS" → "1.0 Nombor bulat dan operasi asas"
 function namaTopik(s) {
     const n = s.replace(/\s+/g, ' ').trim().split(/\s\/\s*(?=\d)/).pop();
-    return /[\u0600-\u06FF]/.test(n) ? n : n.toLowerCase().replace(/^([^a-z]*)([a-z])/, (m, a, c) => a + c.toUpperCase());
+    return /[\u0600-\u06FFa-z]/.test(n) ? n : n.toLowerCase().replace(/^([^a-z]*)([a-z])/, (m, a, c) => a + c.toUpperCase());
 }
 const kunciRek = (topik, sub) => topik + '|' + sub;
 const kunciUbah = (pen, x) => pen + '|' + x.key;
@@ -1711,7 +1886,7 @@ function susunRekod(docs) {
     docs.forEach(r => {
         const p = tempohTarikh(r.tarikh_string);
         if (!p) return;
-        const k = kunciRek(r.topik || '', r.sub_topik || ''), lama = S.rek[p][k];
+        const asal = kunciRek(r.topik || '', r.sub_topik || ''), k = S.namaDahulu[asal] || asal, lama = S.rek[p][k];
         // Beberapa rekod untuk kemahiran yang sama: guna yang terkini
         if (!lama || (r.tarikh_string || '') > (lama.tarikh_string || '')) S.rek[p][k] = r;
     });
@@ -1722,16 +1897,18 @@ async function muat() {
     showLoading('Memuatkan buku rekod...');
     try {
         S.sesi = await dapatkanTahunSemasa();
-        const [sTopik, sMurid, sRekod, sSubjek, semak] = await Promise.all([
-            pbdTopik(K.subjek, K.tahun),
+        S.sk = skalaTP(S.sesi, K.tahun); $('buku').dataset.maks = S.sk.maks;
+        const [sTopik, sMurid, sRekod, sSubjek, semak, hak] = await Promise.all([
+            pbdTopik(K.subjek, K.tahun, S.sesi),
             firestoreRetry(() => db.collection('murid').where('tahun', '==', K.tahun).where('kelas', '==', K.kelas).where('status', '==', 'AKTIF').get()),
             firestoreRetry(() => db.collection('rekod_pbd').where('kelas', '==', fullKelas).where('subjek', '==', K.subjek).where('tahun_rekod', '==', S.sesi).get()),
             pbdSubjek(),
-            statusSemakan(fullKelas, K.subjek, S.sesi)
+            statusSemakan(fullKelas, K.subjek, S.sesi),
+            semakHak().catch(e => { console.warn('Daftar kelas:', e.message); return S.hak; })   // luar talian: simpan() menyemak semula
         ]);
         const sj = sSubjek.find(s => s.subjek === K.subjek) || {};
         S.idSubjek = sj.id_subjek || '';
-        S.semak = semak;
+        S.semak = semak; S.hak = hak;
 
         const induk = [], sub = [];
         sTopik.forEach(x => { if (x.aktif !== false) (x.is_subtopik ? sub : induk).push(x); });
@@ -1741,11 +1918,16 @@ async function muat() {
         const bina = (t, senarai) => ({ id: t.id, kod: t.topik || '', main: t.topik_pembelajaran || '',
             nama: namaTopik(t.topik_pembelajaran || t.topik || ''),
             s: senarai.map(x => { const kodT = t.id ? (t.topik || '') : (x.topik || '');
-                return { ...pecahKemahiran(x.topik_pembelajaran), sub: x.topik_pembelajaran || '', topik: kodT,
-                         key: kunciRek(kodT, x.topik_pembelajaran || '') }; }) });
+                return { ...pecahKemahiran(x.topik_pembelajaran), ...(x.kumpulan ? { kump: x.kumpulan } : {}), sub: x.topik_pembelajaran || '', topik: kodT,
+                         key: kunciRek(kodT, x.topik_pembelajaran || ''), dahulu: (x.nama_dahulu || []).map(n => kunciRek(kodT, n)) }; }) });
         S.topik = induk.map(t => bina(t, sub.filter(x => x.parent_topik_id === t.id))).filter(t => t.s.length);
         const yatim = sub.filter(x => !ada.has(x.parent_topik_id));
         if (yatim.length) S.topik.push(bina({ id: '', topik: '', topik_pembelajaran: 'Lain-lain' }, yatim));
+
+        // Nama kemahiran boleh dibetulkan (daftar-topik.js). Draf dan rekod yang masih memakai
+        // nama terdahulu mesti dipadankan, jika tidak TP guru hilang senyap.
+        const kini = new Set(S.topik.flatMap(t => t.s.map(x => x.key))); S.namaDahulu = {};
+        S.topik.forEach(t => t.s.forEach(x => x.dahulu.forEach(d => { if (!kini.has(d)) S.namaDahulu[d] = x.key; })));
 
         S.murid = [];
         sMurid.forEach(d => { const m = d.data(); S.murid.push({ noKp: m.noKp || d.id, nama: m.namaMurid || '', agama: m.agama || 'ISLAM' }); });
@@ -1758,9 +1940,11 @@ async function muat() {
 
         kunciDraf = 'pbd_draf_' + S.sesi + '_' + fullKelas + '_' + K.subjek;
         S.ubah = bacaStor(kunciDraf, {});
+        Object.keys(S.ubah).forEach(k => { const b = S.namaDahulu[k.slice(3)]; if (!b) return;
+            const kb = k.slice(0, 3) + b; if (!S.ubah[kb]) S.ubah[kb] = S.ubah[k]; delete S.ubah[k]; });
         buangDrafLapuk();
         if (bilUbah()) showToast('Draf yang belum disimpan telah dipulihkan', 'info');
-        mulaSesiKelas(S.sesi); tambahKelasSaya(K);
+        mulaSesiKelas(S.sesi); if (S.hak.boleh) tambahKelasSaya(K);
         cariTempat();
         document.title = namaKelas(K.tahun, K.kelas) + ', ' + namaSubjek(K.subjek) + ' - Rekod PBD';
         lukis();
@@ -1776,7 +1960,9 @@ async function muat() {
 /* Kemahiran dalam draf yang sudah tiada dalam daftar topik tidak boleh disimpan. */
 function buangDrafLapuk() {
     const sah = new Set(); S.topik.forEach(t => t.s.forEach(x => { sah.add('P1|' + x.key); sah.add('P2|' + x.key); }));
-    Object.keys(S.ubah).forEach(k => { if (!sah.has(k)) delete S.ubah[k]; });
+    Object.keys(S.ubah).forEach(k => { if (!sah.has(k)) { delete S.ubah[k]; return; }
+        const u = S.ubah[k]; Object.keys(u.tp).forEach(kp => { if (u.tp[kp] > S.sk.maks) delete u.tp[kp]; });   // skala bertukar selepas draf dibuat
+        if (!Object.keys(u.tp).length && !Object.keys(u.cat).length && u.tarikh === undefined && u.aktiviti === undefined) delete S.ubah[k]; });
 }
 
 /* Buka terus pada kemahiran separuh siap, atau yang pertama belum siap. */
@@ -1807,7 +1993,8 @@ function nilai(x, kp) {
 function bil(x) { let n = 0; S.murid.forEach(m => { if (nilai(x, m.noKp)) n++; }); return n; }
 function tarikhBagi(x) { const u = ubahBagi(x), r = rekodBagi(x); return (u && u.tarikh) || (r && r.tarikh_string) || tarikhLalai(S.pen, S.sesi); }
 const bilUbah = () => Object.keys(S.ubah).length;
-const dikunci = () => !!(S.semak[S.pen] && S.semak[S.pen].status_semak === 'DISEMAK');
+const semakHak = () => daftarHak(S.sesi, fullKelas, K.subjek, S.guru);
+const dikunci = () => !S.hak.boleh || !!(S.semak[S.pen] && S.semak[S.pen].status_semak === 'DISEMAK');
 /* Sama seperti kptPurataMurid: hanya kemahiran yang benar-benar dinilai dikira. */
 function purata(kp) {
     let a = 0, n = 0;
@@ -1826,6 +2013,12 @@ function letakTP(x, kp, v) {
     if (v === asal) delete u.tp[kp]; else u.tp[kp] = v;
     kemas(x);
 }
+function letakCat(x, kp, v) {
+    const u = sentuh(x), asal = (dalamRekod(x, kp) || {}).catatan || '';
+    if (v === asal) delete u.cat[kp]; else u.cat[kp] = v;
+    kemas(x);
+}
+const catatanBagi = (x, kp) => { const u = ubahBagi(x); return u && kp in u.cat ? u.cat[kp] : (dalamRekod(x, kp) || {}).catatan || ''; };
 /* Buang entri yang kembali sama seperti asal, supaya kiraan "belum simpan" tepat. */
 function kemas(x) {
     const k = kunciUbah(S.pen, x), u = S.ubah[k];
@@ -1878,7 +2071,7 @@ function cincang(s) {   // cyrb53 — ID tetap, bukan untuk keselamatan
 }
 const kiraRingkas = murid => { const n = murid.filter(m => m.penguasaan === 'Menguasai').length;
     return { murid, jumlah_murid: murid.length, jumlah_menguasai: n, jumlah_belum_menguasai: murid.length - n }; };
-const barisMurid = (m, i, tp, cat) => ({ bil: i + 1, noKp: m.noKp, namaMurid: m.nama, tp: tp || 0, penguasaan: penguasaanTP(tp || 0), catatan: cat || '' });
+const barisMurid = (m, i, tp, cat) => ({ bil: i + 1, noKp: m.noKp, namaMurid: m.nama, tp: tp || 0, penguasaan: penguasaanTP(tp || 0, S.sk.lulus), catatan: cat || '' });
 
 async function simpanSatu(pen, t, x, u, idRekod) {
     const kod = x.topik, komposit = fullKelas + '_' + K.subjek + '_' + kod + '_' + x.sub;
@@ -1898,10 +2091,10 @@ async function simpanSatu(pen, t, x, u, idRekod) {
         if (d.exists && tempohTarikh(d.data().tarikh_string) !== pen) { ref = col.doc(); d = { exists: false }; }
         const kini = getTimestamp();
         if (d.exists) {
-            const r = d.data(), ada = new Set((r.murid || []).map(m => m.noKp));
+            const r = d.data(), lulus = skalaRekod(r).lulus, ada = new Set((r.murid || []).map(m => m.noKp));
             let murid = (r.murid || []).map(m => {
                 const o = { ...m };
-                if (m.noKp in u.tp) { o.tp = u.tp[m.noKp]; o.penguasaan = penguasaanTP(o.tp); }
+                if (m.noKp in u.tp) { o.tp = u.tp[m.noKp]; o.penguasaan = penguasaanTP(o.tp, lulus); }
                 if (m.noKp in u.cat) o.catatan = u.cat[m.noKp];
                 return o;
             });
@@ -1912,6 +2105,7 @@ async function simpanSatu(pen, t, x, u, idRekod) {
             if (!String(r.nama_guru || '').trim()) tulis.nama_guru = S.guru;
             if (u.aktiviti !== undefined) tulis.aktiviti_kelas = u.aktiviti;
             if (u.tarikh) { tulis.tarikh_string = u.tarikh; tulis.tarikh = firebase.firestore.Timestamp.fromDate(new Date(u.tarikh + 'T00:00:00')); }
+            if (r.sub_topik !== x.sub) { tulis.sub_topik = x.sub; tulis.kelas_subjek_topik_subtopik = komposit; }   // nama terdahulu
             tx.update(ref, tulis);
             return { id: ref.id, ...r, ...tulis };
         }
@@ -1920,7 +2114,7 @@ async function simpanSatu(pen, t, x, u, idRekod) {
             id_rekod: idRekod, tahun: K.tahun, kelas: fullKelas, subjek: K.subjek, id_subjek: S.idSubjek,
             topik: kod, topik_pembelajaran_main: t.id ? t.main : '', sub_topik: x.sub, nama_guru: S.guru,
             tarikh: firebase.firestore.Timestamp.fromDate(new Date(tarikh + 'T00:00:00')), tarikh_string: tarikh,
-            aktiviti_kelas: u.aktiviti || '',
+            aktiviti_kelas: u.aktiviti || '', tp_maks: S.sk.maks, tp_lulus: S.sk.lulus,
             ...kiraRingkas(S.murid.map((m, i) => barisMurid(m, i, u.tp[m.noKp], u.cat[m.noKp]))),
             kelas_subjek: fullKelas + '_' + K.subjek, kelas_subjek_topik: fullKelas + '_' + K.subjek + '_' + kod,
             kelas_subjek_topik_subtopik: komposit, tahun_rekod: S.sesi, createdAt: kini, updatedAt: kini
@@ -1937,7 +2131,8 @@ async function simpan() {
     S.simpan = true; lukis(); showLoading('Menyimpan...');
     let siap = 0; const gagal = [], tanpaTP = [];
     try {
-        S.semak = await statusSemakan(fullKelas, K.subjek, S.sesi);
+        [S.semak, S.hak] = await Promise.all([statusSemakan(fullKelas, K.subjek, S.sesi), semakHak()]);
+        if (!S.hak.boleh) { S.simpan = false; hideLoading(); showToast(daftarMesej(S.hak), 'error'); lukis(); return; }
         const peta = {}; S.topik.forEach(t => t.s.forEach(x => { peta[x.key] = [t, x]; }));
         const kerja = []; let terkunci = 0;
         Object.keys(S.ubah).forEach(k => {
@@ -1978,6 +2173,18 @@ function simpanKemajuan() {
     tulisStor('pbd_maju', m);
     const T = S.topik[S.t], x = T && T.s[S.sel.s];
     if (x) tulisStor('pbd_akhir', { ...K, sesi: S.sesi, pen: S.pen, kod: x.kod, teks: x.teks, tp: S.murid.map(z => nilai(x, z.noKp)) });
+}
+
+/* Kelas ini belum ada guru (atau belum cukup guru): daftarkan guru ini terus dari sini. */
+async function ambilKelas() {
+    if (!S.guru) { showToast('Isi nama guru dahulu', 'error'); const g = $('nama-guru'); if (g) g.focus(); return; }
+    showLoading('Mendaftar kelas...');
+    try {
+        S.hak = await semakHak();
+        if (!S.hak.boleh) { await daftarTambah(S.sesi, S.hak.saya, { ...K }); S.hak = await semakHak(); }
+        if (S.hak.boleh) { tambahKelasSaya(K); showToast('Kelas ini didaftarkan atas nama anda', 'success'); } else showToast(daftarMesej(S.hak), 'error');
+    } catch (e) { console.error(e); showToast('Tidak dapat didaftarkan: ' + e.message, 'error'); }
+    hideLoading(); lukis();
 }
 
 async function hantarSemula() {
@@ -2022,6 +2229,10 @@ const suis = (item, on, a) => `<div class="suis">${item.map(([v, l]) => `<button
 function notis() {
     const d = S.semak[S.pen], st = d && d.status_semak, p = S.pen === 'P1' ? 'Penilaian 1' : 'Penilaian 2';
     let h = '';
+    if (!S.hak.boleh) {
+        const o = S.hak.oleh.map(hurufBesarAwal).join(' dan ');
+        return `<div class="tepi" style="padding-top:12px"><div class="nota baiki"><div><b>${o ? 'Lihat sahaja. Kelas ini diisi oleh ' + esc(o) + '.' : 'Kelas ini belum ada guru.'}</b> ${o && S.hak.penuh ? 'Jika guru sudah bertukar, minta pentadbir lepaskan kelas ini.' : 'Daftar dahulu jika anda yang mengajarnya.'}</div>${S.hak.penuh ? '' : '<button class="btn awas" data-a="ambil">Saya mengajar kelas ini</button>'}</div></div>`;
+    }
     if (st === 'DISEMAK') h = `<div class="nota"><div><b>Dikunci.</b> ${p} sudah disahkan oleh ${esc(d.disemak_oleh || 'penyemak')}. Anda boleh lihat sahaja.</div>${Object.keys(S.ubah).some(k => k.startsWith(S.pen)) ? '<button class="btn" data-a="buang-draf">Buang perubahan yang tidak disimpan</button>' : ''}</div>`;
     if (st === 'PERLU_BAIKI') h = `<div class="nota baiki"><div><b>Penyemak minta ${p} dibaiki.</b> ${esc(d.catatan_semak || '')}</div><button class="btn awas" data-a="hantar">Hantar semula</button></div>`;
     if (st === 'MENUNGGU_SEMAKAN') h = `<div class="nota"><div>${p} sudah dihantar semula dan sedang menunggu penyemak.</div></div>`;
@@ -2033,22 +2244,31 @@ const barisGuru = () => S.guru ? '' :
     `<div class="guru tepi ${S.guru ? '' : 'perlu'}"><label for="nama-guru">Nama guru<input id="nama-guru" data-i="guru" value="${esc(S.guru)}" autocomplete="name" placeholder="Taip sekali sahaja"></label></div>`;
 
 function lukis() {
-    const el = $('buku'), fokus = document.activeElement && document.activeElement.id;
+    const el = $('buku'), aktif = document.activeElement, fokus = aktif && aktif.id;
+    const tanda = aktif && aktif.tagName === 'TEXTAREA' ? [aktif.selectionStart, aktif.selectionEnd] : null, skrin = scrollY;
     const j0 = el.querySelector('.jadual'), t0 = el.querySelector('.topik');
     const x0 = j0 ? j0.scrollLeft : 0, y0 = j0 ? j0.scrollTop : 0, x1 = t0 ? t0.scrollLeft : 0;
     if (!S.topik.length || !S.murid.length) {
-        el.innerHTML = kepala() + `<div class="kosong-hal"><h2>${S.topik.length ? 'Tiada murid aktif dalam kelas ini' : 'Tiada topik didaftarkan untuk subjek ini'}</h2>
+        el.innerHTML = kepala() + `<div class="kosong-hal"><h2>${S.topik.length ? 'Tiada murid aktif dalam kelas ini' : tungguTopik(K.subjek, K.tahun, S.sesi) ? 'Topik ' + esc(namaSubjek(K.subjek)) + ' Tahun ' + DARJAH_NO[K.tahun] + ' (KP2027) belum dimasukkan' : 'Tiada topik didaftarkan untuk subjek ini'}</h2>
+          ${!S.topik.length && S.hak.boleh && tungguTopik(K.subjek, K.tahun, S.sesi) ? '<p>Kelas ini sudah didaftarkan atas nama anda. TP boleh diisi sebaik topik KPM dimasukkan.</p>' : ''}
           <a class="btn utama" href="${S.topik.length ? 'pengurusan-murid.html' : 'daftar-topik.html'}">${S.topik.length ? 'Urus senarai murid' : 'Daftar topik'}</a></div>`;
         return;
     }
     el.innerHTML = kepala() + barisGuru() + notis() + (S.papar === 'mudah' ? mudahHTML() : telefon.matches ? telefonHTML() : gridHTML());
+    document.documentElement.style.setProperty('--atas', el.querySelector('.buku-atas').offsetHeight + 'px');
+    tinggiCatatan(el.querySelectorAll('textarea')); if (scrollY !== skrin) scrollTo(0, skrin);
     const j = el.querySelector('.jadual'), t = el.querySelector('.topik');
     if (j) { j.scrollLeft = x0; j.scrollTop = y0; } if (t) t.scrollLeft = x1;
     const pn = el.querySelector('.panel'), tp = el.querySelector('.topik [aria-pressed=true]');
     if (pn) document.documentElement.style.setProperty('--panel', pn.offsetHeight + 'px');
     if (tp && !t0) t.scrollLeft = tp.offsetLeft - t.offsetLeft - 32;
     const f = S.papan && S.sel.j === 'cell' ? 'c-' + S.sel.s + '-' + S.sel.p : fokus;
-    if (f && $(f)) $(f).focus({ preventScroll: !S.papan });
+    if (f && $(f)) { $(f).focus({ preventScroll: !S.papan }); if (tanda && f === fokus) $(f).setSelectionRange(...tanda); }
+}
+/* Kotak catatan membesar ikut teks. Baca semua dahulu, kemudian tulis semua. */
+function tinggiCatatan(senarai) {
+    const L = [...senarai]; L.forEach(t => { t.style.height = 'auto'; });
+    L.map(t => t.scrollHeight + 2).forEach((h, i) => { L[i].style.height = h + 'px'; });
 }
 
 function medanTarikh(x) {
@@ -2060,12 +2280,12 @@ function medanAktiviti(x) {
     return `<label for="f-akt">Aktiviti kelas<input id="f-akt" data-i="aktiviti" value="${esc(akt)}" placeholder="Pilihan" ${dikunci() ? 'disabled' : ''}></label>`;
 }
 
-// ── Satu subtopik: satu kemahiran, dua soalan (lalai ialah jadual semua subtopik) ────────────────────────────────────
-/* 1. "Kebanyakan murid dapat TP berapa?"  → satu klik mengisi semua yang KOSONG.
-   2. "Siapa yang berbeza?"                → tekan nama, pilih TP daripada senarai.
-   Setiap kad murid ialah <select> asli yang menutup seluruh kad: sasaran besar,
-   roda pemilih asli pada telefon, dan boleh ditaip 1–6 pada papan kekunci.
-   Tiada TP dipilih awal; guru sendiri yang menjawab soalan 1. */
+// ── Satu kemahiran: borang berlajur (lalai ialah jadual semua subtopik) ──────
+/* Lajur sama seperti borang Cetak rekod: Nama, TP, Penguasaan, Catatan.
+   Di atasnya satu pintasan: "Kebanyakan murid dapat TP berapa?" mengisi semua yang
+   KOSONG. Penguasaan dikira daripada TP; guru tidak memilihnya. Papan kekunci: nombor
+   TP terus ke murid seterusnya, anak panah naik dan turun. Tiada TP dipilih awal. */
+const kotakCatatan = (id, x, m, p, kunci) => `<textarea id="${id}" data-i="cat" data-p="${p}" rows="1" dir="auto" aria-label="Catatan ${esc(hurufBesarAwal(m.nama))}" placeholder="Catatan (pilihan)" ${kunci || S.simpan ? 'disabled' : ''}>${esc(catatanBagi(x, m.noKp))}</textarea>`;
 const semuaKem = () => S.topik.flatMap((t, i) => t.s.map((x, k) => [i, k, x]));
 const kemKini = L => L.findIndex(([i, k]) => i === S.t && k === S.sel.s);
 /* Kemahiran terdekat sebelum ini yang sudah ada TP: sumber "Sama seperti". */
@@ -2078,30 +2298,31 @@ function kemSekumpulan(x) {
 
 function mudahHTML() {
     const L = semuaKem(), i = kemKini(L), x = L[i][2], T = S.topik[S.t], n = bil(x), jum = S.murid.length, kunci = dikunci(), mati = kunci || S.simpan ? 'disabled' : '';
-    const buka = n || S.satuSatu || kunci, seb = !n && !kunci && kemSebelum(), r = rekodBagi(x), u = ubahBagi(x);
-    const kira = [0, 1, 2, 3, 4, 5, 6].map(v => S.murid.filter(m => nilai(x, m.noKp) === v).length), ramai = kira.indexOf(Math.max(...kira.slice(1)), 1);
+    const seb = !n && !kunci && kemSebelum(), r = rekodBagi(x);
+    const kira = [0, ...S.sk.nom].map(v => S.murid.filter(m => nilai(x, m.noKp) === v).length), ramai = kira.indexOf(Math.max(...kira.slice(1)), 1);
     const [gNama, gLain] = kemSekumpulan(x), nU = bilUbah() + (S.salin && n ? gLain.length : 0);
-    const enam = (besar, a) => `<div class="tp-enam ${besar ? 'besar' : ''}">${[1, 2, 3, 4, 5, 6].map(v => `<button class="tp${v}" data-a="${a}" data-v="${v}" ${mati}><b>${v}</b><span>${NAMA_TP[v]}</span></button>`).join('')}</div>`;
-    const soalan = !buka ? `<section class="soal"><h2>Kebanyakan murid dapat TP berapa?</h2>
-            <p>Semua ${jum} murid diisi dahulu. Selepas itu, anda ubah murid yang berbeza sahaja.</p>${enam(true, 'ramai')}
-            <div class="soal-lain">${seb ? `<button class="btn" data-a="sama">Sama seperti ${esc(seb.kod)}</button>` : ''}<button class="btn" data-a="satu-satu">Isi seorang demi seorang</button></div></section>`
-        : kunci ? '' : n < jum ? `<section class="soal kecil-soal"><h2>${n ? jum - n + ' murid belum diisi' : 'Tekan nama murid, pilih TP'}</h2><p>Isi semuanya sekali gus dengan TP:</p>${enam(false, 'ramai')}</section>`
-        : `<section class="soal kecil-soal"><h2>Ada murid yang berbeza?</h2><p>Tekan nama murid itu, kemudian pilih TP. Jika tiada, terus tekan Simpan.</p></section>`;
-    const kad = !buka ? '' : `<div class="murid-kad">${S.murid.map((m, p) => { const v = nilai(x, m.noKp), nm = hurufBesarAwal(m.nama);
-        return `<div class="mrd ${v && v !== ramai ? 'beza' : ''}"><span>${esc(nm)}</span><b class="tp${v}">${v || 'Pilih'}</b><select id="m-${p}" data-i="tp" data-p="${p}" aria-label="TP ${esc(nm)}" ${mati}><option value="0" ${v ? '' : 'selected'}>Belum dinilai</option>${[1, 2, 3, 4, 5, 6].map(z => `<option value="${z}" ${v === z ? 'selected' : ''}>${z}  ${NAMA_TP[z]}</option>`).join('')}</select></div>`; }).join('')}</div>`;
-    const m = S.murid[S.sel.p], cat = u && m.noKp in u.cat ? u.cat[m.noKp] : (dalamRekod(x, m.noKp) || {}).catatan || '';
-    const lagi = !buka ? '' : `${n && gLain.length && !kunci ? `<label class="salin"><input type="checkbox" data-i="salin" ${S.salin ? 'checked' : ''}><span>Guna TP yang sama untuk <b>${gLain.length} kemahiran lain</b> yang masih kosong dalam ${esc(gNama)}</span></label>` : ''}
-        <details class="butir" ${S.butir ? 'open' : ''}><summary>Tarikh ${tkh(tarikhBagi(x))}. Tukar tarikh, aktiviti atau catatan</summary><div class="medan">${medanTarikh(x)}${medanAktiviti(x)}
-          <label for="f-siapa">Catatan untuk murid<select id="f-siapa" data-i="siapa">${S.murid.map((z, p) => `<option value="${p}" ${p === S.sel.p ? 'selected' : ''}>${esc(hurufBesarAwal(z.nama))}</option>`).join('')}</select></label>
-          <label for="f-cat">Catatan<input id="f-cat" data-i="cat" value="${esc(cat)}" placeholder="Pilihan" ${kunci ? 'disabled' : ''}></label></div>
+    const enam = besar => `<div class="tp-enam ${besar ? 'besar' : ''}">${S.sk.nom.map(v => `<button class="tp${v}" data-a="ramai" data-v="${v}" title="${S.sk.erti[v]}" ${mati}><b>${v}</b><span>${S.sk.nama[v]}</span></button>`).join('')}</div>`;
+    const soalan = kunci ? '' : !n ? `<section class="soal"><h2>Kebanyakan murid dapat TP berapa?</h2>
+            <p>Tekan satu untuk mengisi semua ${jum} murid, kemudian ubah murid yang berbeza. Atau terus isi seorang demi seorang di bawah.</p>${enam(true)}
+            ${seb ? `<div class="soal-lain"><button class="btn" data-a="sama">Sama seperti ${esc(seb.kod)}</button></div>` : ''}</section>`
+        : n < jum ? `<section class="soal kecil-soal"><h2>${jum - n} murid belum diisi</h2><p>Isi semuanya sekali gus dengan TP:</p>${enam(false)}</section>`
+        : `<section class="soal kecil-soal"><h2>Ada murid yang berbeza?</h2><p>Pilih TP lain di sebelah namanya. Jika tiada, terus tekan Simpan.</p></section>`;
+    const jadual = `<table class="isi-jad"><thead><tr><th scope="col">Bil</th><th scope="col">Nama murid</th><th scope="col">TP</th><th scope="col">Penguasaan</th><th scope="col">Catatan</th></tr></thead><tbody>${S.murid.map((m, p) => {
+        const v = nilai(x, m.noKp), nm = hurufBesarAwal(m.nama), kuasa = v >= S.sk.lulus;
+        return `<tr class="${v && v !== ramai ? 'beza' : ''}"><td>${p + 1}</td><th scope="row">${esc(nm)}</th>
+          <td><div class="enam" id="m-${p}" data-i="tp" data-p="${p}" tabindex="0" role="group" aria-label="${esc(nm + ', ' + (v ? 'TP ' + v : 'belum diisi'))}">${S.sk.nom.map(z => `<button class="${v === z ? 'tp' + z : ''}" data-a="kad" data-p="${p}" data-v="${z}" tabindex="-1" title="${S.sk.erti[z]}" aria-pressed="${v === z}" aria-label="${esc(nm)}, TP ${z}" ${mati}>${z}</button>`).join('')}</div></td>
+          <td><span class="kuasa ${v ? kuasa ? 'ya' : 'belum' : ''}">${v ? kuasa ? 'Menguasai' : 'Belum menguasai' : 'Belum dinilai'}</span></td>
+          <td>${kotakCatatan('cat-' + p, x, m, p, kunci)}</td></tr>`; }).join('')}</tbody></table>`;
+    const lagi = `${n && gLain.length && !kunci ? `<label class="salin"><input type="checkbox" data-i="salin" ${S.salin ? 'checked' : ''}><span>Guna TP yang sama untuk <b>${gLain.length} kemahiran lain</b> yang masih kosong dalam ${esc(gNama)}</span></label>` : ''}
+        <details class="butir" ${S.butir ? 'open' : ''}><summary>Tarikh ${tkh(tarikhBagi(x))}. Tukar tarikh atau aktiviti kelas</summary><div class="medan">${medanTarikh(x)}${medanAktiviti(x)}</div>
           ${r ? `<a href="rekod.html?id=${esc(r.id)}">Cetak PDF atau padam rekod ini</a>` : ''}</details>`;
-    const ringkas = [6, 5, 4, 3, 2, 1].filter(v => kira[v]).map(v => `<span><b class="tp${v}">${v}</b>${kira[v]} murid</span>`).join('');
+    const ringkas = [...S.sk.nom].reverse().filter(v => kira[v]).map(v => `<span><b class="tp${v}">${v}</b>${kira[v]} murid</span>`).join('');
     const lain = kemSeterusnya();
     return `<main class="mudah tepi"><div class="mudah-dlm">
       <section class="kem-pilih"><label for="f-kem">Kemahiran yang diajar</label>
         <div><button class="arah" data-a="geser" data-v="-1" ${i ? '' : 'disabled'} aria-label="Kemahiran sebelum">‹</button><select id="f-kem" data-i="kem">${S.topik.map((t, a) => `<optgroup label="${esc(t.nama)}">${t.s.map((k, b) => `<option value="${a}-${b}" ${a === S.t && b === S.sel.s ? 'selected' : ''}>${bil(k) === jum ? '✓ ' : bil(k) ? '… ' : ''}${esc(k.kod + ' ' + k.teks)}</option>`).join('')}</optgroup>`).join('')}</select><button class="arah" data-a="geser" data-v="1" ${i < L.length - 1 ? '' : 'disabled'} aria-label="Kemahiran seterusnya">›</button></div>
         <h1 dir="auto" class="${(x.kod + x.teks).length < 105 ? 'muat' : ''}">${esc(x.kod)} ${esc(x.teks)}</h1></section>
-      ${soalan}${kad}${lagi}
+      ${soalan}${jadual}${lagi}${ertiTP(S.sk)}
     </div></main>
     <footer class="mudah-kaki tepi"><div class="mudah-dlm"><div class="ringkas">${n ? ringkas : `<span>${siapTopik(T)} daripada ${T.s.length} kemahiran siap dalam topik ini</span>`}</div>
       ${S.hist.length ? '<button class="btn" data-a="undo">Buat asal</button>' : ''}
@@ -2118,10 +2339,10 @@ function isiKosong(dari, v) {
 }
 function ubahSatu(p, v) {
     if (dikunci() || S.simpan) return;
-    const x = S.topik[S.t].s[S.sel.s]; S.sel.p = p; S.satuSatu = true;
+    const x = S.topik[S.t].s[S.sel.s]; S.sel.p = p;
     if (nilai(x, S.murid[p].noKp) !== v) { rekodUndo(); letakTP(x, S.murid[p].noKp, v); simpanDraf(); }
 }
-function keKem(t, s) { S.t = t; S.sel = { j: 'cell', s, p: 0 }; S.satuSatu = S.salin = S.butir = false; lukis(); scrollTo(0, 0); }
+function keKem(t, s) { S.t = t; S.sel = { j: 'cell', s, p: 0 }; S.salin = S.butir = false; lukis(); scrollTo(0, 0); }
 /* Simpan, kemudian terus ke kemahiran seterusnya yang belum lengkap. Jika gagal,
    dikunci atau nama guru kosong, simpan() meninggalkan draf dan kita tidak bergerak. */
 async function simpanTerus() {
@@ -2136,7 +2357,7 @@ async function simpanTerus() {
 
 const LEBAR = 100, LEBAR_ISI = 268;   // px: lajur biasa, lajur yang sedang diisi
 
-/* Lajur kemahiran yang sedang diisi dibuka lebar dan memaparkan butang 1–6 di
+/* Lajur kemahiran yang sedang diisi dibuka lebar dan memaparkan butang TP di
    sebelah setiap murid, supaya tetikus hanya bergerak lurus ke bawah. Kemahiran
    lain kekal sebagai kotak supaya seluruh topik masih kelihatan. */
 function gridHTML() {
@@ -2144,10 +2365,9 @@ function gridHTML() {
     const kump = [], buka = i => j === 'cell' && i === ss, mati = kunci || S.simpan ? 'disabled' : '';
     T.s.forEach((k, i) => { let g = kump[kump.length - 1]; if (!g || g.nama !== k.kump) kump.push(g = { nama: k.kump, s: [] }); g.s.push([k, i]); });
     const m = S.murid[pp], nama = hurufBesarAwal(m.nama), kosong = S.murid.length - bil(x);
-    const cat = u && m.noKp in u.cat ? u.cat[m.noKp] : (dalamRekod(x, m.noKp) || {}).catatan || '';
-    const enam = (f, on) => [1, 2, 3, 4, 5, 6].map(z => `<button class="${on === z ? 'tp' + z : ''}" data-v="${z}" ${f(z)} ${mati}>${z}</button>`).join('');
+    const enam = (f, on) => S.sk.nom.map(z => `<button class="${on === z ? 'tp' + z : ''}" data-v="${z}" ${f(z)} ${mati}>${z}</button>`).join('');
     const tajukBuka = (k, i, c, st) => `<div class="kem on buka"><div class="kem-atas"><b>${esc(k.kod)}</b><small class="${c}">${st}</small></div><span dir="auto" title="${esc(k.teks)}">${esc(k.teks)}</span>
-        ${kosong && !kunci ? `<p>${kosong === S.murid.length ? 'Semua murid' : kosong + ' murid yang kosong'}</p><div class="enam warna">${[1, 2, 3, 4, 5, 6].map(z => `<button class="tp${z}" data-a="pukal-kem" data-v="${z}" title="${NAMA_TP[z]}" aria-label="Isi ${kosong} murid yang kosong dengan TP ${z}" ${mati}>${z}</button>`).join('')}</div>`
+        ${kosong && !kunci ? `<p>${kosong === S.murid.length ? 'Semua murid' : kosong + ' murid yang kosong'}</p><div class="enam warna">${S.sk.nom.map(z => `<button class="tp${z}" data-a="pukal-kem" data-v="${z}" title="${S.sk.erti[z]}" aria-label="Isi ${kosong} murid yang kosong dengan TP ${z}" ${mati}>${z}</button>`).join('')}</div>`
         : '<button class="btn utama" data-a="maju">Kemahiran seterusnya</button>'}</div>`;
     return `<nav class="topik tepi" aria-label="Topik">${S.topik.map((t, i) => { const n = siapTopik(t);
         return `<button data-a="topik" data-v="${i}" aria-pressed="${i === S.t}"><b dir="auto">${esc(t.nama)}</b><span><i class="bar"><i style="width:${n / t.s.length * 100}%"></i></i>${n}/${t.s.length}</span></button>`; }).join('')}</nav>
@@ -2161,14 +2381,14 @@ function gridHTML() {
         return `<button class="sel tp${v} ${j === 'row' && pp === p && !v ? 'on' : ''}" id="c-${i}-${p}" data-a="cell" data-s="${i}" data-p="${p}" aria-label="${esc(nm + ', ' + k.kod + ', ' + (v ? 'TP ' + v : 'belum diisi'))}">${v || ''}</button>`; }).join('')}</div>`; }).join('')}
     </div></div>
     <section class="panel tepi" aria-label="Butiran">${j === 'row' ? panelMurid(T, m, nama, mati) : `
-      <div class="apa"><p class="erti">${NAMA_TP.slice(1).map((n, i) => `<span><b class="tp${i + 1}">${i + 1}</b>${n}</span>`).join('')}</p>${r ? `<a href="rekod.html?id=${esc(r.id)}">Buka rekod ini untuk PDF atau padam</a>` : ''}</div>
-      <div class="medan">${medanTarikh(x)}${medanAktiviti(x)}<label for="f-cat">Catatan untuk ${esc(nama)}<input id="f-cat" data-i="cat" value="${esc(cat)}" placeholder="Pilihan" ${kunci ? 'disabled' : ''}></label></div>`}
+      <div class="apa"><p class="erti">${S.sk.nama.slice(1).map((n, i) => `<span><b class="tp${i + 1}">${i + 1}</b>${n}</span>`).join('')}</p>${r ? `<a href="rekod.html?id=${esc(r.id)}">Buka rekod ini untuk PDF atau padam</a>` : ''}</div>
+      <div class="medan">${medanTarikh(x)}${medanAktiviti(x)}<label for="f-cat">Catatan untuk ${esc(nama)}${kotakCatatan('f-cat', x, m, pp, kunci)}</label></div>`}
     </section>`;
 }
 function panelMurid(T, m, nama, mati) {
     const n = T.s.filter(k => !nilai(k, m.noKp)).length;
     return `<div class="apa"><h2>${esc(nama)}, semua kemahiran</h2><p>${n ? 'TP yang dipilih mengisi ' + n + ' kemahiran yang masih kosong dalam topik ini.' : 'Semua kemahiran dalam topik ini sudah diisi.'}</p></div>
-      ${n ? `<div class="palet">${[1, 2, 3, 4, 5, 6].map(z => `<button class="pal tp${z}" data-a="tp" data-v="${z}" ${mati}><b>${z}</b><span>${NAMA_TP[z]}</span></button>`).join('')}</div>` : ''}<button class="btn" data-a="tutup-murid">Tutup</button>`;
+      ${n ? `<div class="palet">${S.sk.nom.map(z => `<button class="pal tp${z}" data-a="tp" data-v="${z}" title="${S.sk.erti[z]}" ${mati}><b>${z}</b><span>${S.sk.nama[z]}</span></button>`).join('')}</div>` : ''}<button class="btn" data-a="tutup-murid">Tutup</button>`;
 }
 
 function telefonHTML() {
@@ -2181,9 +2401,9 @@ function telefonHTML() {
     const kosong = baris.filter(b => !b[1]).length;
     return `<div class="tel"><div class="tel-kad tepi"><div class="tel-tajuk"><div><h2 dir="auto">${km ? esc(x.kump || x.kod) : esc(hurufBesarAwal(m.nama))}</h2><p dir="auto">${km ? esc(x.kod + ' ' + x.teks) : esc(T.nama) + ', ' + (baris.length - kosong) + '/' + baris.length + ' diisi'}</p></div>
         <button class="arah" data-a="arah" data-v="-1" aria-label="${km ? 'Kemahiran' : 'Murid'} sebelum">‹</button><button class="arah" data-a="arah" data-v="1" aria-label="${km ? 'Kemahiran' : 'Murid'} seterusnya">›</button></div>
-      ${kosong && !kunci ? `<b>Isi ${kosong} ${km ? 'murid' : 'kemahiran'} yang kosong dengan TP</b><div class="enam">${[1, 2, 3, 4, 5, 6].map(v => `<button class="tp${v}" data-a="pukal" data-v="${v}" aria-label="Isi semua yang kosong dengan TP ${v}">${v}</button>`).join('')}</div>` : ''}</div>
+      ${kosong && !kunci ? `<b>Isi ${kosong} ${km ? 'murid' : 'kemahiran'} yang kosong dengan TP</b><div class="enam">${S.sk.nom.map(v => `<button class="tp${v}" data-a="pukal" data-v="${v}" aria-label="Isi semua yang kosong dengan TP ${v}">${v}</button>`).join('')}</div>` : ''}</div>
       ${km ? `<div class="tel-medan tepi">${medanTarikh(x)}${medanAktiviti(x)}</div>` : ''}
-      <div class="tepi">${baris.map(([nama, v, si, pi]) => `<div class="tel-brs"><b dir="auto">${esc(nama)}</b><div class="enam">${[1, 2, 3, 4, 5, 6].map(z => `<button class="${v === z ? 'tp' + z : ''}" data-a="satu" data-s="${si}" data-p="${pi}" data-v="${z}" aria-pressed="${v === z}" aria-label="${esc(nama)}, TP ${z}" ${kunci ? 'disabled' : ''}>${z}</button>`).join('')}</div></div>`).join('')}</div></div>` + kaki;
+      <div class="tepi">${baris.map(([nama, v, si, pi]) => `<div class="tel-brs"><b dir="auto">${esc(nama)}</b><div class="enam">${S.sk.nom.map(z => `<button class="${v === z ? 'tp' + z : ''}" data-a="satu" data-s="${si}" data-p="${pi}" data-v="${z}" aria-pressed="${v === z}" aria-label="${esc(nama)}, TP ${z}" ${kunci ? 'disabled' : ''}>${z}</button>`).join('')}</div></div>`).join('')}</div></div>` + kaki;
 }
 
 // ── Kawalan ──────────────────────────────────────────────────────────────────
@@ -2201,10 +2421,11 @@ document.addEventListener('click', e => {
     if (a === 'terus') { const n = kemSeterusnya(); return n && keKem(n[0], n[1]); }
     if (a === 'geser') { const L = semuaKem(), n = L[kemKini(L) + +v]; return n && keKem(n[0], n[1]); }
     if (a === 'papar') { S.papar = v; tulisStor('pbd_paparan', v); S.sel.j = 'cell'; S.senarai = v === 'jadual' && telefon.matches; lukis(); scrollTo(0, 0); return; }
-    if (a === 'satu-satu') { S.satuSatu = true; lukis(); const m = $('m-0'); if (m) m.focus(); return; }
+    if (a === 'kad') { ubahSatu(p, nilai(T.s[S.sel.s], S.murid[p].noKp) === +v ? 0 : +v); lukis(); $('m-' + p).focus({ preventScroll: true }); return; }
     if (a === 'ramai' || a === 'sama') return isiKosong(a === 'sama' ? kemSebelum() : null, +v);
     if (a === 'hantar') return hantarSemula();
     if (a === 'undo') { if (S.hist.length) { S.ubah = JSON.parse(S.hist.pop()); simpanDraf(); } }
+    if (a === 'ambil') { ambilKelas(); return; }
     if (a === 'buang-draf') { Object.keys(S.ubah).forEach(k => { if (k.startsWith(S.pen)) delete S.ubah[k]; }); S.hist = []; simpanDraf(); }
     if (a === 'pen') { S.pen = v; }
     if (a === 'mod') { S.senarai = v === 'senarai'; if (!S.senarai) S.mod = v; scrollTo(0, 0); }
@@ -2277,11 +2498,10 @@ document.addEventListener('change', e => {
     const v = e.target.value.trim();
     if (i === 'kelas') { if (v) PBD_PERGI(v); return; }   // draf sudah disimpan pada peranti
     if (i === 'kem') { const [t, k] = v.split('-').map(Number); keKem(t, k); return; }
-    if (i === 'tp') { ubahSatu(+e.target.dataset.p, +v); lukis(); return; }
     if (i === 'salin') { S.salin = e.target.checked; lukis(); return; }
-    if (i === 'siapa') { S.sel.p = +v; S.butir = true; lukis(); return; }
+    if (i === 'cat') { if (!dikunci() && !S.simpan) { letakCat(S.topik[S.t].s[S.sel.s], S.murid[+e.target.dataset.p].noKp, v); simpanDraf(); } setTimeout(lukis, 0); return; }
     if (S.papar === 'mudah' && i !== 'guru') S.butir = true;
-    if (i === 'guru') { S.guru = v.toUpperCase(); simpanNamaGuru(S.guru); }
+    if (i === 'guru') { S.guru = v.toUpperCase(); simpanNamaGuru(S.guru); semakHak().then(h => { S.hak = h; if (h.boleh) tambahKelasSaya(K); lukis(); }).catch(x => console.warn('Daftar kelas:', x.message)); }
     else {
         if (dikunci() || S.simpan) return;
         const x = S.topik[S.t].s[S.sel.s], r = rekodBagi(x);
@@ -2289,24 +2509,33 @@ document.addEventListener('change', e => {
         rekodUndo(); const u = sentuh(x);
         if (i === 'tarikh') { if (r && r.tarikh_string === v) delete u.tarikh; else u.tarikh = v; }
         if (i === 'aktiviti') { if (((r && r.aktiviti_kelas) || '') === v) delete u.aktiviti; else u.aktiviti = v; }
-        if (i === 'cat') { const kp = S.murid[S.sel.p].noKp; if (((dalamRekod(x, kp) || {}).catatan || '') === v) delete u.cat[kp]; else u.cat[kp] = v; }
         kemas(x); simpanDraf();
     }
     // Tangguh: klik yang mencetuskan blur mesti sampai ke butangnya dahulu
     setTimeout(lukis, 0);
 });
 
+/* Catatan panjang disimpan ke draf semasa menaip, bukan hanya selepas keluar dari
+   kotak. Satu kali menulis dalam satu kotak = satu "Buat asal". */
+document.addEventListener('input', e => {
+    const t = e.target; if (!t.dataset || t.dataset.i !== 'cat' || dikunci() || S.simpan) return;
+    if (!t.dataset.mula) { rekodUndo(); t.dataset.mula = 1; }
+    letakCat(S.topik[S.t].s[S.sel.s], S.murid[+t.dataset.p].noKp, t.value.trim()); simpanDraf(); tinggiCatatan([t]);
+});
+
+const nomborTP = k => /^[0-9]$/.test(k) && +k <= S.sk.maks;
 document.addEventListener('keydown', e => {
     if (S.papar === 'mudah') {
-        if (!/^[0-6]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || !S.murid.length || !S.topik.length) return;
-        if (e.target.dataset && e.target.dataset.i === 'tp') { e.preventDefault(); const p = +e.target.dataset.p; ubahSatu(p, +e.key); lukis();
-            const m = $('m-' + Math.min(S.murid.length - 1, p + 1)); if (m) m.focus(); }
-        else if (e.target === document.body && +e.key && !bil(S.topik[S.t].s[S.sel.s]) && !S.satuSatu) isiKosong(null, +e.key);
+        const p = e.target.dataset && e.target.dataset.i === 'tp' ? +e.target.dataset.p : -1;
+        const gerak = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        if (p < 0 || e.ctrlKey || e.metaKey || e.altKey || !(gerak || nomborTP(e.key))) return;
+        e.preventDefault(); if (!gerak) { ubahSatu(p, +e.key); lukis(); }
+        $('m-' + Math.max(0, Math.min(S.murid.length - 1, p + (gerak || 1)))).focus();
         return;
     }
     if (telefon.matches || !S.murid.length || !S.topik.length || S.sel.j !== 'cell' || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target !== document.body && !(e.target.closest && e.target.closest('.sel'))) return;
-    if (/^[0-6]$/.test(e.key)) { e.preventDefault(); S.papan = true; tetapTP(+e.key); return; }
+    if (nomborTP(e.key)) { e.preventDefault(); S.papan = true; tetapTP(+e.key); return; }
     const d = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] }[e.key]; if (!d) return;
     e.preventDefault(); S.papan = true;
     S.sel = { j: 'cell', s: Math.max(0, Math.min(S.topik[S.t].s.length - 1, S.sel.s + d[0])), p: Math.max(0, Math.min(S.murid.length - 1, S.sel.p + d[1])) };

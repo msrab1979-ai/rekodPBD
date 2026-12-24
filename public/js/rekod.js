@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     // Tarikh tempatan — toISOString() ialah UTC, jadi sebelum 8 pagi ia memberi tarikh semalam
     document.getElementById('inputTarikh').max = tarikhTempatan(new Date());
     document.getElementById('inputNamaGuru').value = namaGuruTersimpan();
-    document.getElementById('inputNamaGuru').addEventListener('change', e => simpanNamaGuru(e.target.value));
+    document.getElementById('inputNamaGuru').addEventListener('change', e => { if (!medanDariRekod) simpanNamaGuru(e.target.value); });
 
     try { tahunSemasa = await dapatkanTahunSemasa(); }
     catch (e) { tahunSemasa = new Date().getFullYear().toString(); }
@@ -77,8 +77,12 @@ function pilihanPenguasaan(tp, pen) {
 /* Rekod dalam penilaian yang sudah DISEMAK tidak boleh diubah. Dahulu hanya
    butang Edit dalam senarai dikunci; rekod yang sama masih boleh dibuka dan
    ditimpa melalui dropdown. Semua laluan tulis mesti melalui fungsi ini. */
-async function semakKunci(kelas, subjek, tarikhSenarai) {
-    const st = await statusSemakan(kelas, subjek, tahunSemasa);
+/* Juga guru lain: mulai 2027 hanya guru yang mendaftar kelas itu boleh mengisi. Nama
+   daripada rekod yang dibuka TIDAK dikira sebagai nama guru pada peranti ini. */
+const namaPeranti = () => namaGuruTersimpan() || (medanDariRekod ? '' : document.getElementById('inputNamaGuru').value.trim().toUpperCase());
+async function semakKunci(kelas, subjek, tarikhSenarai, sesi) {
+    const [st, sekat] = await Promise.all([statusSemakan(kelas, subjek, sesi || tahunSemasa), daftarSekat(sesi || tahunSemasa, kelas, subjek, namaPeranti())]);
+    if (sekat) return { sekat };
     for (const t of tarikhSenarai) {
         const p = tempohTarikh(t);
         if (p && st[p] && st[p].status_semak === 'DISEMAK') return st[p];
@@ -87,6 +91,7 @@ async function semakKunci(kelas, subjek, tarikhSenarai) {
 }
 
 function paparKunci(doc) {
+    if (doc.sekat) { showToast(doc.sekat, 'error'); return; }
     const t = doc.tarikh_semak;
     showDikunci(esc(doc.disemak_oleh || '-'), t && t.toDate ? formatDate(t) : '-');
 }
@@ -96,10 +101,10 @@ function setKunciBorang(doc) {
     btn.disabled = !!doc;
     btn.style.opacity = doc ? '.5' : '';
     if (!doc) return;
-    btn.textContent = '🔒 Dikunci — sudah disemak';
+    btn.textContent = doc.sekat ? '🔒 Lihat sahaja' : '🔒 Dikunci — sudah disemak';
     const badge = document.getElementById('modeBadge');
     badge.className = 'mode-badge edit';
-    badge.textContent = '🔒 Sudah disahkan penyemak';
+    badge.textContent = doc.sekat ? '🔒 ' + doc.sekat : '🔒 Sudah disahkan penyemak';
 }
 
 /* Nama guru dan aktiviti yang dimuatkan daripada satu rekod tidak boleh terbawa
@@ -316,9 +321,9 @@ async function loadMuridOrRekod() {
             document.getElementById('btnPDF').style.display = 'inline-flex';
             currentPDFData = data;
 
-            const kunci = await semakKunci(fullKelas, subjekName, [data.tarikh_string]);
+            const kunci = await semakKunci(fullKelas, subjekName, [data.tarikh_string], data.tahun_rekod);
             setKunciBorang(kunci);
-            showToast(kunci ? 'Rekod ini sudah disahkan — paparan sahaja'
+            showToast(kunci ? kunci.sekat || 'Rekod ini sudah disahkan — paparan sahaja'
                             : 'Rekod sedia ada dimuatkan — boleh terus edit', kunci ? 'warning' : 'success');
         } else {
             // ── TIADA REKOD: murid bermula "–" (belum dinilai), bukan TP3 ──
@@ -341,6 +346,8 @@ async function loadMuridOrRekod() {
             document.getElementById('btnSimpan').textContent = '💾 Simpan Rekod';
             document.getElementById('btnPDF').style.display = 'none';
             currentPDFData = null;
+            const sekat = await daftarSekat(tahunSemasa, fullKelas, subjekName, namaPeranti());
+            if (sekat) { setKunciBorang({ sekat }); showToast(sekat, 'warning'); }
         }
 
         document.getElementById('muridSection').style.display = 'block';
@@ -465,10 +472,10 @@ async function simpanRekod() {
         'Rekod ini TIDAK akan dikira dalam mana-mana penilaian atau semakan.\n\nSimpan juga?')) return;
     try {
         const lama = currentPDFData && currentRekodId ? [currentPDFData.tarikh_string] : [];
-        const kunci = await semakKunci(fullKelas, subjekName, lama.concat(tarikh));
+        const kunci = await semakKunci(fullKelas, subjekName, lama.concat(tarikh), currentRekodId && currentPDFData ? currentPDFData.tahun_rekod : tahunSemasa);
         if (kunci) { paparKunci(kunci); return; }
     } catch (e) { showToast('Tidak dapat menyemak status semakan: ' + e.message, 'error'); return; }
-    simpanNamaGuru(document.getElementById('inputNamaGuru').value);
+    if (!medanDariRekod) simpanNamaGuru(document.getElementById('inputNamaGuru').value);
     if (currentRekodId) {
         await kemaskiniRekod();
     } else {
@@ -962,7 +969,8 @@ async function loadRekodKeForm(rekodId) {
         document.getElementById('btnSimpan').textContent = '💾 Kemaskini Rekod';
         document.getElementById('btnPDF').style.display  = 'inline-flex';
 
-        setKunciBorang(await semakKunci(fullKelas, data.subjek, [data.tarikh_string]));
+        const kunci = await semakKunci(fullKelas, data.subjek, [data.tarikh_string], data.tahun_rekod);
+        setKunciBorang(kunci);
         document.getElementById('muridSection').style.display = 'block';
         document.getElementById('emptyState').style.display   = 'none';
         updateAnalisis();
@@ -970,7 +978,7 @@ async function loadRekodKeForm(rekodId) {
         loadSenaraiRekod(fullKelas, data.subjek, tahunSemasa);
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast('Rekod dimuatkan — sedia untuk edit', 'info');
+        showToast(kunci ? kunci.sekat || 'Rekod ini sudah disahkan — paparan sahaja' : 'Rekod dimuatkan — sedia untuk edit', kunci ? 'warning' : 'info');
 
     } catch (e) {
         showToast('Error: ' + e.message, 'error');
@@ -999,6 +1007,8 @@ async function confirmHapus() {
     closeModal('modalHapus');
     try {
         const dihapus = (await db.collection('rekod_pbd').doc(hapusTargetId).get()).data();
+        const sekat = dihapus && await daftarSekat(dihapus.tahun_rekod, dihapus.kelas, dihapus.subjek, namaPeranti());
+        if (sekat) { hideLoading(); showToast(sekat, 'error'); return; }
         await db.collection('rekod_pbd').doc(hapusTargetId).delete();
         if (dihapus) rkTunda(dihapus.kelas, dihapus.subjek, dihapus.tahun_rekod);
         showToast('✅ Rekod berjaya dipadamkan', 'success');

@@ -13,6 +13,7 @@
 //   - Rekod baharu guna ID tetap (sesi+tempoh+kelas+kemahiran), jadi dua tab atau
 //     dua kali tekan Simpan tidak boleh menghasilkan duplikat.
 //   - Penilaian yang sudah DISEMAK tidak boleh ditulis.
+//   - Mulai 2027 hanya guru yang mendaftar kelas ini boleh mengisi (S.hak); yang lain lihat sahaja.
 // ============================================================================
 (function () {
 const $ = id => document.getElementById(id);
@@ -25,7 +26,7 @@ const K = { tahun: q.get('tahun') || '', kelas: q.get('kelas') || '', subjek: q.
 const S = {
     sesi: '', pen: q.get('pen'), t: 0, sel: { j: 'cell', s: 0, p: 0 }, mod: 'kemahiran', senarai: telefon.matches,
     topik: [], murid: [], rek: { P1: {}, P2: {} }, semak: { P1: null, P2: null },
-    namaDahulu: {}, ubah: {}, hist: [], guru: namaGuruTersimpan(), idSubjek: '', simpan: false, papan: false,
+    hak: { boleh: true, oleh: [] }, namaDahulu: {}, ubah: {}, hist: [], guru: namaGuruTersimpan(), idSubjek: '', simpan: false, papan: false,
     papar: bacaStor('pbd_paparan', 'jadual'), salin: false, sk: skalaTP('', K.tahun)
 };
 const fullKelas = K.tahun + ' ' + K.kelas;
@@ -75,16 +76,17 @@ async function muat() {
     try {
         S.sesi = await dapatkanTahunSemasa();
         S.sk = skalaTP(S.sesi, K.tahun); $('buku').dataset.maks = S.sk.maks;
-        const [sTopik, sMurid, sRekod, sSubjek, semak] = await Promise.all([
+        const [sTopik, sMurid, sRekod, sSubjek, semak, hak] = await Promise.all([
             pbdTopik(K.subjek, K.tahun, S.sesi),
             firestoreRetry(() => db.collection('murid').where('tahun', '==', K.tahun).where('kelas', '==', K.kelas).where('status', '==', 'AKTIF').get()),
             firestoreRetry(() => db.collection('rekod_pbd').where('kelas', '==', fullKelas).where('subjek', '==', K.subjek).where('tahun_rekod', '==', S.sesi).get()),
             pbdSubjek(),
-            statusSemakan(fullKelas, K.subjek, S.sesi)
+            statusSemakan(fullKelas, K.subjek, S.sesi),
+            semakHak().catch(e => { console.warn('Daftar kelas:', e.message); return S.hak; })   // luar talian: simpan() menyemak semula
         ]);
         const sj = sSubjek.find(s => s.subjek === K.subjek) || {};
         S.idSubjek = sj.id_subjek || '';
-        S.semak = semak;
+        S.semak = semak; S.hak = hak;
 
         const induk = [], sub = [];
         sTopik.forEach(x => { if (x.aktif !== false) (x.is_subtopik ? sub : induk).push(x); });
@@ -120,7 +122,7 @@ async function muat() {
             const kb = k.slice(0, 3) + b; if (!S.ubah[kb]) S.ubah[kb] = S.ubah[k]; delete S.ubah[k]; });
         buangDrafLapuk();
         if (bilUbah()) showToast('Draf yang belum disimpan telah dipulihkan', 'info');
-        mulaSesiKelas(S.sesi); tambahKelasSaya(K);
+        mulaSesiKelas(S.sesi); if (S.hak.boleh) tambahKelasSaya(K);
         cariTempat();
         document.title = namaKelas(K.tahun, K.kelas) + ', ' + namaSubjek(K.subjek) + ' - Rekod PBD';
         lukis();
@@ -169,7 +171,8 @@ function nilai(x, kp) {
 function bil(x) { let n = 0; S.murid.forEach(m => { if (nilai(x, m.noKp)) n++; }); return n; }
 function tarikhBagi(x) { const u = ubahBagi(x), r = rekodBagi(x); return (u && u.tarikh) || (r && r.tarikh_string) || tarikhLalai(S.pen, S.sesi); }
 const bilUbah = () => Object.keys(S.ubah).length;
-const dikunci = () => !!(S.semak[S.pen] && S.semak[S.pen].status_semak === 'DISEMAK');
+const semakHak = () => daftarHak(S.sesi, fullKelas, K.subjek, S.guru);
+const dikunci = () => !S.hak.boleh || !!(S.semak[S.pen] && S.semak[S.pen].status_semak === 'DISEMAK');
 /* Sama seperti kptPurataMurid: hanya kemahiran yang benar-benar dinilai dikira. */
 function purata(kp) {
     let a = 0, n = 0;
@@ -306,7 +309,8 @@ async function simpan() {
     S.simpan = true; lukis(); showLoading('Menyimpan...');
     let siap = 0; const gagal = [], tanpaTP = [];
     try {
-        S.semak = await statusSemakan(fullKelas, K.subjek, S.sesi);
+        [S.semak, S.hak] = await Promise.all([statusSemakan(fullKelas, K.subjek, S.sesi), semakHak()]);
+        if (!S.hak.boleh) { S.simpan = false; hideLoading(); showToast(daftarMesej(S.hak), 'error'); lukis(); return; }
         const peta = {}; S.topik.forEach(t => t.s.forEach(x => { peta[x.key] = [t, x]; }));
         const kerja = []; let terkunci = 0;
         Object.keys(S.ubah).forEach(k => {
@@ -347,6 +351,18 @@ function simpanKemajuan() {
     tulisStor('pbd_maju', m);
     const T = S.topik[S.t], x = T && T.s[S.sel.s];
     if (x) tulisStor('pbd_akhir', { ...K, sesi: S.sesi, pen: S.pen, kod: x.kod, teks: x.teks, tp: S.murid.map(z => nilai(x, z.noKp)) });
+}
+
+/* Kelas ini belum ada guru (atau belum cukup guru): daftarkan guru ini terus dari sini. */
+async function ambilKelas() {
+    if (!S.guru) { showToast('Isi nama guru dahulu', 'error'); const g = $('nama-guru'); if (g) g.focus(); return; }
+    showLoading('Mendaftar kelas...');
+    try {
+        S.hak = await semakHak();
+        if (!S.hak.boleh) { await daftarTambah(S.sesi, S.hak.saya, { ...K }); S.hak = await semakHak(); }
+        if (S.hak.boleh) { tambahKelasSaya(K); showToast('Kelas ini didaftarkan atas nama anda', 'success'); } else showToast(daftarMesej(S.hak), 'error');
+    } catch (e) { console.error(e); showToast('Tidak dapat didaftarkan: ' + e.message, 'error'); }
+    hideLoading(); lukis();
 }
 
 async function hantarSemula() {
@@ -391,6 +407,10 @@ const suis = (item, on, a) => `<div class="suis">${item.map(([v, l]) => `<button
 function notis() {
     const d = S.semak[S.pen], st = d && d.status_semak, p = S.pen === 'P1' ? 'Penilaian 1' : 'Penilaian 2';
     let h = '';
+    if (!S.hak.boleh) {
+        const o = S.hak.oleh.map(hurufBesarAwal).join(' dan ');
+        return `<div class="tepi" style="padding-top:12px"><div class="nota baiki"><div><b>${o ? 'Lihat sahaja. Kelas ini diisi oleh ' + esc(o) + '.' : 'Kelas ini belum ada guru.'}</b> ${o && S.hak.penuh ? 'Jika guru sudah bertukar, minta pentadbir lepaskan kelas ini.' : 'Daftar dahulu jika anda yang mengajarnya.'}</div>${S.hak.penuh ? '' : '<button class="btn awas" data-a="ambil">Saya mengajar kelas ini</button>'}</div></div>`;
+    }
     if (st === 'DISEMAK') h = `<div class="nota"><div><b>Dikunci.</b> ${p} sudah disahkan oleh ${esc(d.disemak_oleh || 'penyemak')}. Anda boleh lihat sahaja.</div>${Object.keys(S.ubah).some(k => k.startsWith(S.pen)) ? '<button class="btn" data-a="buang-draf">Buang perubahan yang tidak disimpan</button>' : ''}</div>`;
     if (st === 'PERLU_BAIKI') h = `<div class="nota baiki"><div><b>Penyemak minta ${p} dibaiki.</b> ${esc(d.catatan_semak || '')}</div><button class="btn awas" data-a="hantar">Hantar semula</button></div>`;
     if (st === 'MENUNGGU_SEMAKAN') h = `<div class="nota"><div>${p} sudah dihantar semula dan sedang menunggu penyemak.</div></div>`;
@@ -407,7 +427,8 @@ function lukis() {
     const j0 = el.querySelector('.jadual'), t0 = el.querySelector('.topik');
     const x0 = j0 ? j0.scrollLeft : 0, y0 = j0 ? j0.scrollTop : 0, x1 = t0 ? t0.scrollLeft : 0;
     if (!S.topik.length || !S.murid.length) {
-        el.innerHTML = kepala() + `<div class="kosong-hal"><h2>${S.topik.length ? 'Tiada murid aktif dalam kelas ini' : 'Tiada topik didaftarkan untuk subjek ini'}</h2>
+        el.innerHTML = kepala() + `<div class="kosong-hal"><h2>${S.topik.length ? 'Tiada murid aktif dalam kelas ini' : tungguTopik(K.subjek, K.tahun, S.sesi) ? 'Topik ' + esc(namaSubjek(K.subjek)) + ' Tahun ' + DARJAH_NO[K.tahun] + ' (KP2027) belum dimasukkan' : 'Tiada topik didaftarkan untuk subjek ini'}</h2>
+          ${!S.topik.length && S.hak.boleh && tungguTopik(K.subjek, K.tahun, S.sesi) ? '<p>Kelas ini sudah didaftarkan atas nama anda. TP boleh diisi sebaik topik KPM dimasukkan.</p>' : ''}
           <a class="btn utama" href="${S.topik.length ? 'pengurusan-murid.html' : 'daftar-topik.html'}">${S.topik.length ? 'Urus senarai murid' : 'Daftar topik'}</a></div>`;
         return;
     }
@@ -582,6 +603,7 @@ document.addEventListener('click', e => {
     if (a === 'ramai' || a === 'sama') return isiKosong(a === 'sama' ? kemSebelum() : null, +v);
     if (a === 'hantar') return hantarSemula();
     if (a === 'undo') { if (S.hist.length) { S.ubah = JSON.parse(S.hist.pop()); simpanDraf(); } }
+    if (a === 'ambil') { ambilKelas(); return; }
     if (a === 'buang-draf') { Object.keys(S.ubah).forEach(k => { if (k.startsWith(S.pen)) delete S.ubah[k]; }); S.hist = []; simpanDraf(); }
     if (a === 'pen') { S.pen = v; }
     if (a === 'mod') { S.senarai = v === 'senarai'; if (!S.senarai) S.mod = v; scrollTo(0, 0); }
@@ -657,7 +679,7 @@ document.addEventListener('change', e => {
     if (i === 'salin') { S.salin = e.target.checked; lukis(); return; }
     if (i === 'cat') { if (!dikunci() && !S.simpan) { letakCat(S.topik[S.t].s[S.sel.s], S.murid[+e.target.dataset.p].noKp, v); simpanDraf(); } setTimeout(lukis, 0); return; }
     if (S.papar === 'mudah' && i !== 'guru') S.butir = true;
-    if (i === 'guru') { S.guru = v.toUpperCase(); simpanNamaGuru(S.guru); }
+    if (i === 'guru') { S.guru = v.toUpperCase(); simpanNamaGuru(S.guru); semakHak().then(h => { S.hak = h; if (h.boleh) tambahKelasSaya(K); lukis(); }).catch(x => console.warn('Daftar kelas:', x.message)); }
     else {
         if (dikunci() || S.simpan) return;
         const x = S.topik[S.t].s[S.sel.s], r = rekodBagi(x);

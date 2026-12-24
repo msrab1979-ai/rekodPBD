@@ -39,7 +39,6 @@ Jangan rekod Tahun 1 2027 sebelum sesi ditukar. "Kira semula sesi semasa" bagi 2
 | `public/rekod.html` + `js/rekod.js` | Rekod terperinci satu kemahiran, PDF, padam (`?id=<docId>`) |
 | `public/log-masuk.html` + `js/log-masuk.js` + `js/keselamatan.js` | Log masuk Google (suis `KESELAMATAN_AKTIF`) |
 | `public/js/akaun-guru.js` + `css/akaun-guru.css` | Tab GURU admin: salin staf Thumbin, pilih peranan |
-| `public/js/agihan.js` | Cadangan kelas guru daripada jadual waktu MyClass (Thumbin), baca sahaja |
 | `public/js/tetapan-tp.js` | Admin → Kawalan Sistem: bilangan TP setiap Tahun ikut sesi |
 | `public/js/paparan.js` · `css/pbd.css` | Nama paparan, storan peranti · gaya halaman guru |
 | `firestore.selamat.rules` | Peraturan Firestore selamat — menunggu langkah 6 § Keselamatan |
@@ -104,21 +103,26 @@ Graf = taburan sebenar sesi 2026, statik. Header sahaja; bahagian lain halaman t
 peranti dan guru ditanya kelas baharu.
 
 **Daftar kelas pusat, mulai sesi 2027** (`js/daftar-kelas.js`, koleksi `kelas_guru/{sesi}`, satu dokumen):
-satu kelas+subjek = seorang guru; Pendidikan Islam, PJK dan Alam dan Manusia = dua (jadual waktu sebenar memang begitu).
+satu kelas+subjek = SEORANG guru (keputusan pengguna 2026-12-24), melainkan admin menambah peraturan bagi subjek + Tahun + kelas itu.
+Tetapan: `admin.html` → GURU → "Pendaftaran kelas" → `config/system_settings.daftar = {awal, had}`,
+`had = {"ALAM DAN MANUSIA|SATU|*": 2}` (`*` = semua; peraturan paling khusus menang).
+**Daftar awal:** guru mendaftar kelas 2027 semasa sesi masih 2026 (`daftarSesiAwal`, bahagian `#s-depan`); senarai 2026 tidak disentuh.
+**Hanya guru yang mendaftar boleh MENGISI, yang lain lihat sahaja** (mulai sesi 2027; 2026 tidak disekat). Setiap laluan yang menulis
+`rekod_pbd` atas arahan guru MESTI memanggil `daftarHak`/`daftarSekat` sebelum menulis: `buku.js`, `rekod.js`, `rekod-pbd.js`, `isipantas.js`.
+Identiti = nama guru pada PERANTI, bukan `nama_guru` dalam rekod yang dibuka. Selagi log masuk belum aktif, orang yang menukar nama boleh melepasinya.
+Halaman utama: satu butang Sains dan satu Matematik; kelas "(DLP)" terus mendapat SCEINCE/MATHEMATICS jika topiknya ada. Topik dan rekod TIDAK digabungkan.
+Sains/SCEINCE dan Matematik/MATHEMATICS kelas yang sama dikira satu subjek (`DAFTAR_SETARA`).
 Simpan ialah transaksi. Kelas yang penuh dimatikan dan menunjukkan nama pemegangnya. Daftar ini punca sebenar:
 `pbd_kelas_saya` disamakan dengannya setiap kali halaman utama dibuka. Sesi 2026 TIDAK didaftarkan (senarai
 lama pada peranti mungkin salah dan akan menghalang guru sebenar). Pentadbir: `admin.html` → GURU → "Kelas
-setiap guru" (`js/kelas-guru.js`) → Lepaskan; baris yang bercanggah dengan MyClass ditanda oren.
-Melepaskan kelas tidak menyentuh `rekod_pbd` dan tidak menghalang simpanan pada halaman yang sudah terbuka.
+setiap guru" (`js/kelas-guru.js`) → Lepaskan.
+Melepaskan kelas tidak menyentuh `rekod_pbd`; halaman yang sudah terbuka disekat semasa Simpan (hak disemak semula).
 Selagi log masuk belum aktif, had "hanya pentadbir" hanya dikuatkuasakan oleh skrin, bukan rules.
 
-**Cadangan kelas daripada MyClass** (`js/agihan.js`): bila senarai kosong, baca dokumen awam `myclass/config`
-dan `myclass/induk` di projek Thumbin (REST, 2 bacaan, tiada No. KP). Hanya jika sesi MyClass = sesi PBD.
-Guru dikenali melalui SHA-256 e-mel (10 aksara), atau nama yang sepadan tepat. Cadangan sahaja; guru
-menekan Simpan. Kelas DLP → MATHEMATICS/SCEINCE jika topiknya ada, selain itu SAINS. Diuji pada data sebenar
-2026-12-23: 77/85 guru, 38/38 nama kelas sepadan. `PBK` belum ada dalam PBD, jadi dilangkau.
+**JANGAN kaitkan PBD dengan MyClass** (projek itu dihentikan; keputusan pengguna 2026-12-24). `agihan.js` dan cadangan kelas dibuang.
+Guru memilih sendiri kelas bagi semua subjek. Senarai staf Thumbin (`akaun-guru.js`) ialah perkara lain dan kekal.
 **Alam dan Manusia** (Tahun 1 2027) dimasukkan 2026-12-24 daripada Dokumen Kurikulum KP2027: 8 tajuk, 83 SP, ID `AM1-1-1-1`,
-subjek `subjek/AM2027`. MyClass membahagikannya kepada `AM` dan `AM2` (3+3 waktu, dua guru), jadi `daftarHad` = 2.
+subjek `subjek/AM2027`.
 
 ## Paparan LALAI `buku.html` = satu topik, SEMUA kemahiran (jadual)
 
@@ -189,6 +193,7 @@ Tahun 1 mulai sesi 2027 memakai Kurikulum Persekolahan 2027. Topiknya ada `sesi_
 sukatan lama dan TIDAK dipadam. Sesi 2026 melihat yang lama sahaja, 2027 yang baharu sahaja.
 - **Baca topik melalui `pbdTopik(subjek, tahun, sesi)`**, bukan terus daripada koleksi; jika tidak, dua sukatan bercampur.
 - Subjek yang belum ada topik KP2027 tidak ditawarkan bagi Tahun 1 sesi 2027 (sengaja, supaya topik lama tidak tersalah guna).
+  Kecuali `TUNGGU_TOPIK` (BI, Pendidikan Islam, Moral): kelasnya boleh didaftarkan, Buku Rekod memberitahu topiknya belum ada.
 - Sumber: Dokumen Kurikulum KPM sahaja, jangan reka atau terjemah. Siap: Matematik 30, Bahasa Melayu 26, Pendidikan Jasmani 167,
   Alam dan Manusia 83 kemahiran. **Belum ada: Bahasa Inggeris, Pendidikan Islam, Moral** (perlu PDF daripada pengguna).
 - Pendidikan Jasmani ialah subjek berasingan daripada PJK. Kod P/K/A = psikomotor, kognitif, afektif.

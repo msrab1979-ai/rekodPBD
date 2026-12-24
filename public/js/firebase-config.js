@@ -134,11 +134,11 @@ function esc(s) {
 /* config.tahunSemasa ialah suis tahun. JANGAN guna new Date().getFullYear()
    untuk tahun_rekod: pada Januari kalendar sudah bertukar sedangkan sekolah
    mungkin masih melengkapkan sesi lama. */
-let _janjiSesi = null, _skalaTP = {};
+let _janjiSesi = null, _skalaTP = {}, _tetapanDaftar = {};   // _tetapanDaftar: lihat daftar-kelas.js
 function dapatkanTahunSemasa() {
     if (!_janjiSesi) {
         _janjiSesi = firestoreRetry(() => db.collection('config').doc('system_settings').get())
-            .then(d => { const c = (d.exists && d.data()) || {}; _skalaTP = c.skalaTP || {}; return String(c.tahunSemasa || new Date().getFullYear()); })
+            .then(d => { const c = (d.exists && d.data()) || {}; _skalaTP = c.skalaTP || {}; _tetapanDaftar = c.daftar || {}; return String(c.tahunSemasa || new Date().getFullYear()); })
             .catch(e => { _janjiSesi = null; throw e; });
     }
     return _janjiSesi;
@@ -331,6 +331,11 @@ async function _ikutVersi(kunci, ambil) {
 const SUKATAN_BAHARU = { SATU: 2027 };
 const sukatanSesi = (tahun, sesi) => SUKATAN_BAHARU[tahun] && Number(sesi) >= SUKATAN_BAHARU[tahun] ? SUKATAN_BAHARU[tahun] : 0;
 
+/* Subjek KP2027 yang topiknya belum dimasukkan: guru tetap boleh mendaftar kelasnya, dan
+   Buku Rekod memberitahu topiknya belum ada. Buang daripada senarai selepas dimasukkan. */
+const TUNGGU_TOPIK = { SATU: ['BAHASA INGGERIS', 'PENDIDIKAN ISLAM', 'MORAL'] };
+const tungguTopik = (subjek, tahun, sesi) => !!sukatanSesi(tahun, sesi) && (TUNGGU_TOPIK[tahun] || []).includes(subjek);
+
 /* Semua topik dan subtopik satu subjek satu tahun dalam satu sesi (lalai: sesi semasa). */
 async function pbdTopik(subjek, tahun, sesi) {
     const s = sukatanSesi(tahun, sesi || await dapatkanTahunSemasa());
@@ -355,9 +360,10 @@ const pbdSubjekAktif = async () => (await pbdSubjek()).filter(s => s.aktif === t
    kecuali Tahun yang mempunyai dua sukatan. */
 async function pbdTahunAda(subjek, sesi) {
     sesi = sesi || await dapatkanTahunSemasa();
-    return _ikutVersi('tahun_' + sesi + '_' + subjek, async () => (await Promise.all(TAHUN_LIST.map(async t =>
+    const ada = await _ikutVersi('tahun_' + sesi + '_' + subjek, async () => (await Promise.all(TAHUN_LIST.map(async t =>
         SUKATAN_BAHARU[t] ? ((await pbdTopik(subjek, t, sesi)).length ? t : '') :
         (await firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', t).limit(1).get())).empty ? '' : t))).filter(Boolean));
+    return TAHUN_LIST.filter(t => ada.includes(t) || tungguTopik(subjek, t, sesi));
 }
 
 /* Tempah n nombor rekod dalam transaksi. Dahulu lastRekodId dibaca kemudian

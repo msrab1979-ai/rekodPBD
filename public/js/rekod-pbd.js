@@ -380,6 +380,8 @@ async function saveEditedRekod() {
     }
     showLoading('Saving changes...');
     try {
+        var sekat = await daftarSekat(currentRekodData.tahun_rekod, currentRekodData.kelas, currentRekodData.subjek, namaGuruTersimpan());
+        if (sekat) { hideLoading(); showToast(sekat, 'error'); return; }
         var tpDropdowns = document.querySelectorAll('.tp-dropdown');
         var penguasaanDropdowns = document.querySelectorAll('.penguasaan-dropdown');
         var catatanInputs = document.querySelectorAll('.catatan-input');
@@ -572,6 +574,8 @@ async function confirmDelete() {
     closeModal('modalConfirmDelete');
     try {
         var dihapus = (await db.collection('rekod_pbd').doc(deleteItem).get()).data();
+        var sekat = dihapus && await daftarSekat(dihapus.tahun_rekod, dihapus.kelas, dihapus.subjek, namaGuruTersimpan());
+        if (sekat) { hideLoading(); showToast(sekat, 'error'); return; }
         await db.collection('rekod_pbd').doc(deleteItem).delete();
         if (dihapus) rkTunda(dihapus.kelas, dihapus.subjek, dihapus.tahun_rekod);
         showToast('✅ Rekod berjaya dipadamkan', 'success');

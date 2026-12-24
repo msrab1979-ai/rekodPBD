@@ -16,7 +16,7 @@ body{background:var(--tua);min-height:100vh}#v-buku,#v-kelas{min-height:100vh}#v
 <div id="toast-container" aria-live="polite"></div>
 <main class="pentas">
 <div class="log-kad" id="v-log"><h1>Rekod PBD</h1><p class="kecil">SK Sultan Ismail</p><div id="log-isi" aria-live="polite"></div></div>
-<div class="helaian" id="v-admin" hidden><div id="kg"></div><div id="ag"></div></div>
+<div class="helaian" id="v-admin" hidden><div id="kt"></div><div id="kg"></div><div id="ag"></div></div>
 </main>
 <div id="v-kelas" style="background:#fff" hidden>${b('index.html').match(/<div id="laman">[\s\S]*?<\/dialog>\n<\/div>/)[0]}</div>
 <div id="v-buku" hidden><div id="buku"></div></div>
@@ -46,12 +46,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href*=".html"]
 const lihat=v=>{document.querySelector('.pentas').hidden=v==='kelas'||v==='buku';scrollTo(0,0);['log','admin','kelas','buku'].forEach(x=>{document.getElementById('v-'+x).hidden=x!==v});document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='admin')===(v==='admin')))};
 ${b('js/keselamatan.js').replace('KESELAMATAN_AKTIF = false', 'KESELAMATAN_AKTIF = true').replace("if (hal === 'log-masuk.html')", 'if (true)')}
 ${b('js/paparan.js')}
-${b('js/agihan.js')}
 ${b('js/daftar-kelas.js')}
 ${b('js/kelas-guru.js')}
-/* MyClass tiruan: agihan 2027 bagi seorang guru. Razali sudah bertukar tetapi masih memegang 5 Intel. */
-agihanBaca=async d=>{await new Promise(r=>setTimeout(r,300));if(d==='config')return{sesi:'2027'};const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('faridah.musa@contoh.my')))).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,10);
- return{guru:[{id,nama:'FARIDAH BINTI MUSA'}],kelas:[['5-PENTIUM','5 Pentium',5],['5-INTEL','5 Intel',5],['4-PIXEL','4 Pixel',4],['4-NEXUS','4 Nexus',4]].map(([id,nama,tahun])=>({id,nama,tahun})),agihan:{'5-PENTIUM':{MAT:id,SN:id},'5-INTEL':{MAT:id},'4-PIXEL':{MAT:id},'4-NEXUS':{MAT:id}}}};
 ${b('js/log-masuk.js')}
 ${b('js/utama.js').replace('pbdSesiLog.then(mula);','')}
 ${b('js/akaun-guru.js')}
