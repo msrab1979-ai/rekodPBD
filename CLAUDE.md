@@ -24,7 +24,8 @@ Semua kod sudah commit, deploy dan push. Sesi semasa dalam Firestore masih `2026
    jangan pintas, jangan reka isinya). Kemudian: tambah ke `kurikulum/kp2027-tahun1.json`, padankan setiap ayat dengan PDF,
    jalankan `masuk.mjs`. Jangkaan bilangan (semakan silang SmartRPH, bukan sumber): BI 24, PI 24 (tulisan Jawi), Moral 57.
 2. Senarai murid 2027 (CSV). Siapkan PBD 2026 + SPPB dahulu, baru naik tahun dan tukar `tahunSemasa`.
-3. Beri peranan Guru kepada 83 staf (admin.html → GURU). Selagi belum, mereka ditolak semasa log masuk.
+3. Log masuk (sudah wajib): seorang guru menguji dahulu, kemudian hantar mesej daftar kelas 2027 kepada semua. Tukar staf bukan guru kepada
+   "Tiada akses" (kini tiada seorang pun), dan tambah super admin kedua. Daftar kelas 2027 masih kosong.
 4. Sahkan dengan KPM/PPD: ambang menguasai Tahun 1 (kini TP3 daripada 3).
 5. Skrin borang SPPB Tahun 1 yang baharu, sebelum PBD Helper Tahun 1 dibuka.
 
@@ -217,8 +218,8 @@ Rules tidak boleh membaca projek lain, jadi admin menyalinnya: `admin.html` → 
 "Semak senarai Thumbin" (`js/akaun-guru.js`). Untuk senarai staf, baca koleksi `profil` sahaja, BUKAN `users`
 (IC, PIN, peranti). Jangan tulis apa-apa ke Thumbin. Kedua-dua projek Spark: tiada Cloud Functions.
 
-Status 2026-12-24: 85 staf sudah disalin (1 admin, 1 penyemak), 83 lagi masih `tiada`. **Pengguna perlu memberi peranan Guru** di GURU → "Jadikan semua
-Guru" → betulkan → Simpan. Staf baharu: tekan "Semak senarai Thumbin" semula.
+Status 2026-12-24: 85 akaun aktif (82 guru, 2 penyemak, 1 super admin); log masuk super admin berfungsi selepas dikunci. Log masuk sebagai GURU
+sebenar belum disahkan. Staf baharu: tekan "Semak senarai Thumbin" semula, pilih peranan, Simpan.
 
 **Super admin = peranan `admin`.** `admin.html` dibuka dengan akaun Google super admin, tanpa kata laluan
 (`mulaAdmin`). Kata laluan lama sudah dipadam daripada `config/system_settings`. Tambah/buang super admin: GURU → Super admin (`agTambahSuper`,
