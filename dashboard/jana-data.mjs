@@ -67,6 +67,8 @@ const jantina = {}; let muridN = 0;
 for await (const m of senarai('murid')) { muridN++; jantina[m.noKp] = m.jantina; }
 const subtopik = {}, indukNama = {}, sub = [];
 for await (const t of senarai('topik_pembelajaran')) {
+  // Sukatan KP2027 Tahun 1 (lihat SUKATAN_BAHARU dalam firebase-config.js)
+  if ((t.sesi_mula || 0) !== (t.tahun === 'SATU' && Number(TAHUN_REKOD) >= 2027 ? 2027 : 0)) continue;
   if (!t.is_subtopik) indukNama[t.__id] = t.topik_pembelajaran;
   else { sub.push(t); if (t.aktif !== false) { const k = t.subjek + '|' + t.tahun; subtopik[k] = (subtopik[k] || 0) + 1; } }
 }

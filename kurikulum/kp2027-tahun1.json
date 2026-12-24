@@ -1,0 +1,1727 @@
+{
+ "kurikulum": "KP2027",
+ "tahun": "SATU",
+ "sesi_mula": 2027,
+ "subjek": [
+  {
+   "subjek": "MATEMATIK",
+   "ruj": "MT1",
+   "dokumen": "Dokumen Kurikulum Matematik Tahun 1, KP2027 (BPK, KPM, Terbitan 2026)",
+   "topik": [
+    {
+     "kod": "1.0",
+     "nama": "Nombor Bulat hingga 100",
+     "sp": [
+      {
+       "kod": "1.1.1",
+       "teks": "Menamakan nombor hingga 100.",
+       "kumpulan": "1.1 Nilai Nombor"
+      },
+      {
+       "kod": "1.1.2",
+       "teks": "Membandingkan nilai nombor hingga 100.",
+       "kumpulan": "1.1 Nilai Nombor"
+      },
+      {
+       "kod": "1.1.3",
+       "teks": "Mengenal susunan nombor.",
+       "kumpulan": "1.1 Nilai Nombor"
+      },
+      {
+       "kod": "1.1.4",
+       "teks": "Mengenal pasti kedudukan nombor.",
+       "kumpulan": "1.1 Nilai Nombor"
+      },
+      {
+       "kod": "1.2.1",
+       "teks": "Menyatakan ikatan nombor satu digit.",
+       "kumpulan": "1.2 Ikatan Nombor"
+      }
+     ]
+    },
+    {
+     "kod": "2.0",
+     "nama": "Operasi Asas",
+     "sp": [
+      {
+       "kod": "2.1.1",
+       "teks": "Memahami operasi tambah.",
+       "kumpulan": "2.1 Tambah hingga 30"
+      },
+      {
+       "kod": "2.1.2",
+       "teks": "Menambah dua nombor dan hasil tambah hingga 30.",
+       "kumpulan": "2.1 Tambah hingga 30"
+      },
+      {
+       "kod": "2.1.3",
+       "teks": "Menyelesaikan masalah operasi tambah hingga 30.",
+       "kumpulan": "2.1 Tambah hingga 30"
+      },
+      {
+       "kod": "2.2.1",
+       "teks": "Memahami operasi tolak.",
+       "kumpulan": "2.2 Tolak dalam Lingkungan 30"
+      },
+      {
+       "kod": "2.2.2",
+       "teks": "Menolak dua nombor dalam lingkungan 30.",
+       "kumpulan": "2.2 Tolak dalam Lingkungan 30"
+      },
+      {
+       "kod": "2.2.3",
+       "teks": "Menyelesaikan masalah operasi tolak dalam lingkungan 30.",
+       "kumpulan": "2.2 Tolak dalam Lingkungan 30"
+      }
+     ]
+    },
+    {
+     "kod": "3.0",
+     "nama": "Wang",
+     "sp": [
+      {
+       "kod": "3.1.1",
+       "teks": "Mengenal wang kertas dan duit syiling.",
+       "kumpulan": "3.1 Wang Kertas dan Duit Syiling"
+      },
+      {
+       "kod": "3.2.1",
+       "teks": "Menentukan nilai: (i) wang kertas hingga RM10, (ii) duit syiling hingga RM1.",
+       "kumpulan": "3.2 Nilai Wang"
+      },
+      {
+       "kod": "3.2.2",
+       "teks": "Menukar: (i) wang kertas hingga RM10; dan (ii) duit syiling hingga RM1.",
+       "kumpulan": "3.2 Nilai Wang"
+      },
+      {
+       "kod": "3.2.3",
+       "teks": "Membandingkan nilai wang melibatkan: (i) wang kertas dengan wang kertas; dan (ii) duit syiling dengan duit syiling.",
+       "kumpulan": "3.2 Nilai Wang"
+      }
+     ]
+    },
+    {
+     "kod": "4.0",
+     "nama": "Ruang",
+     "sp": [
+      {
+       "kod": "4.1.1",
+       "teks": "Mengenal bentuk segi empat sama, segi empat tepat, segi tiga dan bulatan serta ciri-cirinya.",
+       "kumpulan": "4.1 Bentuk Dua Dimensi"
+      },
+      {
+       "kod": "4.1.2",
+       "teks": "Menyusun bentuk dua dimensi mengikut pola.",
+       "kumpulan": "4.1 Bentuk Dua Dimensi"
+      },
+      {
+       "kod": "4.1.3",
+       "teks": "Mengenal pasti bentuk asas daripada gabungan bentuk.",
+       "kumpulan": "4.1 Bentuk Dua Dimensi"
+      }
+     ]
+    },
+    {
+     "kod": "5.0",
+     "nama": "Masa",
+     "sp": [
+      {
+       "kod": "5.1.1",
+       "teks": "Menyatakan masa dalam jam.",
+       "kumpulan": "5.1 Masa dalam Sehari"
+      },
+      {
+       "kod": "5.1.2",
+       "teks": "Mengenal pasti urutan masa dalam sehari.",
+       "kumpulan": "5.1 Masa dalam Sehari"
+      },
+      {
+       "kod": "5.2.1",
+       "teks": "Membaca dan memahami maklumat dalam kalendar Masihi.",
+       "kumpulan": "5.2 Tarikh, Hari, Minggu, Bulan dan Tahun"
+      }
+     ]
+    },
+    {
+     "kod": "6.0",
+     "nama": "Ukuran Panjang",
+     "sp": [
+      {
+       "kod": "6.1.1",
+       "teks": "Mengukur panjang menggunakan unit bukan piawai dan objek bukan piawai.",
+       "kumpulan": "6.1 Unit Bukan Piawai"
+      },
+      {
+       "kod": "6.1.2",
+       "teks": "Membanding ukuran panjang menggunakan objek bukan piawai.",
+       "kumpulan": "6.1 Unit Bukan Piawai"
+      },
+      {
+       "kod": "6.2.1",
+       "teks": "Mengenal unit panjang.",
+       "kumpulan": "6.2 Unit Piawai"
+      },
+      {
+       "kod": "6.2.2",
+       "teks": "Mengukur unit panjang.",
+       "kumpulan": "6.2 Unit Piawai"
+      },
+      {
+       "kod": "6.2.3",
+       "teks": "Membandingkan ukuran panjang hingga tiga objek.",
+       "kumpulan": "6.2 Unit Piawai"
+      }
+     ]
+    },
+    {
+     "kod": "7.0",
+     "nama": "Pengurusan Data",
+     "sp": [
+      {
+       "kod": "7.1.1",
+       "teks": "Mengumpul maklumat berdasarkan situasi harian.",
+       "kumpulan": "7.1 Piktograf"
+      },
+      {
+       "kod": "7.1.2",
+       "teks": "Memahami piktograf.",
+       "kumpulan": "7.1 Piktograf"
+      },
+      {
+       "kod": "7.1.3",
+       "teks": "Membaca dan mendapatkan maklumat daripada piktograf.",
+       "kumpulan": "7.1 Piktograf"
+      },
+      {
+       "kod": "7.1.4",
+       "teks": "Menyelesaikan masalah yang melibatkan situasi harian.",
+       "kumpulan": "7.1 Piktograf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "subjek": "BAHASA MELAYU",
+   "ruj": "BM1",
+   "dokumen": "Dokumen Kurikulum Bahasa Melayu Sekolah Kebangsaan Tahun 1, KP2027 (BPK, KPM, Terbitan 2026)",
+   "topik": [
+    {
+     "kod": "1.0",
+     "nama": "Mendengar",
+     "sp": [
+      {
+       "kod": "1.1.1",
+       "teks": "Mendengar untuk mengecam nama pelbagai bunyi persekitaran melalui lagu dan permainan bahasa.",
+       "kumpulan": "1.1 Mendengar dan memahami maklumat penting dengan telitinya."
+      },
+      {
+       "kod": "1.1.2",
+       "teks": "Mendengar untuk mengecam nama abjad dan bunyi suku kata melalui lagu yang berirama lagu kanak-kanak dan permainan bahasa.",
+       "kumpulan": "1.1 Mendengar dan memahami maklumat penting dengan telitinya."
+      },
+      {
+       "kod": "1.1.3",
+       "teks": "Mendengar untuk mengecam sebutan perkataan, frasa dan ujaran dengan intonasi yang sesuai.",
+       "kumpulan": "1.1 Mendengar dan memahami maklumat penting dengan telitinya."
+      },
+      {
+       "kod": "1.2.1",
+       "teks": "Mendengar untuk memberikan respons terhadap ujaran yang disampaikan secara sopan.",
+       "kumpulan": "1.2 Mendengar dan memberikan respons terhadap maklumat yang disaring secara sopan."
+      },
+      {
+       "kod": "1.2.2",
+       "teks": "Mendengar untuk memberikan respons terhadap ucapan yang sopan mengikut situasi; i. ucapan selamat; ii. ucapan penghargaan; iii. permohonan maaf.",
+       "kumpulan": "1.2 Mendengar dan memberikan respons terhadap maklumat yang disaring secara sopan."
+      },
+      {
+       "kod": "1.2.3",
+       "teks": "Mendengar untuk memberikan respons terhadap arahan secara sopan mengikut situasi di rumah dan di sekolah.",
+       "kumpulan": "1.2 Mendengar dan memberikan respons terhadap maklumat yang disaring secara sopan."
+      },
+      {
+       "kod": "1.2.4",
+       "teks": "Mendengar untuk memberikan respons terhadap pertanyaan secara sopan mengikut situasi di rumah dan di sekolah.",
+       "kumpulan": "1.2 Mendengar dan memberikan respons terhadap maklumat yang disaring secara sopan."
+      }
+     ]
+    },
+    {
+     "kod": "2.0",
+     "nama": "Bertutur",
+     "sp": [
+      {
+       "kod": "2.1.1",
+       "teks": "Mengajuk bunyi persekitaran melalui lagu dan permainan bahasa.",
+       "kumpulan": "2.1 Bertutur berdasarkan maklumat penting secara sopan dalam pelbagai situasi."
+      },
+      {
+       "kod": "2.1.2",
+       "teks": "Menyebut abjad dan bunyi suku kata dengan sebutan yang betul melalui lagu dan permainan bahasa.",
+       "kumpulan": "2.1 Bertutur berdasarkan maklumat penting secara sopan dalam pelbagai situasi."
+      },
+      {
+       "kod": "2.1.3",
+       "teks": "Menyebut perkataan, frasa, dan ujaran yang didengar dengan sebutan yang betul dan intonasi yang sesuai.",
+       "kumpulan": "2.1 Bertutur berdasarkan maklumat penting secara sopan dalam pelbagai situasi."
+      },
+      {
+       "kod": "2.2.1",
+       "teks": "Menyebut dan menggunakan ujaran secara sopan mengikut situasi di rumah dan di sekolah.",
+       "kumpulan": "2.2 Bertutur dan memberikan respons terhadap maklumat yang disaring secara berhemah."
+      },
+      {
+       "kod": "2.2.2",
+       "teks": "Menyebut dan menggunakan ujaran secara sopan berdasarkan konteks.",
+       "kumpulan": "2.2 Bertutur dan memberikan respons terhadap maklumat yang disaring secara berhemah."
+      },
+      {
+       "kod": "2.3.1",
+       "teks": "Bertutur tentang perihal diri dan keluarga dengan menggunakan perkataan, frasa dan ayat secara spontan dan sopan berdasarkan konteks.",
+       "kumpulan": "2.3 Bertutur dan menyampaikan pelbagai maklumat secara berhemah."
+      },
+      {
+       "kod": "2.3.2",
+       "teks": "Bercerita tentang cerita yang mengandungi nilai-nilai murni berdasarkan bahan.",
+       "kumpulan": "2.3 Bertutur dan menyampaikan pelbagai maklumat secara berhemah."
+      },
+      {
+       "kod": "2.3.3",
+       "teks": "Berlakon tentang cerita yang mengandungi nilai-nilai murni berdasarkan konteks.",
+       "kumpulan": "2.3 Bertutur dan menyampaikan pelbagai maklumat secara berhemah."
+      }
+     ]
+    },
+    {
+     "kod": "3.0",
+     "nama": "Membaca",
+     "sp": [
+      {
+       "kod": "3.1.1",
+       "teks": "Membaca untuk mengenal, mengecam simbol dan abjad melalui lagu dan permainan bahasa.",
+       "kumpulan": "3.1 Membaca pelbagai bahan dan mendapatkan maklumat penting."
+      },
+      {
+       "kod": "3.1.2",
+       "teks": "Membaca suku kata dan perkataan melalui lagu dan permainan bahasa.",
+       "kumpulan": "3.1 Membaca pelbagai bahan dan mendapatkan maklumat penting."
+      },
+      {
+       "kod": "3.1.3",
+       "teks": "Membaca perkataan, frasa dan ayat dengan sebutan yang betul.",
+       "kumpulan": "3.1 Membaca pelbagai bahan dan mendapatkan maklumat penting."
+      },
+      {
+       "kod": "3.2.1",
+       "teks": "Membaca ayat dengan sebutan yang betul dan intonasi yang sesuai untuk memahami konteks.",
+       "kumpulan": "3.2 Membaca dan memahami pelbagai maklumat penting secara jelas dan tepat."
+      },
+      {
+       "kod": "3.2.2",
+       "teks": "Membaca untuk memahami maklumat daripada bahan berdasarkan konteks.",
+       "kumpulan": "3.2 Membaca dan memahami pelbagai maklumat penting secara jelas dan tepat."
+      },
+      {
+       "kod": "3.2.3",
+       "teks": "Membaca untuk memberikan respons berdasarkan konteks secara sopan.",
+       "kumpulan": "3.2 Membaca dan memahami pelbagai maklumat penting secara jelas dan tepat."
+      }
+     ]
+    },
+    {
+     "kod": "4.0",
+     "nama": "Menulis",
+     "sp": [
+      {
+       "kod": "4.1.1",
+       "teks": "Melakar pelbagai bentuk atau corak yang sesuai.",
+       "kumpulan": "4.1 Menulis ayat secara mekanis dengan betulnya dan kemasnya."
+      },
+      {
+       "kod": "4.1.2",
+       "teks": "Membentuk dan menekap abjad dengan betulnya.",
+       "kumpulan": "4.1 Menulis ayat secara mekanis dengan betulnya dan kemasnya."
+      },
+      {
+       "kod": "4.1.3",
+       "teks": "Menyalin abjad, suku kata, perkataan, frasa dan ayat.",
+       "kumpulan": "4.1 Menulis ayat secara mekanis dengan betulnya dan kemasnya."
+      },
+      {
+       "kod": "4.2.1",
+       "teks": "Menggabungkan dan membentuk suku kata, perkataan dan frasa.",
+       "kumpulan": "4.2 Membina dan menulis ayat yang bermakna."
+      },
+      {
+       "kod": "4.2.2",
+       "teks": "Membina dan menulis ayat dengan binaan ayat yang betul.",
+       "kumpulan": "4.2 Membina dan menulis ayat yang bermakna."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "subjek": "PENDIDIKAN JASMANI",
+   "ruj": "PJ1",
+   "dokumen": "Dokumen Kurikulum Pendidikan Jasmani Tahun 1, KP2027 (BPK, KPM, Terbitan 2026)",
+   "topik": [
+    {
+     "kod": "1.1",
+     "nama": "Konsep Pergerakan",
+     "sp": [
+      {
+       "kod": "P1.1.1",
+       "teks": "Melakukan pergerakan yang melibatkan kesedaran tubuh badan dari segi bentuk, imbangan, pemindahan berat badan dan layangan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.1.2",
+       "teks": "Melakukan pergerakan yang melibatkan kesedaran ruang diri, ruang am dan batasan ruang.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.1.3",
+       "teks": "Melakukan pergerakan mengikut arah depan, belakang, kiri, kanan, atas dan bawah berdasarkan isyarat, tempo dan muzik yang didengar.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.1.4",
+       "teks": "Melakukan pergerakan dalam laluan lurus, berlengkok, berlingkar dan zig-zag.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.1.5",
+       "teks": "Melakukan pergerakan pada pelbagai kelajuan dan mengawal kelajuan semasa bergerak.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.1.6",
+       "teks": "Meneroka penggunaan daya untuk melakukan pergerakan ringan-berat, lemah-kuat dan lembut-kasar.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.1.7",
+       "teks": "Melakukan aktiviti yang melibatkan hubungan dengan rakan dan alatan pada pelbagai arah, aras, jarak dan ruang.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "K1.1.1",
+       "teks": "Menyatakan pelbagai bentuk badan yang boleh dilakukan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.2",
+       "teks": "Menamakan bahagian anggota badan yang boleh menyokong berat badan semasa mengimbang.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.3",
+       "teks": "Mengenal pasti bahagian badan yang boleh menjadi tapak sokongan semasa mengimbang.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.4",
+       "teks": "Mengenal pasti anggota badan yang terlibat dengan pemindahan berat badan semasa pergerakan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.5",
+       "teks": "Menyatakan pergerakan yang membolehkan badan membuat layangan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.6",
+       "teks": "Menyatakan perbezaan antara ruang diri dengan ruang am untuk melakukan pergerakan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.7",
+       "teks": "Menunjukkan arah dan aras pergerakan yang dilakukan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.8",
+       "teks": "Melakar laluan pergerakan yang dilakukan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.9",
+       "teks": "Menyatakan perbezaan cara bergerak laju dengan perlahan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.10",
+       "teks": "Memberikan contoh pergerakan ringan, berat, kuat, lemah, kasar dan lembut.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.1.11",
+       "teks": "Menyatakan aktiviti yang melibatkan hubungan dengan rakan dan alatan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "A1.1.1",
+       "teks": "Mempamerkan persediaan diri sebelum, semasa dan selepas melakukan aktiviti Pendidikan Jasmani.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.1.2",
+       "teks": "Mematuhi arahan guru semasa melakukan aktiviti Pendidikan Jasmani.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.1.3",
+       "teks": "Melakukan aktiviti dalam ruang yang selamat.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.1.4",
+       "teks": "Melibatkan diri secara aktif dalam aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.1.5",
+       "teks": "Mempamerkan keseronokan dan berkeyakinan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.1.6",
+       "teks": "Berkomunikasi antara rakan, guru dan ahli kumpulan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.1.7",
+       "teks": "Melakukan aktiviti secara berpasangan dan berkumpulan dengan seronok.",
+       "kumpulan": "Afektif"
+      }
+     ]
+    },
+    {
+     "kod": "1.2",
+     "nama": "Kemahiran Lokomotor dan Bukan Lokomotor",
+     "sp": [
+      {
+       "kod": "P1.2.1",
+       "teks": "Melakukan kemahiran berjalan, berlari, berskip, mencongklang (galloping), melonjak (leaping), menggelongsor, melompat dan melompat sebelah kaki (hopping) dengan teknik yang betul.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.2.2",
+       "teks": "Melompat tali yang diayun berulang-ulang oleh dua orang rakan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.2.3",
+       "teks": "Melakukan pergerakan lokomotor mengikut tempo.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.2.4",
+       "teks": "Melakukan pergerakan bukan lokomotor seperti membongkok, memusing, mengayun, meregang, menolak, menarik dan mengilas sambil mengekalkan imbangan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.2.5",
+       "teks": "Melakukan pergerakan bukan lokomotor mengikut tempo.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "K1.2.1",
+       "teks": "Menyatakan cara melakukan pergerakan lokomotor.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.2.2",
+       "teks": "Menyatakan perkaitan pergerakan lokomotor dalam kehidupan seharian berdasarkan carian maklumat menggunakan sumber teknologi.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.2.3",
+       "teks": "Mengenal pasti pemasaan yang sesuai semasa melompat tali yang diayun.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.2.4",
+       "teks": "Mengenal pasti perbezaan tempo semasa melakukan pergerakan lokomotor.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.2.5",
+       "teks": "Menyatakan cara melakukan pergerakan bukan lokomotor.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.2.6",
+       "teks": "Menyatakan cara mengekalkan imbangan semasa melakukan pergerakan bukan lokomotor.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.2.7",
+       "teks": "Mengenal pasti perbezaan tempo semasa melakukan pergerakan bukan lokomotor.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.2.8",
+       "teks": "Menyatakan perkaitan pergerakan bukan lokomotor dalam kehidupan seharian berdasarkan carian maklumat menggunakan sumber teknologi.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "A1.2.1",
+       "teks": "Mematuhi arahan guru semasa melakukan aktiviti Pendidikan Jasmani.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.2.2",
+       "teks": "Melakukan aktiviti dalam ruang yang selamat.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.2.3",
+       "teks": "Melibatkan diri secara aktif dalam aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.2.4",
+       "teks": "Mempamerkan keseronokan dan berkeyakinan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.2.5",
+       "teks": "Menerima kemenangan dan kekalahan dalam aktiviti secara positif.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.2.6",
+       "teks": "Berkomunikasi antara rakan, guru dan ahli kumpulan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.2.7",
+       "teks": "Melakukan aktiviti secara berpasangan dan berkumpulan dengan seronok.",
+       "kumpulan": "Afektif"
+      }
+     ]
+    },
+    {
+     "kod": "1.3",
+     "nama": "Pergerakan Berirama",
+     "sp": [
+      {
+       "kod": "P1.3.1",
+       "teks": "Meniru pergerakan guru menggunakan konsep cermin mengikut muzik yang didengar.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.3.2",
+       "teks": "Meniru pergerakan pelbagai watak mengikut lirik dan muzik yang didengar.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.3.3",
+       "teks": "Bergerak dalam empat kiraan menggunakan pelbagai pergerakan lokomotor mengikut tempo.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.3.4",
+       "teks": "Meniru pergerakan dalam empat kiraan mengikut tempo melalui carian maklumat dan merakamkan menggunakan teknologi digital.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "K1.3.1",
+       "teks": "Mengenal pasti arah kanan dan kiri pergerakan mengikut konsep cermin.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.3.2",
+       "teks": "Menamakan watak yang ditiru.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.3.3",
+       "teks": "Menyatakan pergerakan lokomotor yang digunakan dalam empat kiraan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "A1.3.1",
+       "teks": "Melakukan aktiviti dalam ruang yang selamat.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.3.2",
+       "teks": "Melibatkan diri secara aktif semasa melakukan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.3.3",
+       "teks": "Mempamerkan keseronokan dan berkeyakinan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.3.4",
+       "teks": "Berkomunikasi antara rakan, guru dan ahli kumpulan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.3.5",
+       "teks": "Melakukan aktiviti secara berpasangan dan berkumpulan dengan seronok.",
+       "kumpulan": "Afektif"
+      }
+     ]
+    },
+    {
+     "kod": "1.4",
+     "nama": "Gimnastik Asas",
+     "sp": [
+      {
+       "kod": "P1.4.1",
+       "teks": "Meneroka pelbagai aksi pergerakan haiwan yang menggunakan dua, tiga dan empat bahagian badan untuk bergerak pada pelbagai arah dan laluan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.4.2",
+       "teks": "Melakukan imbangan dengan sebelah kaki di sisi, depan dan belakang.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.4.3",
+       "teks": "Melakukan imbangan dengan empat, tiga, dua dan satu tapak sokongan pada bahagian badan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.4.4",
+       "teks": "Melakukan imbangan songsang lejang (Switcheroo).",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.4.5",
+       "teks": "Melakukan putaran menegak 90 darjah dan 180 darjah di atas trampolin.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.4.6",
+       "teks": "Melakukan guling balak berterusan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.4.7",
+       "teks": "Melakukan guling sisi.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P1.4.8",
+       "teks": "Melakukan guling depan posisi tuck.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "K1.4.1",
+       "teks": "Mengenal pasti bilangan dan bahagian badan yang digunakan untuk bergerak seperti haiwan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.4.2",
+       "teks": "Menyatakan haiwan berdasarkan aksi pergerakan yang dilakukan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.4.3",
+       "teks": "Mengenal pasti kedudukan bahagian badan yang membantu kestabilan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.4.4",
+       "teks": "Menyatakan perkaitan antara bilangan tapak sokongan dengan kestabilan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.4.5",
+       "teks": "Menyatakan cara bahagian badan boleh membantu melakukan putaran menegak.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K1.4.6",
+       "teks": "Mengenal pasti cara melakukan guling balak, guling sisi dan guling depan menggunakan sumber teknologi.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "A1.4.1",
+       "teks": "Memakai pakaian yang bersesuaian dengan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.4.2",
+       "teks": "Menggunakan alatan yang selamat semasa melakukan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.4.3",
+       "teks": "Melakukan aktiviti dalam ruang yang selamat.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.4.4",
+       "teks": "Melakukan aktiviti yang mencabar dengan seronok.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.4.5",
+       "teks": "Berkomunikasi antara rakan, guru dan ahli kumpulan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.4.6",
+       "teks": "Melakukan aktiviti secara berpasangan dan berkumpulan dengan aktif dan seronok.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A1.4.7",
+       "teks": "Menerima kelebihan dan kekurangan diri ahli kumpulan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      }
+     ]
+    },
+    {
+     "kod": "2.1",
+     "nama": "Kemahiran Manipulasi",
+     "sp": [
+      {
+       "kod": "P2.1.1",
+       "teks": "Membaling objek pelbagai saiz ke sasaran pada pelbagai arah dan aras.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P2.1.2",
+       "teks": "Menangkap objek yang dilambung sendiri.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P2.1.3",
+       "teks": "Menangkap bola besar.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P2.1.4",
+       "teks": "Melantun bola setempat menggunakan sebelah tangan dan melantun sambil berjalan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P2.1.5",
+       "teks": "Mengelecek bola menggunakan bahagian dalam kaki sambil berjalan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P2.1.6",
+       "teks": "Bergerak ke arah bola dan menendang bola pegun menggunakan pelbagai bahagian kaki.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P2.1.7",
+       "teks": "Memukul bola menggunakan anggota badan dan raket lengan pendek ke pelbagai arah dan aras.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P2.1.8",
+       "teks": "Memukul bola leret menggunakan alatan yang sesuai.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P2.1.9",
+       "teks": "Memukul bola yang berada di atas tee menggunakan bet berbentuk silinder.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "K2.1.1",
+       "teks": "Menyatakan cara membaling objek ke sasaran.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K2.1.2",
+       "teks": "Menyatakan kedudukan tangan semasa menangkap bola.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K2.1.3",
+       "teks": "Menyatakan cara melantun bola yang betul.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K2.1.4",
+       "teks": "Menyatakan cara mengawal bola semasa mengelecek.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K2.1.5",
+       "teks": "Menyatakan cara menendang bola.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K2.1.6",
+       "teks": "Mengenal pasti dan menyatakan tempat kontak pada bola yang dipukul.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K2.1.7",
+       "teks": "Menyatakan cara memukul bola menggunakan anggota badan, raket lengan pendek dan bet.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K2.1.8",
+       "teks": "Mengenal pasti cara memukul bola di atas tee menggunakan alatan berdasarkan sumber teknologi.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "A2.1.1",
+       "teks": "Mengenal pasti dan memakai kasut yang sesuai dan selamat untuk melakukan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A2.1.2",
+       "teks": "Melakukan aktiviti dalam ruang yang selamat.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A2.1.3",
+       "teks": "Menggunakan alatan yang selamat semasa melakukan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A2.1.4",
+       "teks": "Mematuhi peraturan keselamatan di tempat aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A2.1.5",
+       "teks": "Melibatkan diri secara aktif semasa melakukan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A2.1.6",
+       "teks": "Mempamerkan keseronokan dan berkeyakinan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A2.1.7",
+       "teks": "Menerima kemenangan dan kekalahan dalam aktiviti secara positif.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A2.1.8",
+       "teks": "Berkomunikasi antara rakan, guru dan ahli kumpulan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A2.1.9",
+       "teks": "Melakukan aktiviti secara berpasangan dan berkumpulan dengan seronok.",
+       "kumpulan": "Afektif"
+      }
+     ]
+    },
+    {
+     "kod": "3.1",
+     "nama": "Rekreasi dan Pendidikan Luar",
+     "sp": [
+      {
+       "kod": "P3.1.1",
+       "teks": "Bermain permainan tradisional Datuk Harimau.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P3.1.2",
+       "teks": "Bermain permainan tradisional congkak.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P3.1.3",
+       "teks": "Membina objek dengan menggunakan pasir, doh atau blok mainan berdasarkan tema.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P3.1.4",
+       "teks": "Meneroka arah pergerakan berdasarkan muka jam analog.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P3.1.5",
+       "teks": "Mencari Harta Karun menggunakan arah jam analog dan penunjuk (clue).",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P3.1.6",
+       "teks": "Melakukan kemahiran keyakinan dalam air (water confident) seperti masuk ke dalam air, berdiri, berjalan, bobbing, mengapung tiarap, berdiri dalam air dari posisi apungan tiarap dan meluncur (gliding) dengan bantuan alat apungan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "K3.1.1",
+       "teks": "Menyatakan kemahiran lokomotor yang boleh digunakan dalam permainan tradisional Datuk Harimau.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K3.1.2",
+       "teks": "Menyatakan cara bermain permainan tradisional Datuk Harimau dan congkak.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K3.1.3",
+       "teks": "Menyatakan reka bentuk objek yang dibina.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K3.1.4",
+       "teks": "Menyatakan kemahiran motor halus yang digunakan semasa membina objek.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K3.1.5",
+       "teks": "Menyatakan arah pergerakan pukul 3.00, 6.00, 9.00 dan 12.00 berdasarkan muka jam analog.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K3.1.6",
+       "teks": "Menyatakan penunjuk bagi mencari harta karun.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K3.1.7",
+       "teks": "Mengenal pasti kemahiran bobbing yang betul.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K3.1.8",
+       "teks": "Mengenal pasti kemahiran apungan tiarap yang betul.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K3.1.9",
+       "teks": "Mengenal pasti kemahiran luncur yang betul.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K3.1.10",
+       "teks": "Menyatakan kemahiran keyakinan dalam air.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "A3.1.1",
+       "teks": "Memakai pakaian yang bersesuaian dengan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A3.1.2",
+       "teks": "Memakai kasut yang sesuai untuk melakukan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A3.1.3",
+       "teks": "Melakukan aktiviti dalam ruang yang selamat.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A3.1.4",
+       "teks": "Mematuhi peraturan keselamatan di tempat aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A3.1.5",
+       "teks": "Mempamerkan keseronokan dan berkeyakinan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A3.1.6",
+       "teks": "Menerima kemenangan dan kekalahan dalam aktiviti secara positif.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A3.1.7",
+       "teks": "Berkomunikasi antara rakan, guru dan ahli kumpulan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A3.1.8",
+       "teks": "Melakukan aktiviti secara berpasangan dan berkumpulan dengan aktif dan seronok.",
+       "kumpulan": "Afektif"
+      }
+     ]
+    },
+    {
+     "kod": "4.1",
+     "nama": "Konsep Kecergasan",
+     "sp": [
+      {
+       "kod": "P4.1.1",
+       "teks": "Melakukan pelbagai aktiviti memanaskan badan yang boleh meningkatkan kelajuan pernafasan dan degupan jantung.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P4.1.2",
+       "teks": "Melakukan pelbagai aktiviti menyejukkan badan yang boleh menurunkan kelajuan pernafasan dan degupan jantung.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P4.1.3",
+       "teks": "Meminum air sebelum, semasa dan selepas melakukan aktiviti fizikal.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "K4.1.1",
+       "teks": "Menyatakan kelajuan degupan jantung dan pernafasan semasa melakukan aktiviti memanaskan badan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.1.2",
+       "teks": "Menyatakan kelajuan degupan jantung dan pernafasan selepas melakukan aktiviti menyejukkan badan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.1.3",
+       "teks": "Membezakan kelajuan degupan jantung semasa memanaskan badan dengan menyejukkan badan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.1.4",
+       "teks": "Menamakan aktiviti memanaskan badan dan menyejukkan badan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.1.5",
+       "teks": "Menyatakan keperluan meminum air sebelum, semasa dan selepas melakukan aktiviti fizikal.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "A4.1.1",
+       "teks": "Melakukan aktiviti dalam ruang yang selamat.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.1.2",
+       "teks": "Melibatkan diri secara aktif dalam aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.1.3",
+       "teks": "Mempamerkan keseronokan dan berkeyakinan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.1.4",
+       "teks": "Berkomunikasi antara rakan, guru dan ahli kumpulan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.1.5",
+       "teks": "Melakukan aktiviti secara berpasangan dan berkumpulan dengan aktif dan seronok.",
+       "kumpulan": "Afektif"
+      }
+     ]
+    },
+    {
+     "kod": "4.2",
+     "nama": "Komponen Kecergasan Fizikal Berdasarkan Kesihatan",
+     "sp": [
+      {
+       "kod": "P4.2.1",
+       "teks": "Melakukan aktiviti fizikal bagi meningkatkan kapasiti aerobik dalam jangka masa yang ditetapkan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P4.2.2",
+       "teks": "Melakukan senaman regangan dinamik dan statik pada sendi-sendi utama.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P4.2.3",
+       "teks": "Melakukan dan mengekalkan posisi sedia tekan tubi, posisi separa cangkung (half squat) dan ringkuk tubi separa selama 10 saat dengan beberapa ulangan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P4.2.4",
+       "teks": "Melakukan pergerakan dari posisi duduk ke berdiri tanpa sokongan dan dari posisi baring ke duduk dan berdiri tanpa sokongan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P4.2.5",
+       "teks": "Mengukur ketinggian dan menimbang berat badan.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P4.2.6",
+       "teks": "Merekod tinggi dan berat untuk melihat pertumbuhan diri sendiri.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "P4.2.7",
+       "teks": "Melakukan ujian Standard Pengukuran Indeks Jisim Badan [Body Mass Index (BMI)] untuk Murid Sekolah Malaysia Berumur Lima hingga Sembilan Tahun (BMI 5-9T) dengan bantuan guru.",
+       "kumpulan": "Psikomotor"
+      },
+      {
+       "kod": "K4.2.1",
+       "teks": "Menamakan organ utama yang terlibat mengepam darah dan pernafasan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.2.2",
+       "teks": "Menyenaraikan aktiviti fizikal yang boleh menguatkan jantung.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.2.3",
+       "teks": "Menamakan senaman regangan dinamik dan statik berdasarkan maklumat dari sumber teknologi.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.2.4",
+       "teks": "Menyatakan tujuan melakukan senaman regangan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.2.5",
+       "teks": "Mengenal pasti otot utama yang terlibat pada bahagian badan semasa melakukan senaman daya tahan otot.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.2.6",
+       "teks": "Menyatakan aktiviti harian yang boleh dilakukan apabila mempunyai otot yang kuat dan boleh bekerja berulang-ulang.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.2.7",
+       "teks": "Mengenal pasti komponen dalam badan seperti tulang, otot, organ dan lemak.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.2.8",
+       "teks": "Mengenal bentuk badan kurus, sederhana dan berlebihan berat badan.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.2.9",
+       "teks": "Menyatakan status pertumbuhan diri dengan bantuan guru.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "K4.2.10",
+       "teks": "Menyatakan status BMI diri sendiri dengan bantuan guru.",
+       "kumpulan": "Kognitif"
+      },
+      {
+       "kod": "A4.2.1",
+       "teks": "Memakai pakaian yang bersesuaian dengan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.2.2",
+       "teks": "Memakai kasut yang sesuai dengan aktiviti fizikal.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.2.3",
+       "teks": "Melakukan aktiviti dalam ruang yang selamat.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.2.4",
+       "teks": "Mematuhi peraturan keselamatan di tempat aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.2.5",
+       "teks": "Melibatkan diri secara aktif dalam aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.2.6",
+       "teks": "Mempamerkan keseronokan dan berkeyakinan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.2.7",
+       "teks": "Berkomunikasi antara rakan, guru dan ahli kumpulan semasa melakukan aktiviti.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.2.8",
+       "teks": "Menerima ahli kumpulan dan bekerjasama.",
+       "kumpulan": "Afektif"
+      },
+      {
+       "kod": "A4.2.9",
+       "teks": "Melakukan aktiviti secara berpasangan dan berkumpulan dengan aktif serta seronok.",
+       "kumpulan": "Afektif"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "subjek": "ALAM DAN MANUSIA",
+   "ruj": "AM1",
+   "dokumen": "Dokumen Kurikulum Alam dan Manusia: Pembelajaran Bersepadu Tahun 1, KP2027 (BPK, KPM, Terbitan 2026)",
+   "topik": [
+    {
+     "kod": "1.1",
+     "nama": "Diri Saya dan Keluarga",
+     "sp": [
+      {
+       "kod": "1.1.1",
+       "teks": "Menyatakan bahagian tubuh manusia.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.2",
+       "teks": "Menyanyikan lagu berkaitan bahagian tubuh manusia dengan sebutan yang betul mengikut tempo.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.3",
+       "teks": "Memainkan corak irama melodi lagu berkaitan bahagian tubuh manusia menggunakan perkusi badan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.4",
+       "teks": "Mengenal pasti bahagian tubuh manusia yang berkaitan dengan deria.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.5",
+       "teks": "Melukis bahagian tubuh yang berkaitan dengan deria.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.6",
+       "teks": "Menggunakan pelbagai deria untuk membezakan objek berdasarkan ciri-ciri tertentu.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.7",
+       "teks": "Mengenal pasti perubahan yang berlaku pada diri sejak dilahirkan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.8",
+       "teks": "Membandingkan dan membezakan tumbesaran dengan rakan dari segi saiz dan tinggi.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.9",
+       "teks": "Menyanyikan lagu berkaitan keluarga dengan sebutan dan pic yang betul mengikut tempo.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.10",
+       "teks": "Melakukan pergerakan berdasarkan lirik lagu.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.11",
+       "teks": "Menyenaraikan ahli keluarga terdekat.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.12",
+       "teks": "Mengenal pasti ciri-ciri yang diwarisi oleh anak daripada ibu, bapa, nenek dan datuk.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.13",
+       "teks": "Menjelas melalui contoh ciri-ciri yang diwarisi oleh anak daripada ibu, bapa, nenek dan datuk.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.14",
+       "teks": "Menyatakan cara menzahirkan perasaan kasih sayang kepada ahli keluarga.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "1.1.15",
+       "teks": "Menghasilkan karya sebagai tanda penghargaan kepada ahli keluarga.",
+       "kumpulan": ""
+      }
+     ]
+    },
+    {
+     "kod": "2.1",
+     "nama": "Segar dan Ceria",
+     "sp": [
+      {
+       "kod": "2.1.1",
+       "teks": "Menyatakan cara menjaga kesihatan diri.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.2",
+       "teks": "Menghubung kait cara menjaga kebersihan diri dan kepentingannya.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.3",
+       "teks": "Menunjuk cara menjaga kebersihan diri.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.4",
+       "teks": "Menyanyikan lagu berkaitan penjagaan dan kebersihan diri dengan sebutan dan pic yang betul mengikut tempo.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.5",
+       "teks": "Melakukan pergerakan berdasarkan lirik lagu.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.6",
+       "teks": "Menghasilkan karya tentang kebersihan diri.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.7",
+       "teks": "Menyatakan hidangan makan utama dalam kehidupan harian.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.8",
+       "teks": "Menyatakan kepentingan mengambil hidangan makan utama dalam kehidupan harian.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.9",
+       "teks": "Merancang menu harian berdasarkan hidangan makan utama.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.10",
+       "teks": "Membentuk dan membina model makanan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.11",
+       "teks": "Menyanyikan lagu berkaitan kepentingan makanan dengan sebutan dan pic yang betul mengikut tempo.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.12",
+       "teks": "Memainkan detik lagu berkaitan kepentingan makanan menggunakan alat perkusi.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.13",
+       "teks": "Menunjuk cara postur yang betul dalam melakukan aktiviti harian.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "2.1.14",
+       "teks": "Menyatakan kepentingan amalan tidur dan rehat yang cukup untuk kesihatan diri.",
+       "kumpulan": ""
+      }
+     ]
+    },
+    {
+     "kod": "3.1",
+     "nama": "Jaga Diri, Jaga Kita",
+     "sp": [
+      {
+       "kod": "3.1.1",
+       "teks": "Menyatakan situasi selamat dan situasi tidak selamat di persekitaran murid.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.2",
+       "teks": "Mengenal pasti situasi selamat dan tidak selamat yang boleh berlaku di pelbagai tempat.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.3",
+       "teks": "Mengenal pasti maklumat diri yang tidak boleh didedahkan kepada orang yang tidak dikenali.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.4",
+       "teks": "Menyatakan sentuhan tidak selamat dan sentuhan tidak selesa.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.5",
+       "teks": "Menyatakan situasi sentuhan tidak selamat dan sentuhan tidak selesa.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.6",
+       "teks": "Menunjuk cara kemahiran berkata TIDAK kepada sentuhan tidak selamat dan sentuhan tidak selesa.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.7",
+       "teks": "Menyatakan tindakan yang boleh diambil ketika menghadapi situasi tidak selamat.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.8",
+       "teks": "Menyanyikan lagu berkaitan keselamatan dengan sebutan dan pic yang betul mengikut tempo.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.9",
+       "teks": "Menghasilkan karya berkaitan dengan situasi tidak selamat.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.10",
+       "teks": "Mengenal pasti pasukan keselamatan dan tugas mereka.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.11",
+       "teks": "Menghasilkan karya berdasarkan gambar pasukan keselamatan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "3.1.12",
+       "teks": "Mempamerkan dan menerangkan hasil karya.",
+       "kumpulan": ""
+      }
+     ]
+    },
+    {
+     "kod": "4.1",
+     "nama": "Inspirasi Alam",
+     "sp": [
+      {
+       "kod": "4.1.1",
+       "teks": "Mengenal pasti benda hidup dan benda bukan hidup.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.2",
+       "teks": "Membandingkan dan membezakan ciri benda hidup dan benda bukan hidup.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.3",
+       "teks": "Mengenal pasti keperluan asas manusia, haiwan dan tumbuhan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.4",
+       "teks": "Menyanyikan lagu berkaitan manusia, tumbuhan dan haiwan dengan sebutan dan pic yang betul mengikut tempo.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.5",
+       "teks": "Menghubung kait keperluan asas manusia, haiwan dan tumbuhan dengan kepentingannya.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.6",
+       "teks": "Menerangkan keperluan makanan, air dan udara yang bersih kepada manusia.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.7",
+       "teks": "Mengenal pasti kehendak dalam kehidupan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.8",
+       "teks": "Menyatakan perbezaan antara keperluan asas dan kehendak.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.9",
+       "teks": "Menerangkan bunyi yang didengar di sekeliling.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.10",
+       "teks": "Mengenal pasti cara bunyi dihasilkan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.11",
+       "teks": "Menghasilkan pelbagai bunyi menggunakan suara.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.12",
+       "teks": "Meneroka gabungan bunyi daripada bahan bukan alat muzik.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.13",
+       "teks": "Menyatakan bunyi yang berfaedah dan bunyi yang memudaratkan dalam pelbagai situasi.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.14",
+       "teks": "Memerihalkan emosi kendiri yang dialami dalam kehidupan harian.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.15",
+       "teks": "Mengenal pasti emosi yang dialami berdasarkan situasi.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.16",
+       "teks": "Menjelaskan cara mengurus emosi dalam pelbagai situasi.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.17",
+       "teks": "Menghasilkan lakaran bagi menunjukkan emosi yang dialami.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "4.1.18",
+       "teks": "Menyanyikan lagu berkaitan emosi dengan sebutan dan pic yang betul mengikut tempo.",
+       "kumpulan": ""
+      }
+     ]
+    },
+    {
+     "kod": "5.1",
+     "nama": "Kraf Cahaya",
+     "sp": [
+      {
+       "kod": "5.1.1",
+       "teks": "Menyatakan sumber cahaya yang terdapat di sekeliling.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.1.2",
+       "teks": "Menyatakan kepentingan cahaya.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.1.3",
+       "teks": "Membanding beza aktiviti yang dijalankan dalam keadaan terang dan gelap.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.1.4",
+       "teks": "Menyatakan kesan cahaya peranti digital kepada kesihatan mata.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.1.5",
+       "teks": "Menyanyikan lagu berkaitan cahaya dengan sebutan dan pic yang betul mengikut tempo.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.1.6",
+       "teks": "Melakukan pergerakan berdasarkan muzik yang didengar.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.1.7",
+       "teks": "Meneroka pelbagai kraf yang menggunakan sumber cahaya di Malaysia dan luar negara.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.1.8",
+       "teks": "Menghasilkan kraf berkaitan sumber cahaya.",
+       "kumpulan": ""
+      }
+     ]
+    },
+    {
+     "kod": "5.2",
+     "nama": "Mercu Tanda",
+     "sp": [
+      {
+       "kod": "5.2.1",
+       "teks": "Mengenal pasti mercu tanda setempat.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.2.2",
+       "teks": "Mengenal pasti mercu tanda Malaysia.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.2.3",
+       "teks": "Mengenal pasti mercu tanda di luar negara.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.2.4",
+       "teks": "Menyanyikan lagu berkaitan mercu tanda di Malaysia dengan sebutan dan pic yang betul mengikut tempo.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.2.5",
+       "teks": "Melukis rupa mercu tanda di Malaysia.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.2.6",
+       "teks": "Membina model mercu tanda Malaysia.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.2.7",
+       "teks": "Menyatakan langkah penghasilan model mercu tanda yang dibina.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "5.2.8",
+       "teks": "Mempamerkan dan menerangkan model mercu tanda yang dibina.",
+       "kumpulan": ""
+      }
+     ]
+    },
+    {
+     "kod": "6.1",
+     "nama": "Pemikir Adiwira",
+     "sp": [
+      {
+       "kod": "6.1.1",
+       "teks": "Mengenal pasti masalah berkaitan diri, keluarga, persekitaran atau alam sekitar.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "6.1.2",
+       "teks": "Menyatakan cara penyelesaian masalah yang dikenal pasti.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "6.1.3",
+       "teks": "Merancang penyelesaian kepada masalah yang dikenal pasti.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "6.1.4",
+       "teks": "Menghasilkan produk untuk masalah yang dikenal pasti.",
+       "kumpulan": ""
+      }
+     ]
+    },
+    {
+     "kod": "6.2",
+     "nama": "Pentas Adiwira",
+     "sp": [
+      {
+       "kod": "6.2.1",
+       "teks": "Mengenal pasti aktiviti untuk pembentangan produk yang dihasilkan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "6.2.2",
+       "teks": "Memilih aktiviti yang akan dilaksanakan untuk pembentangan produk yang dihasilkan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "6.2.3",
+       "teks": "Merancang aktiviti untuk persiapan pembentangan produk yang dihasilkan.",
+       "kumpulan": ""
+      },
+      {
+       "kod": "6.2.4",
+       "teks": "Melaksanakan pembentangan yang telah dirancang.",
+       "kumpulan": ""
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

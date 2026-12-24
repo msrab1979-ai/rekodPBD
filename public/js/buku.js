@@ -25,7 +25,7 @@ const K = { tahun: q.get('tahun') || '', kelas: q.get('kelas') || '', subjek: q.
 const S = {
     sesi: '', pen: q.get('pen'), t: 0, sel: { j: 'cell', s: 0, p: 0 }, mod: 'kemahiran', senarai: telefon.matches,
     topik: [], murid: [], rek: { P1: {}, P2: {} }, semak: { P1: null, P2: null },
-    ubah: {}, hist: [], guru: namaGuruTersimpan(), idSubjek: '', simpan: false, papan: false,
+    namaDahulu: {}, ubah: {}, hist: [], guru: namaGuruTersimpan(), idSubjek: '', simpan: false, papan: false,
     papar: bacaStor('pbd_paparan', 'jadual'), salin: false, sk: skalaTP('', K.tahun)
 };
 const fullKelas = K.tahun + ' ' + K.kelas;
@@ -38,11 +38,13 @@ function pecahKemahiran(teks) {
     // Pemisah dalam data tidak seragam: " / 1.1.1", "/1.1.1", "/ 1.1.1"
     const pisah = bersih.match(/^(\d+(?:\.\d+)*\.?\s[^/]*?)\s*\/\s*(?=\d+\.\d)/);
     let kump = pisah ? pisah[1] : '', isi = pisah ? bersih.slice(pisah[0].length) : bersih;
-    const kod = (isi.match(/^\d+(?:\.\d+)*/) || [''])[0];
+    // Pendidikan Jasmani KP2027: P1.1.1 (psikomotor), K1.1.1 (kognitif), A1.1.1 (afektif)
+    const kod = (isi.match(/^(?:[PKA](?=\d+\.\d))?\d+(?:\.\d+)*/) || [''])[0];
     isi = isi.slice(kod.length).replace(/^[.:\s]+/, '');
     const rom = (isi.match(/\(([IVX]+)\)/) || [])[1];
     const arab = /[\u0600-\u06FF]/.test(isi);
-    const ayat = s => arab ? s : s.toLowerCase().replace(/[a-z]/, c => c.toUpperCase()).replace(/\brm(?=\s?\d)/gi, 'RM');
+    // Teks yang sudah ada huruf kecil dipaparkan seperti ditulis (ayat rasmi KP2027)
+    const ayat = s => arab || /[a-z]/.test(s) ? s : s.toLowerCase().replace(/[a-z]/, c => c.toUpperCase()).replace(/\brm(?=\s?\d)/gi, 'RM');
     const g2 = kod.split('.').slice(0, 2).join('.');
     const kumpNama = kump.replace(/^\d+(?:\.\d+)*\.?\s*/, '');
     return { kod: kod + (rom ? ' ' + rom.toLowerCase() : ''), teks: ayat(isi) || bersih,
@@ -51,7 +53,7 @@ function pecahKemahiran(teks) {
 // "NOMBOR DAN OPERASI / 1.0 NOMBOR BULAT DAN OPERASI ASAS" → "1.0 Nombor bulat dan operasi asas"
 function namaTopik(s) {
     const n = s.replace(/\s+/g, ' ').trim().split(/\s\/\s*(?=\d)/).pop();
-    return /[\u0600-\u06FF]/.test(n) ? n : n.toLowerCase().replace(/^([^a-z]*)([a-z])/, (m, a, c) => a + c.toUpperCase());
+    return /[\u0600-\u06FFa-z]/.test(n) ? n : n.toLowerCase().replace(/^([^a-z]*)([a-z])/, (m, a, c) => a + c.toUpperCase());
 }
 const kunciRek = (topik, sub) => topik + '|' + sub;
 const kunciUbah = (pen, x) => pen + '|' + x.key;
@@ -61,7 +63,7 @@ function susunRekod(docs) {
     docs.forEach(r => {
         const p = tempohTarikh(r.tarikh_string);
         if (!p) return;
-        const k = kunciRek(r.topik || '', r.sub_topik || ''), lama = S.rek[p][k];
+        const asal = kunciRek(r.topik || '', r.sub_topik || ''), k = S.namaDahulu[asal] || asal, lama = S.rek[p][k];
         // Beberapa rekod untuk kemahiran yang sama: guna yang terkini
         if (!lama || (r.tarikh_string || '') > (lama.tarikh_string || '')) S.rek[p][k] = r;
     });
@@ -74,7 +76,7 @@ async function muat() {
         S.sesi = await dapatkanTahunSemasa();
         S.sk = skalaTP(S.sesi, K.tahun); $('buku').dataset.maks = S.sk.maks;
         const [sTopik, sMurid, sRekod, sSubjek, semak] = await Promise.all([
-            pbdTopik(K.subjek, K.tahun),
+            pbdTopik(K.subjek, K.tahun, S.sesi),
             firestoreRetry(() => db.collection('murid').where('tahun', '==', K.tahun).where('kelas', '==', K.kelas).where('status', '==', 'AKTIF').get()),
             firestoreRetry(() => db.collection('rekod_pbd').where('kelas', '==', fullKelas).where('subjek', '==', K.subjek).where('tahun_rekod', '==', S.sesi).get()),
             pbdSubjek(),
@@ -92,11 +94,16 @@ async function muat() {
         const bina = (t, senarai) => ({ id: t.id, kod: t.topik || '', main: t.topik_pembelajaran || '',
             nama: namaTopik(t.topik_pembelajaran || t.topik || ''),
             s: senarai.map(x => { const kodT = t.id ? (t.topik || '') : (x.topik || '');
-                return { ...pecahKemahiran(x.topik_pembelajaran), sub: x.topik_pembelajaran || '', topik: kodT,
-                         key: kunciRek(kodT, x.topik_pembelajaran || '') }; }) });
+                return { ...pecahKemahiran(x.topik_pembelajaran), ...(x.kumpulan ? { kump: x.kumpulan } : {}), sub: x.topik_pembelajaran || '', topik: kodT,
+                         key: kunciRek(kodT, x.topik_pembelajaran || ''), dahulu: (x.nama_dahulu || []).map(n => kunciRek(kodT, n)) }; }) });
         S.topik = induk.map(t => bina(t, sub.filter(x => x.parent_topik_id === t.id))).filter(t => t.s.length);
         const yatim = sub.filter(x => !ada.has(x.parent_topik_id));
         if (yatim.length) S.topik.push(bina({ id: '', topik: '', topik_pembelajaran: 'Lain-lain' }, yatim));
+
+        // Nama kemahiran boleh dibetulkan (daftar-topik.js). Draf dan rekod yang masih memakai
+        // nama terdahulu mesti dipadankan, jika tidak TP guru hilang senyap.
+        const kini = new Set(S.topik.flatMap(t => t.s.map(x => x.key))); S.namaDahulu = {};
+        S.topik.forEach(t => t.s.forEach(x => x.dahulu.forEach(d => { if (!kini.has(d)) S.namaDahulu[d] = x.key; })));
 
         S.murid = [];
         sMurid.forEach(d => { const m = d.data(); S.murid.push({ noKp: m.noKp || d.id, nama: m.namaMurid || '', agama: m.agama || 'ISLAM' }); });
@@ -109,6 +116,8 @@ async function muat() {
 
         kunciDraf = 'pbd_draf_' + S.sesi + '_' + fullKelas + '_' + K.subjek;
         S.ubah = bacaStor(kunciDraf, {});
+        Object.keys(S.ubah).forEach(k => { const b = S.namaDahulu[k.slice(3)]; if (!b) return;
+            const kb = k.slice(0, 3) + b; if (!S.ubah[kb]) S.ubah[kb] = S.ubah[k]; delete S.ubah[k]; });
         buangDrafLapuk();
         if (bilUbah()) showToast('Draf yang belum disimpan telah dipulihkan', 'info');
         mulaSesiKelas(S.sesi); tambahKelasSaya(K);
@@ -271,6 +280,7 @@ async function simpanSatu(pen, t, x, u, idRekod) {
             if (!String(r.nama_guru || '').trim()) tulis.nama_guru = S.guru;
             if (u.aktiviti !== undefined) tulis.aktiviti_kelas = u.aktiviti;
             if (u.tarikh) { tulis.tarikh_string = u.tarikh; tulis.tarikh = firebase.firestore.Timestamp.fromDate(new Date(u.tarikh + 'T00:00:00')); }
+            if (r.sub_topik !== x.sub) { tulis.sub_topik = x.sub; tulis.kelas_subjek_topik_subtopik = komposit; }   // nama terdahulu
             tx.update(ref, tulis);
             return { id: ref.id, ...r, ...tulis };
         }

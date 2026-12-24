@@ -14,6 +14,9 @@ const AGIHAN_SUBJEK = { BM: 'BAHASA MELAYU', BI: 'BAHASA INGGERIS', MAT: ['MATHE
     JW: 'JAWI', BA: 'BAHASA ARAB', SEJ: 'SEJARAH', PJK: 'PENDIDIKAN JASMANI & KESIHATAN', PJ: 'PENDIDIKAN JASMANI & KESIHATAN', PK: 'PENDIDIKAN JASMANI & KESIHATAN',
     PSV: 'PENDIDIKAN SENI VISUAL', AM: 'ALAM DAN MANUSIA', AM2: 'ALAM DAN MANUSIA', MZ: 'MUZIK', RBT: 'REKA BENTUK TEKNOLOGI' };
 
+/* Tahun 1 KP2027: Pendidikan Jasmani berdiri sendiri; Tahun lain masih PJK. */
+const agihanSubjek = (kod, tahun) => kod === 'PJ' && tahun === 1 ? 'PENDIDIKAN JASMANI' : AGIHAN_SUBJEK[kod];
+
 async function agihanBaca(dok) {
     const r = await fetch(AGIHAN_URL + dok, { signal: AbortSignal.timeout(6000) });
     if (!r.ok) throw new Error('MyClass ' + r.status);
@@ -31,7 +34,7 @@ function agihanPeta(I) {
     (I.kelas || []).forEach(k => Object.entries((I.agihan || {})[k.id] || {}).forEach(([kod, g]) => {
         if (!AGIHAN_SUBJEK[kod]) return;
         const fk = TAHUN_LIST[k.tahun - 1] + ' ' + String(k.nama).replace(/^\d\s*/, '').toUpperCase();
-        [].concat(AGIHAN_SUBJEK[kod]).forEach(s => { const x = out[fk + '|' + s] = out[fk + '|' + s] || [];
+        [].concat(agihanSubjek(kod, k.tahun)).forEach(s => { const x = out[fk + '|' + s] = out[fk + '|' + s] || [];
             [].concat(g).forEach(id => { if (nama[id] && !x.some(y => y.id === id)) x.push({ id, nama: nama[id] }); }); });
     }));
     return out;
@@ -54,7 +57,7 @@ async function agihanSaya(sesi, emel, nama, peta, adaTopik) {
         if (![].concat(g).includes(id) || !AGIHAN_SUBJEK[kod]) continue;
         const tahun = TAHUN_LIST[k.tahun - 1], kelas = String(k.nama).replace(/^\d\s*/, '').toUpperCase();
         if (!tahun || !(peta[tahun] || []).includes(kelas)) continue;
-        const s = AGIHAN_SUBJEK[kod], calon = Array.isArray(s) ? (k.dlp ? s : [s[1]]) : [s];
+        const s = agihanSubjek(kod, k.tahun), calon = Array.isArray(s) ? (k.dlp ? s : [s[1]]) : [s];
         for (const subjek of calon) if (await adaTopik(subjek, tahun)) {
             if (!out.some(x => x.tahun === tahun && x.kelas === kelas && x.subjek === subjek)) out.push({ tahun, kelas, subjek });
             break;

@@ -324,8 +324,19 @@ async function _ikutVersi(kunci, ambil) {
     } catch (e) { try { Object.keys(localStorage).filter(k => k.startsWith('pbd_simpan_')).forEach(k => localStorage.removeItem(k)); } catch (x) { /* storan disekat */ } }
     return isi;
 }
-/* Semua topik dan subtopik satu subjek satu tahun: [{id, topik, ...}] (~100 dokumen). */
-function pbdTopik(subjek, tahun) {
+/* SUKATAN IKUT SESI. Kurikulum Persekolahan 2027 bermula dengan Tahun 1 pada sesi 2027.
+   Topiknya ditanda `sesi_mula: 2027`; topik tanpa medan itu ialah sukatan lama. Sesi 2026
+   melihat topik lama sahaja, sesi 2027 topik baharu sahaja, jadi rekod lama tidak terjejas.
+   Tahun 2 pada 2028: tambah DUA: 2028 SELEPAS topiknya dimasukkan. */
+const SUKATAN_BAHARU = { SATU: 2027 };
+const sukatanSesi = (tahun, sesi) => SUKATAN_BAHARU[tahun] && Number(sesi) >= SUKATAN_BAHARU[tahun] ? SUKATAN_BAHARU[tahun] : 0;
+
+/* Semua topik dan subtopik satu subjek satu tahun dalam satu sesi (lalai: sesi semasa). */
+async function pbdTopik(subjek, tahun, sesi) {
+    const s = sukatanSesi(tahun, sesi || await dapatkanTahunSemasa());
+    return (await _semuaTopik(subjek, tahun)).filter(t => (t.sesi_mula || 0) === s);
+}
+function _semuaTopik(subjek, tahun) {
     return _ikutVersi('topik_' + subjek + '_' + tahun, async () => {
         const out = []; (await firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', tahun).get()))
             .forEach(d => { const { createdAt, updatedAt, ...x } = d.data(); out.push({ id: d.id, ...x }); });
@@ -340,9 +351,12 @@ function pbdSubjek() {
     });
 }
 const pbdSubjekAktif = async () => (await pbdSubjek()).filter(s => s.aktif === true).sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
-/* Tahun yang mempunyai topik bagi satu subjek. Satu dokumen setiap tahun. */
-function pbdTahunAda(subjek) {
-    return _ikutVersi('tahun_' + subjek, async () => (await Promise.all(TAHUN_LIST.map(async t =>
+/* Tahun yang mempunyai topik bagi satu subjek dalam satu sesi. Satu dokumen setiap tahun,
+   kecuali Tahun yang mempunyai dua sukatan. */
+async function pbdTahunAda(subjek, sesi) {
+    sesi = sesi || await dapatkanTahunSemasa();
+    return _ikutVersi('tahun_' + sesi + '_' + subjek, async () => (await Promise.all(TAHUN_LIST.map(async t =>
+        SUKATAN_BAHARU[t] ? ((await pbdTopik(subjek, t, sesi)).length ? t : '') :
         (await firestoreRetry(() => db.collection('topik_pembelajaran').where('subjek', '==', subjek).where('tahun', '==', t).limit(1).get())).empty ? '' : t))).filter(Boolean));
 }
 

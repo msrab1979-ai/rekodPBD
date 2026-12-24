@@ -218,7 +218,7 @@ async function onSubjekChange() {
     const subjekName = subjekVal.split('|')[1];
     showLoading('Memuatkan topik...');
     try {
-        const list = (await pbdTopik(subjekName, tahun)).filter(t => t.is_subtopik === false);
+        const list = (await pbdTopik(subjekName, tahun, tahunSemasa)).filter(t => t.is_subtopik === false);
         const sel = document.getElementById('inputTopik');
         sel.innerHTML = '<option value="">Pilih Topik</option>';
         if (!list.length) { showToast('Tiada topik untuk ' + subjekName + ' Tahun ' + tahun, 'warning'); hideLoading(); return; }
@@ -249,7 +249,7 @@ async function onTopikChange() {
 
     showLoading('Memuatkan sub-topik...');
     try {
-        const list = (await pbdTopik(subjekName, tahun))
+        const list = (await pbdTopik(subjekName, tahun, tahunSemasa))
             .filter(s => s.is_subtopik === true && s.parent_topik_id === topikVal.split('|')[0]);
         const sel = document.getElementById('inputSubtopik');
         sel.innerHTML = '<option value="">Pilih Sub-Topik</option>';
@@ -912,7 +912,7 @@ async function loadRekodKeForm(rekodId) {
         else allMuridFiltered = [...allMurid];
 
         // ── STEP 5: Load & set Topik ──────────────────────────────
-        const semuaTopik = await pbdTopik(data.subjek, tahun);
+        const semuaTopik = await pbdTopik(data.subjek, tahun, data.tahun_rekod);
         const topikList = semuaTopik.filter(t => t.is_subtopik === false);
         topikList.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
 

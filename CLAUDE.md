@@ -39,6 +39,8 @@ firebase deploy --only hosting
 | `public/js/dashboard-data.js` | Agregat untuk dashboard (DIJANA) |
 | `dashboard/jana-data.mjs` | Penjana: `node dashboard/jana-data.mjs 2026` |
 | `public/dashboard-baru.html` + `js/dashboard-pentas.js` | Dashboard pembentangan baharu (`/dashboard-baru.html`; satu-satunya dashboard, keputusan pengguna 2026-12-24) |
+| `public/daftar-topik.html` + `js/daftar-topik.js` | Topik dan kemahiran: guru membetulkan, menyorok, menambah |
+| `kurikulum/kp2027-tahun1.json` + `kurikulum/masuk.mjs` | Sukatan rasmi KPM dan skrip pemasukannya |
 | `public/js/ringkasan.js` | Analisis automatik: rekod → `ringkasan_pbd` → dashboard |
 | `mockup/bina-mockup.mjs` | Bina mockup satu fail (2027 = murid rekaan) |
 
@@ -162,6 +164,25 @@ belum disahkan dengan dokumen KPM). Tahun lain 1–6. **Jangan tulis `[1..6]` at
 `firebase-config.js` menyimpan fungsi kongsi: `dapatkanTahunSemasa`, `tempohTarikh`,
 `tarikhLalai`, `pbdSenaraiKelas`, `tempahIdRekod` (transaksi), `statusSemakan`, `esc`.
 Nov–Dis bukan P1 atau P2: rekod bertarikh itu tidak dikira di mana-mana.
+
+---
+
+## Sukatan ikut sesi — KP2027 (`SUKATAN_BAHARU`, `sukatanSesi` dalam `firebase-config.js`)
+
+Tahun 1 mulai sesi 2027 memakai Kurikulum Persekolahan 2027. Topiknya ada `sesi_mula: 2027`; topik tanpa medan itu ialah
+sukatan lama dan TIDAK dipadam. Sesi 2026 melihat yang lama sahaja, 2027 yang baharu sahaja.
+- **Baca topik melalui `pbdTopik(subjek, tahun, sesi)`**, bukan terus daripada koleksi; jika tidak, dua sukatan bercampur.
+- Subjek yang belum ada topik KP2027 tidak ditawarkan bagi Tahun 1 sesi 2027 (sengaja, supaya topik lama tidak tersalah guna).
+- Sumber: Dokumen Kurikulum KPM sahaja, jangan reka atau terjemah. Siap: Matematik 30, Bahasa Melayu 26, Pendidikan Jasmani 167,
+  Alam dan Manusia 83 kemahiran. **Belum ada: Bahasa Inggeris, Pendidikan Islam, Moral** (perlu PDF daripada pengguna).
+- Pendidikan Jasmani ialah subjek berasingan daripada PJK. Kod P/K/A = psikomotor, kognitif, afektif.
+- Masukkan: `node kurikulum/masuk.mjs <fail.json>` (semak), kemudian `--tulis`. Deploy kod DAHULU, baru masukkan. Selamat diulang;
+  ayat yang sudah diubah guru tidak ditimpa. 2028: fail Tahun 2, kemudian `DUA: 2028`.
+- Medan: `kumpulan` (tajuk kecil dalam Buku Rekod), `teks_asal` (ayat KPM), `diubah_oleh`, `nama_dahulu`.
+
+**Guru boleh mengedit topik.** Rekod dipadankan ikut NAMA kemahiran (`sub_topik`), jadi `daftar-topik.js` menukar nama dalam rekod
+sedia ada bersama-sama topik (sesi dalam sukatan itu sahaja). TP tidak disentuh. `nama_dahulu` membolehkan Buku Rekod memadankan draf
+dan rekod yang masih memakai nama lama; jangan buang. Kemahiran rasmi hanya boleh disorok, bukan dibuang. Kemahiran yang ada rekod juga.
 
 ---
 

@@ -205,7 +205,7 @@ async function ipJana() {
         // Serentak — elak menunggu berturutan
         const [semak, snapTopik, snapRekod, snapMurid] = await Promise.all([
             statusSemakan(fullKelas, subjek, sesi),
-            pbdTopik(subjek, tahun),
+            pbdTopik(subjek, tahun, sesi),
             firestoreRetry(() => db.collection('rekod_pbd')
                 .where('subjek','==',subjek).where('kelas','==',fullKelas)
                 .where('tahun_rekod','==',sesi).get()),

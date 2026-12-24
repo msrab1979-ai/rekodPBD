@@ -1,476 +1,218 @@
 // ============================================================================
-// DAFTAR TOPIK & SUB-TOPIK
-// Sistem Rekod PBD - SK Sultan Ismail
+// TOPIK DAN KEMAHIRAN — guru membetulkan, menambah, menyorok
+// ----------------------------------------------------------------------------
+// Rekod PBD dipadankan dengan kemahiran melalui NAMANYA (rekod_pbd.sub_topik), bukan
+// ID. Jadi menukar nama kemahiran MESTI menukar nama yang sama dalam rekod sedia ada,
+// dalam batch yang sama; jika tidak, TP yang sudah diisi hilang daripada Buku Rekod.
+// TP, tarikh, catatan dan nama guru dalam rekod tidak disentuh.
+//
+// Kemahiran rasmi KPM (medan `teks_asal`) tidak boleh dibuang, hanya disorok, dan ayat
+// asalnya boleh dikembalikan. Kemahiran yang sudah ada rekod juga tidak boleh dibuang.
 // ============================================================================
+(function () {
+const $ = id => document.getElementById(id);
+const T = { subjek: '', tahun: '', sesi: '', kini: '', semua: [], senarai: [], edit: null, buka: new Set(), sibuk: false };
+const urut = (a, b) => (a.urutan || 0) - (b.urutan || 0);
+const kemas = s => String(s || '').replace(/\s+/g, ' ').trim();
+const kodAwal = s => (kemas(s).match(/^[PKA]?\d+(?:\.\d+)+/) || [''])[0];
+const col = () => db.collection('topik_pembelajaran');
+const sukatan = () => sukatanSesi(T.tahun, T.sesi);
+const siapa = () => namaGuruTersimpan() || 'Guru';
+const cari = id => T.senarai.find(t => t.id === id);
+const nomTahun = () => DARJAH_NO[T.tahun];
 
-let allSubjek = [];
-let deleteItem = null;
-
-// ============================================================================
-// INITIALIZE
-// ============================================================================
-document.addEventListener('DOMContentLoaded', function() {
-    loadSubjekDropdowns();
-    console.log('✅ Daftar Topik module loaded - FIXED FILTER');
-});
-
-// ============================================================================
-// LOAD SUBJEK — filter dropdowns only
-// ============================================================================
-async function loadSubjekDropdowns() {
-    try {
-        const snapshot = await db.collection('subjek').where('aktif', '==', true).get();
-        allSubjek = [];
-        snapshot.forEach(function(doc) { allSubjek.push({ id: doc.id, ...doc.data() }); });
-        allSubjek.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
-
-        var dropdowns = ['filterSubjek', 'filterSubjekSubtopik'];
-        dropdowns.forEach(function(id) {
-            var sel = document.getElementById(id);
-            if (!sel) return;
-            sel.innerHTML = '<option value="">Pilih Subjek</option>';
-            allSubjek.forEach(function(s) {
-                sel.add(new Option(s.subjek, s.id_subjek + '|' + s.subjek));
-            });
-        });
-        console.log('✅ Loaded', allSubjek.length, 'subjek');
-    } catch (e) { console.error(e); showToast('Error: ' + e.message, 'error'); }
+function tanya(tajuk, teks, ya) {
+    $('dt-d-tajuk').textContent = tajuk; $('dt-d-teks').textContent = teks; $('dt-d-ya').textContent = ya;
+    const d = $('dt-dialog'); d.returnValue = ''; d.showModal();
+    return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'ya'), { once: true }));
 }
 
-// ============================================================================
-// TAB SWITCHING
-// ============================================================================
-function switchTab(tabName, btn) {
-    document.querySelectorAll('.tab-content').forEach(function(t) { t.style.display = 'none'; });
-    document.querySelectorAll('.nav-tab').forEach(function(t) { t.classList.remove('active'); });
-    document.getElementById('tab-' + tabName).style.display = 'block';
-    btn.classList.add('active');
+// ── Muat ─────────────────────────────────────────────────────────────────────
+async function mula() {
+    showLoading('Memuatkan...');
+    try {
+        T.kini = T.sesi = await dapatkanTahunSemasa();
+        const q = new URLSearchParams(location.search), k = bacaStor('pbd_kelas_saya', [])[0] || {};
+        T.semua = await pbdSubjekAktif();
+        const nama = T.semua.map(s => s.subjek).sort((a, b) => namaSubjek(a).localeCompare(namaSubjek(b)));
+        nama.forEach(s => $('dt-subjek').add(new Option(namaSubjek(s), s)));
+        TAHUN_LIST.forEach(t => $('dt-tahun').add(new Option('Tahun ' + DARJAH_NO[t], t)));
+        T.subjek = [q.get('subjek'), k.subjek].find(s => nama.includes(s)) || '';
+        T.tahun = [q.get('tahun'), k.tahun].find(t => TAHUN_LIST.includes(t)) || '';
+        $('dt-subjek').value = T.subjek; $('dt-tahun').value = T.tahun;
+        await muat();
+    } catch (e) { ralat('Tidak dapat memuatkan topik', e); }
+    hideLoading();
+}
+/* Sentiasa daripada pelayan: guru tidak patut membetulkan salinan lama. */
+async function muat() {
+    T.edit = null; T.senarai = []; lukisSukatan();
+    if (!T.subjek || !T.tahun) { lukis(); return; }
+    const pilihan = [T.subjek, T.tahun, T.sesi].join();
+    const snap = await firestoreRetry(() => col().where('subjek', '==', T.subjek).where('tahun', '==', T.tahun).get({ source: 'server' }));
+    if (pilihan !== [T.subjek, T.tahun, T.sesi].join()) return;      // guru sudah menukar pilihan
+    const s = sukatan(); snap.forEach(d => { const x = { ...d.data(), id: d.id }; if ((x.sesi_mula || 0) === s) T.senarai.push(x); });
+    lukis();
+}
+const ralat = (m, e) => { console.error(e); showToast(m + ': ' + e.message, 'error'); };
+
+// ── Lukis ────────────────────────────────────────────────────────────────────
+function lukisSukatan() {
+    const m = SUKATAN_BAHARU[T.tahun];
+    $('dt-sukatan').innerHTML = !m ? '' : [[String(m - 1), 'Sukatan lama (hingga ' + (m - 1) + ')'], [String(Math.max(m, T.kini)), 'KP2027 (mulai ' + m + ')']]
+        .map(([v, t]) => `<button type="button" class="btn" data-sesi="${v}" aria-pressed="${sukatanSesi(T.tahun, v) === sukatan()}">${t}</button>`).join('');
+}
+const kotak = (nilai, asal, label) => `<div class="dt-edit"><label>${label}<textarea id="dt-teks" rows="2" maxlength="600">${esc(nilai)}</textarea></label>
+    ${asal && asal !== nilai ? `<p class="kecil">Ayat asal KPM: ${esc(asal)} <button type="button" class="pautan" data-a="asal">Guna ayat asal</button></p>` : ''}
+    <div class="dt-butang"><button class="btn utama" data-a="simpan">Simpan</button><button class="btn" data-a="batal">Batal</button></div></div>`;
+function barisHTML(x) {
+    if (T.edit && T.edit.id === x.id) return `<li>${kotak(x.topik_pembelajaran, x.teks_asal, 'Ayat kemahiran')}</li>`;
+    const ubah = x.teks_asal && x.teks_asal !== x.topik_pembelajaran, off = x.aktif === false;
+    return `<li class="${off ? 'sorok' : ''}"><p dir="auto">${esc(x.topik_pembelajaran)}${off ? '<b class="oren"> Disorok</b>' : ''}${ubah ? `<small>Diubah${x.diubah_oleh ? ' oleh ' + esc(hurufBesarAwal(x.diubah_oleh)) : ''}</small>` : ''}</p>
+        <div class="dt-butang"><button class="btn" data-a="edit" data-id="${esc(x.id)}" aria-label="Betulkan ${esc(kodAwal(x.topik_pembelajaran) || x.topik_pembelajaran)}">Betulkan</button>
+        <button class="btn" data-a="aktif" data-id="${esc(x.id)}">${off ? 'Papar semula' : 'Sorok'}</button>
+        ${x.teks_asal ? '' : `<button class="btn" data-a="buang" data-id="${esc(x.id)}">Buang</button>`}</div></li>`;
+}
+function topikHTML(t) {
+    const anak = T.senarai.filter(x => x.is_subtopik && x.parent_topik_id === t.id).sort(urut), papar = anak.filter(x => x.aktif !== false).length;
+    let kump = '', li = '';
+    anak.forEach(x => { if ((x.kumpulan || '') !== kump) { kump = x.kumpulan || ''; if (kump) li += `<li class="dt-kump">${esc(kump)}</li>`; } li += barisHTML(x); });
+    const tambah = T.edit && T.edit.baharu === t.id;
+    return `<details data-id="${esc(t.id)}" ${T.buka.has(t.id) ? 'open' : ''}><summary><b dir="auto">${esc(t.topik_pembelajaran || t.topik)}</b><span>${papar} kemahiran${anak.length > papar ? ', ' + (anak.length - papar) + ' disorok' : ''}${t.aktif === false ? ', topik disorok' : ''}</span></summary>
+        ${T.edit && T.edit.id === t.id ? kotak(t.topik_pembelajaran, t.teks_asal, 'Nama topik') : `<div class="dt-butang dt-topik"><button class="btn" data-a="edit" data-id="${esc(t.id)}">Betulkan nama topik</button>${anak.length || t.teks_asal ? '' : `<button class="btn" data-a="buang" data-id="${esc(t.id)}">Buang topik</button>`}</div>`}
+        <ul>${li}${tambah ? `<li>${kotak('', '', 'Kemahiran baharu. Mulakan dengan kod, contoh: ' + esc(contohKod(anak, t)) + ' Menyebut nombor.')}</li>` : ''}</ul>
+        ${tambah ? '' : `<button class="btn" data-a="tambah" data-id="${esc(t.id)}">+ Tambah kemahiran</button>`}</details>`;
+}
+function contohKod(anak, t) {
+    const k = anak.map(x => kodAwal(x.topik_pembelajaran)).filter(Boolean).pop(); if (!k) return (kodAwal(t.topik_pembelajaran) || '1.1').replace(/\.0$/, '.1') + '.1';
+    return k.replace(/\d+$/, n => +n + 1);
+}
+function lukis() {
+    const el = $('dt-isi');
+    if (!T.subjek || !T.tahun) { el.innerHTML = '<p>Pilih subjek dan Tahun untuk melihat topiknya.</p>'; return; }
+    const induk = T.senarai.filter(t => !t.is_subtopik).sort(urut), sub = T.senarai.filter(t => t.is_subtopik), sumber = (T.senarai.find(t => t.sumber) || {}).sumber, s = sukatan();
+    el.innerHTML = `<div class="dt-tajuk"><h2>${esc(namaSubjek(T.subjek))} Tahun ${nomTahun()}</h2><p>${induk.length} topik, ${sub.length} kemahiran${sumber ? '. Sumber: ' + esc(sumber) : ''}</p></div>
+        ${s && String(T.kini) < String(s) ? `<div class="nota"><div>Sukatan ini digunakan dalam Buku rekod mulai sesi ${s}. Sesi sekarang masih ${esc(T.kini)}.</div></div>` : ''}
+        ${induk.map(topikHTML).join('') || `<div class="nota baiki"><div><b>Topik ${esc(namaSubjek(T.subjek))} Tahun ${nomTahun()} belum dimasukkan${s ? ' bagi KP2027' : ''}.</b> Tambah topik pertama di bawah, atau minta pentadbir memasukkannya daripada dokumen KPM.</div></div>`}
+        ${T.edit && T.edit.topik ? kotak('', '', 'Nama topik baharu, contoh: 8.0 Nama topik') : '<button class="btn" data-a="topik">+ Tambah topik</button>'}`;
+    const t = $('dt-teks'); if (t) { besar(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+}
+const besar = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+
+// ── Rekod yang memakai kemahiran atau topik ini ──────────────────────────────
+/* Hanya sesi yang memakai sukatan yang sama. Penapis kesamaan sahaja, jadi tiada indeks komposit. */
+async function rekodBagi(x, had) {
+    let q = db.collection('rekod_pbd').where('subjek', '==', x.subjek);
+    q = x.is_subtopik ? q.where('sub_topik', '==', x.topik_pembelajaran) : q.where('topik', '==', x.topik);
+    const out = [];
+    (await firestoreRetry(() => q.get({ source: 'server' }))).forEach(d => { const r = d.data();
+        if (String(r.kelas || '').startsWith(x.tahun + ' ') && sukatanSesi(x.tahun, r.tahun_rekod) === (x.sesi_mula || 0)
+            && (!x.is_subtopik || r.topik === x.topik)) out.push({ ref: d.ref, r }); });
+    return had ? out.slice(0, had) : out;
 }
 
-// ============================================================================
-// TAB 1: TOPIK — FIXED FILTER
-// ============================================================================
-async function loadTopikList() {
-    var subjekValue = document.getElementById('filterSubjek').value;
-    var tahun = document.getElementById('filterTahun').value;
-    var tbody = document.getElementById('topikTableBody');
-
-    if (!subjekValue || !tahun) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:#999;">Sila pilih subjek dan tahun</td></tr>';
-        return;
-    }
-    showLoading('Loading topik...');
-    try {
-        var parts = subjekValue.split('|');
-        var id_subjek = parts[0];
-        var subjekNama = parts[1];
-        
-        // *** FIXED: Filter by BOTH id_subjek AND subjek name ***
-        var snapshot = await db.collection('topik_pembelajaran')
-            .where('id_subjek', '==', id_subjek)
-            .where('subjek', '==', subjekNama)
-            .where('tahun', '==', tahun)
-            .where('is_subtopik', '==', false)
-            .get();
-
-        tbody.innerHTML = '';
-        if (snapshot.empty) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:40px;color:#999;"><div style="font-size:48px;">📖</div><p>Tiada topik dijumpai</p><p style="font-size:14px;">Klik ➕ Tambah Topik untuk mula</p></td></tr>';
-            hideLoading(); return;
+// ── Simpan ───────────────────────────────────────────────────────────────────
+async function simpan() {
+    const E = T.edit, teks = kemas($('dt-teks').value);
+    if (!E || T.sibuk) return;
+    if (teks.length < 3) { showToast('Tulis ayatnya dahulu', 'warning'); return; }
+    if (E.baharu || E.topik) return simpanBaharu(E, teks);
+    const x = cari(E.id);
+    if (teks === x.topik_pembelajaran) { T.edit = null; lukis(); return; }
+    if (T.senarai.some(y => y.id !== x.id && y.is_subtopik === x.is_subtopik && (y.parent_topik_id || '') === (x.parent_topik_id || '') && kemas(y.topik_pembelajaran).toUpperCase() === teks.toUpperCase())) {
+        showToast('Ayat ini sudah ada dalam senarai', 'error'); return; }
+    await kerja('Menyimpan...', async () => {
+        const kena = await rekodBagi(x);
+        if (kena.length) {
+            hideLoading();
+            if (!await tanya('Rekod TP sudah ada', `${kena.length} rekod sudah menggunakan ${x.is_subtopik ? 'kemahiran' : 'topik'} ini. Namanya dalam rekod itu akan ikut bertukar. TP dan catatan murid tidak berubah.`, 'Tukar nama')) return;
+            showLoading('Menyimpan...');
         }
-        var list = [];
-        snapshot.forEach(function(doc) { list.push({ id: doc.id, ...doc.data() }); });
-        list.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
-
-        var c = 1;
-        list.forEach(function(t) {
-            var row = tbody.insertRow();
-            row.innerHTML =
-                '<td>' + c + '</td>' +
-                '<td><strong>' + (t.topik_pembelajaran || t.topik) + '</strong></td>' +
-                '<td>' + t.subjek + '</td>' +
-                '<td>' + t.tahun + '</td>' +
-                '<td><div class="table-actions">' +
-                '<button class="btn btn-sm btn-primary" onclick=\'editTopik("' + t.id + '")\'>✏️ Edit</button> ' +
-                '<button class="btn btn-sm btn-danger" onclick=\'deleteTopik("' + t.id + '","' + (t.topik_pembelajaran || t.topik) + '")\'>🗑️</button>' +
-                '</div></td>';
-            c++;
-        });
-        hideLoading();
-    } catch (e) { console.error(e); showToast('Error: ' + e.message, 'error'); hideLoading(); }
-}
-
-// --- Open Add Topik — auto-fill dari filter
-function openAddTopikModal() {
-    var fSubjek = document.getElementById('filterSubjek').value;
-    var fTahun = document.getElementById('filterTahun').value;
-    if (!fSubjek || !fTahun) { showToast('⚠️ Pilih Subjek dan Tahun dahulu', 'warning'); return; }
-
-    document.getElementById('modalTopikTitle').textContent = '➕ Tambah Topik Baru';
-    document.getElementById('editTopikId').value = '';
-    document.getElementById('hiddenTopikIdSubjek').value = fSubjek.split('|')[0];
-    document.getElementById('hiddenTopikSubjekNama').value = fSubjek.split('|')[1];
-    document.getElementById('hiddenTopikTahun').value = fTahun;
-    document.getElementById('inputTopikNama').value = '';
-    document.getElementById('inputTopikAktif').checked = true;
-    document.getElementById('displayTopikSubjek').textContent = fSubjek.split('|')[1];
-    document.getElementById('displayTopikTahun').textContent = fTahun;
-    openModal('modalTopik');
-}
-
-// --- Edit Topik
-async function editTopik(topikId) {
-    showLoading('Loading...');
-    try {
-        var doc = await db.collection('topik_pembelajaran').doc(topikId).get();
-        if (!doc.exists) { showToast('Tidak dijumpai', 'error'); hideLoading(); return; }
-        var d = doc.data();
-
-        document.getElementById('modalTopikTitle').textContent = '✏️ Edit Topik';
-        document.getElementById('editTopikId').value = topikId;
-        document.getElementById('hiddenTopikIdSubjek').value = d.id_subjek;
-        document.getElementById('hiddenTopikSubjekNama').value = d.subjek;
-        document.getElementById('hiddenTopikTahun').value = d.tahun;
-        document.getElementById('inputTopikNama').value = d.topik_pembelajaran || d.topik || '';
-        document.getElementById('inputTopikAktif').checked = d.aktif;
-        document.getElementById('displayTopikSubjek').textContent = d.subjek;
-        document.getElementById('displayTopikTahun').textContent = d.tahun;
-        openModal('modalTopik');
-        hideLoading();
-    } catch (e) { console.error(e); showToast('Error: ' + e.message, 'error'); hideLoading(); }
-}
-
-// --- Save Topik — auto-gen Kod + Urutan
-async function saveTopik() {
-    var topikId = document.getElementById('editTopikId').value;
-    var id_subjek = document.getElementById('hiddenTopikIdSubjek').value;
-    var subjekNama = document.getElementById('hiddenTopikSubjekNama').value;
-    var tahun = document.getElementById('hiddenTopikTahun').value;
-    var topikNama = document.getElementById('inputTopikNama').value.trim().toUpperCase();
-    var aktif = document.getElementById('inputTopikAktif').checked;
-
-    if (!topikNama) { showToast('⚠️ Masukkan Nama Topik', 'warning'); return; }
-    showLoading('Saving...');
-
-    try {
-        // *** FIXED: Load existing with subjek filter ***
-        var existSnap = await db.collection('topik_pembelajaran')
-            .where('id_subjek', '==', id_subjek)
-            .where('subjek', '==', subjekNama)
-            .where('tahun', '==', tahun)
-            .where('is_subtopik', '==', false)
-            .get();
-
-        // Duplicate check
-        var isDup = false;
-        existSnap.forEach(function(doc) {
-            if (doc.id !== topikId) {
-                var dd = doc.data();
-                if (dd.topik_pembelajaran === topikNama || dd.topik === topikNama) isDup = true;
-            }
-        });
-        if (isDup) { showToast('⚠️ Topik "' + topikNama + '" sudah wujud!', 'error'); hideLoading(); return; }
-
-        // Auto-gen Kod = 4 char pertama, unique
-        var topikKod = topikNama.substring(0, 4);
-        if (topikId) {
-            // Edit — keep original kod
-            var origDoc = await db.collection('topik_pembelajaran').doc(topikId).get();
-            if (origDoc.exists) topikKod = origDoc.data().topik;
-        } else {
-            var kods = new Set();
-            existSnap.forEach(function(doc) { kods.add(doc.data().topik); });
-            var base = topikNama.substring(0, 4);
-            topikKod = base;
-            var n = 2;
-            while (kods.has(topikKod)) { topikKod = base.substring(0, 3) + n; n++; }
-        }
-
-        // Auto-gen Urutan
-        var urutan = existSnap.size + 1;
-        if (topikId) {
-            var origDoc2 = await db.collection('topik_pembelajaran').doc(topikId).get();
-            if (origDoc2.exists && origDoc2.data().urutan) urutan = origDoc2.data().urutan;
-        }
-
-        var topikData = {
-            id_subjek: id_subjek,
-            subjek: subjekNama,
-            tahun: tahun,
-            topik: topikKod,
-            topik_pembelajaran: topikNama,
-            is_subtopik: false,
-            parent_topik_id: null,
-            urutan: urutan,
-            aktif: aktif,
-            updatedAt: getTimestamp()
-        };
-
-        if (topikId) {
-            await db.collection('topik_pembelajaran').doc(topikId).update(topikData);
-            await pbdKemasVersi();
-            showToast('✅ Topik dikemaskini', 'success');
-        } else {
-            topikData.createdAt = getTimestamp();
-            await db.collection('topik_pembelajaran').add(topikData);
-            await pbdKemasVersi();
-            showToast('✅ Topik ditambah', 'success');
-        }
-        closeModal('modalTopik');
-        loadTopikList();
-        hideLoading();
-    } catch (e) { console.error(e); showToast('Error: ' + e.message, 'error'); hideLoading(); }
-}
-
-// --- Delete Topik
-async function deleteTopik(topikId, topikNama) {
-    showLoading('Checking...');
-    try {
-        var check = await db.collection('topik_pembelajaran').where('parent_topik_id', '==', topikId).limit(1).get();
-        hideLoading();
-        if (!check.empty) { alert('❌ Tidak boleh padam!\nTopik ini mempunyai sub-topik.\nSila padam sub-topik dahulu.'); return; }
-        deleteItem = { id: topikId, nama: topikNama, type: 'topik' };
-        document.getElementById('deleteConfirmMessage').textContent = 'Padam topik "' + topikNama + '"?';
-        openModal('modalConfirmDelete');
-    } catch (e) { console.error(e); hideLoading(); }
-}
-
-// ============================================================================
-// TAB 2: SUB-TOPIK — FIXED FILTER
-// ============================================================================
-async function loadTahunForSubtopik() {
-    var subjekValue = document.getElementById('filterSubjekSubtopik').value;
-    document.getElementById('filterTahunSubtopik').innerHTML = '<option value="">Pilih Tahun</option>';
-    document.getElementById('filterTopikSubtopik').innerHTML = '<option value="">Pilih Topik</option>';
-    if (!subjekValue) return;
-
-    try {
-        var parts = subjekValue.split('|');
-        var id_subjek = parts[0];
-        var subjekNama = parts[1];
-        
-        // *** FIXED: Filter by BOTH id_subjek AND subjek ***
-        var snap = await db.collection('topik_pembelajaran')
-            .where('id_subjek', '==', id_subjek)
-            .where('subjek', '==', subjekNama)
-            .where('is_subtopik', '==', false)
-            .get();
-        var tahunSet = new Set();
-        snap.forEach(function(doc) { tahunSet.add(doc.data().tahun); });
-        var sel = document.getElementById('filterTahunSubtopik');
-        Array.from(tahunSet).sort().forEach(function(t) { sel.add(new Option(t, t)); });
-    } catch (e) { console.error(e); }
-}
-
-async function loadTopikForSubtopik() {
-    var subjekValue = document.getElementById('filterSubjekSubtopik').value;
-    var tahun = document.getElementById('filterTahunSubtopik').value;
-    document.getElementById('filterTopikSubtopik').innerHTML = '<option value="">Pilih Topik</option>';
-    if (!subjekValue || !tahun) return;
-
-    try {
-        var parts = subjekValue.split('|');
-        var id_subjek = parts[0];
-        var subjekNama = parts[1];
-        
-        // *** FIXED: Filter by BOTH id_subjek AND subjek ***
-        var snap = await db.collection('topik_pembelajaran')
-            .where('id_subjek', '==', id_subjek)
-            .where('subjek', '==', subjekNama)
-            .where('tahun', '==', tahun)
-            .where('is_subtopik', '==', false)
-            .get();
-        var list = [];
-        snap.forEach(function(doc) { list.push({ id: doc.id, ...doc.data() }); });
-        list.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
-        var sel = document.getElementById('filterTopikSubtopik');
-        list.forEach(function(t) {
-            sel.add(new Option((t.topik_pembelajaran || t.topik), t.id + '|' + t.topik));
-        });
-    } catch (e) { console.error(e); }
-}
-
-async function loadSubtopikList() {
-    var topikValue = document.getElementById('filterTopikSubtopik').value;
-    var tbody = document.getElementById('subtopikTableBody');
-    if (!topikValue) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#999;">Sila pilih topik utama</td></tr>'; return; }
-
-    showLoading('Loading sub-topik...');
-    try {
-        var parentId = topikValue.split('|')[0];
-        var snap = await db.collection('topik_pembelajaran')
-            .where('parent_topik_id', '==', parentId)
-            .where('is_subtopik', '==', true)
-            .get();
-
-        tbody.innerHTML = '';
-        if (snap.empty) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#999;"><div style="font-size:48px;">📝</div><p>Tiada sub-topik</p><p style="font-size:14px;">Klik ➕ Tambah Sub-Topik</p></td></tr>';
-            hideLoading(); return;
-        }
-        var list = [];
-        snap.forEach(function(doc) { list.push({ id: doc.id, ...doc.data() }); });
-        list.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
-
-        var c = 1;
-        list.forEach(function(s) {
-            var row = tbody.insertRow();
-            row.innerHTML =
-                '<td>' + c + '</td>' +
-                '<td><strong>' + (s.topik_pembelajaran || s.topik) + '</strong></td>' +
-                '<td>' + (s.topik || '-') + '</td>' +
-                '<td>' + s.subjek + '</td>' +
-                '<td>' + s.tahun + '</td>' +
-                '<td><div class="table-actions">' +
-                '<button class="btn btn-sm btn-primary" onclick=\'editSubtopik("' + s.id + '")\'>✏️ Edit</button> ' +
-                '<button class="btn btn-sm btn-danger" onclick=\'deleteSubtopik("' + s.id + '","' + (s.topik_pembelajaran || s.topik) + '")\'>🗑️</button>' +
-                '</div></td>';
-            c++;
-        });
-        hideLoading();
-    } catch (e) { console.error(e); showToast('Error: ' + e.message, 'error'); hideLoading(); }
-}
-
-// --- Open Add Sub-Topik — auto-fill dari filter
-function openAddSubtopikModal() {
-    var fSubjek = document.getElementById('filterSubjekSubtopik').value;
-    var fTahun = document.getElementById('filterTahunSubtopik').value;
-    var fTopik = document.getElementById('filterTopikSubtopik').value;
-    if (!fSubjek || !fTahun || !fTopik) { showToast('⚠️ Pilih Subjek, Tahun dan Topik dahulu', 'warning'); return; }
-
-    var topikParts = fTopik.split('|');
-    document.getElementById('modalSubtopikTitle').textContent = '➕ Tambah Sub-Topik Baru';
-    document.getElementById('editSubtopikId').value = '';
-    document.getElementById('hiddenSubtopikParentId').value = topikParts[0];
-    document.getElementById('hiddenSubtopikIdSubjek').value = fSubjek.split('|')[0];
-    document.getElementById('hiddenSubtopikSubjekNama').value = fSubjek.split('|')[1];
-    document.getElementById('hiddenSubtopikTahun').value = fTahun;
-    document.getElementById('hiddenSubtopikTopikKod').value = topikParts[1];
-    document.getElementById('inputSubtopikNama').value = '';
-    document.getElementById('inputSubtopikAktif').checked = true;
-    document.getElementById('displaySubtopikSubjek').textContent = fSubjek.split('|')[1];
-    document.getElementById('displaySubtopikTahun').textContent = fTahun;
-    document.getElementById('displaySubtopikTopik').textContent = topikParts[1];
-    openModal('modalSubtopik');
-}
-
-// --- Edit Sub-Topik
-async function editSubtopik(subtopikId) {
-    showLoading('Loading...');
-    try {
-        var doc = await db.collection('topik_pembelajaran').doc(subtopikId).get();
-        if (!doc.exists) { showToast('Tidak dijumpai', 'error'); hideLoading(); return; }
-        var d = doc.data();
-
-        document.getElementById('modalSubtopikTitle').textContent = '✏️ Edit Sub-Topik';
-        document.getElementById('editSubtopikId').value = subtopikId;
-        document.getElementById('hiddenSubtopikParentId').value = d.parent_topik_id;
-        document.getElementById('hiddenSubtopikIdSubjek').value = d.id_subjek;
-        document.getElementById('hiddenSubtopikSubjekNama').value = d.subjek;
-        document.getElementById('hiddenSubtopikTahun').value = d.tahun;
-        document.getElementById('hiddenSubtopikTopikKod').value = d.topik;
-        document.getElementById('inputSubtopikNama').value = d.topik_pembelajaran || '';
-        document.getElementById('inputSubtopikAktif').checked = d.aktif;
-        document.getElementById('displaySubtopikSubjek').textContent = d.subjek;
-        document.getElementById('displaySubtopikTahun').textContent = d.tahun;
-        document.getElementById('displaySubtopikTopik').textContent = d.topik;
-        openModal('modalSubtopik');
-        hideLoading();
-    } catch (e) { console.error(e); showToast('Error: ' + e.message, 'error'); hideLoading(); }
-}
-
-// --- Save Sub-Topik — auto-gen Urutan
-async function saveSubtopik() {
-    var subtopikId = document.getElementById('editSubtopikId').value;
-    var parentId = document.getElementById('hiddenSubtopikParentId').value;
-    var id_subjek = document.getElementById('hiddenSubtopikIdSubjek').value;
-    var subjekNama = document.getElementById('hiddenSubtopikSubjekNama').value;
-    var tahun = document.getElementById('hiddenSubtopikTahun').value;
-    var topikKod = document.getElementById('hiddenSubtopikTopikKod').value;
-    var subtopikNama = document.getElementById('inputSubtopikNama').value.trim().toUpperCase();
-    var aktif = document.getElementById('inputSubtopikAktif').checked;
-
-    if (!subtopikNama) { showToast('⚠️ Masukkan Nama Sub-Topik', 'warning'); return; }
-    showLoading('Saving...');
-
-    try {
-        // Load existing subtopiks under same parent
-        var existSnap = await db.collection('topik_pembelajaran')
-            .where('parent_topik_id', '==', parentId)
-            .where('is_subtopik', '==', true)
-            .get();
-
-        // Duplicate check
-        var isDup = false;
-        existSnap.forEach(function(doc) {
-            if (doc.id !== subtopikId && doc.data().topik_pembelajaran === subtopikNama) isDup = true;
-        });
-        if (isDup) { showToast('⚠️ Sub-topik "' + subtopikNama + '" sudah wujud!', 'error'); hideLoading(); return; }
-
-        // Auto-gen Urutan
-        var urutan = existSnap.size + 1;
-        if (subtopikId) {
-            var origDoc = await db.collection('topik_pembelajaran').doc(subtopikId).get();
-            if (origDoc.exists && origDoc.data().urutan) urutan = origDoc.data().urutan;
-        }
-
-        var subtopikData = {
-            id_subjek: id_subjek,
-            subjek: subjekNama,
-            tahun: tahun,
-            topik: topikKod,
-            topik_pembelajaran: subtopikNama,
-            is_subtopik: true,
-            parent_topik_id: parentId,
-            urutan: urutan,
-            aktif: aktif,
-            updatedAt: getTimestamp()
-        };
-
-        if (subtopikId) {
-            await db.collection('topik_pembelajaran').doc(subtopikId).update(subtopikData);
-            await pbdKemasVersi();
-            showToast('✅ Sub-topik dikemaskini', 'success');
-        } else {
-            subtopikData.createdAt = getTimestamp();
-            await db.collection('topik_pembelajaran').add(subtopikData);
-            await pbdKemasVersi();
-            showToast('✅ Sub-topik ditambah', 'success');
-        }
-        closeModal('modalSubtopik');
-        loadSubtopikList();
-        hideLoading();
-    } catch (e) { console.error(e); showToast('Error: ' + e.message, 'error'); hideLoading(); }
-}
-
-// --- Delete Sub-Topik
-function deleteSubtopik(subtopikId, subtopikNama) {
-    deleteItem = { id: subtopikId, nama: subtopikNama, type: 'subtopik' };
-    document.getElementById('deleteConfirmMessage').textContent = 'Padam sub-topik "' + subtopikNama + '"?';
-    openModal('modalConfirmDelete');
-}
-
-// ============================================================================
-// DELETE CONFIRMATION
-// ============================================================================
-async function confirmDelete() {
-    if (!deleteItem) return;
-    showLoading('Deleting...');
-    closeModal('modalConfirmDelete');
-    try {
-        await db.collection('topik_pembelajaran').doc(deleteItem.id).delete();
+        const d = await col().doc(x.id).get({ source: 'server' });
+        if (!d.exists || d.data().topik_pembelajaran !== x.topik_pembelajaran) throw new Error('topik ini baru sahaja diubah oleh guru lain. Muat semula halaman');
+        const kini = getTimestamp(), tulis = kena.map(({ ref, r }) => [ref, x.is_subtopik
+            ? { sub_topik: teks, kelas_subjek_topik_subtopik: r.kelas + '_' + r.subjek + '_' + r.topik + '_' + teks, updatedAt: kini }
+            : { topik_pembelajaran_main: teks, updatedAt: kini }]);
+        // Kepingan terakhir membawa dokumen topik, jadi kegagalan di tengah boleh diulang
+        const dahulu = [...(d.data().nama_dahulu || []).filter(n => n !== x.topik_pembelajaran && n !== teks), x.topik_pembelajaran].slice(-10);
+        tulis.push([col().doc(x.id), { topik_pembelajaran: teks, ...(x.is_subtopik ? { nama_dahulu: dahulu } : {}), diubah_oleh: siapa(), updatedAt: kini }]);
+        for (let i = 0; i < tulis.length; i += 400) { const b = db.batch(); tulis.slice(i, i + 400).forEach(([ref, v]) => b.update(ref, v)); await b.commit(); }
         await pbdKemasVersi();
-        showToast('✅ Berjaya dipadam', 'success');
-        if (deleteItem.type === 'topik') loadTopikList();
-        else loadSubtopikList();
-        deleteItem = null;
-        hideLoading();
-    } catch (e) { console.error(e); showToast('Error: ' + e.message, 'error'); hideLoading(); }
+        if (kena.length) await rkKemasBanyak(kena.map(k => k.r));
+        showToast('Sudah dibetulkan' + (kena.length ? '. ' + kena.length + ' rekod dikemas kini' : ''), 'success');
+        await muat();
+    });
+}
+async function simpanBaharu(E, teks) {
+    const sj = T.semua.find(s => s.subjek === T.subjek), t = E.baharu && cari(E.baharu), kod = kodAwal(teks);
+    const adik = T.senarai.filter(x => t ? x.parent_topik_id === t.id : !x.is_subtopik).sort(urut);
+    if (adik.some(x => kemas(x.topik_pembelajaran).toUpperCase() === teks.toUpperCase())) { showToast('Ayat ini sudah ada dalam senarai', 'error'); return; }
+    if (t && kod && adik.some(x => kodAwal(x.topik_pembelajaran) === kod)) { showToast('Kod ' + kod + ' sudah digunakan', 'error'); return; }
+    // Kod yang sama awalannya: masuk selepas kemahiran terakhir dalam kumpulan itu
+    const awal = kod.replace(/\d+$/, ''), jiran = awal ? adik.filter(x => kodAwal(x.topik_pembelajaran).replace(/\d+$/, '') === awal).pop() : null;
+    const akhir = adik.length ? adik[adik.length - 1].urutan || adik.length : 0, i = jiran ? adik.indexOf(jiran) : -1;
+    const urutan = jiran && adik[i + 1] ? ((jiran.urutan || 0) + (adik[i + 1].urutan || 0)) / 2 : akhir + 1;
+    let kodT = t ? t.topik : (teks.match(/^\d+(?:\.\d+)*/) || [teks.slice(0, 4).toUpperCase()])[0];
+    if (!t) { const ada = new Set(adik.map(x => x.topik)), asas = kodT; for (let n = 2; ada.has(kodT); n++) kodT = asas + '-' + n; }
+    await kerja('Menyimpan...', async () => {
+        await col().add({ id_subjek: sj.id_subjek, subjek: T.subjek, tahun: T.tahun, topik: kodT, topik_pembelajaran: teks, is_subtopik: !!t, parent_topik_id: t ? t.id : null,
+            urutan, aktif: true, ...(jiran && jiran.kumpulan ? { kumpulan: jiran.kumpulan } : {}), ...(sukatan() ? { sesi_mula: sukatan() } : {}),
+            diubah_oleh: siapa(), createdAt: getTimestamp(), updatedAt: getTimestamp() });
+        await pbdKemasVersi(); showToast(t ? 'Kemahiran ditambah' : 'Topik ditambah', 'success'); await muat();
+    });
+}
+async function tukarAktif(x) {
+    const sorok = x.aktif !== false;
+    await kerja('Menyimpan...', async () => {
+        if (sorok && (await rekodBagi(x, 1)).length) {
+            hideLoading();
+            if (!await tanya('Sorok kemahiran ini?', 'Kemahiran ini sudah ada TP. Ia akan hilang daripada Buku rekod, tetapi TP itu kekal dan masih dikira dalam analisa. Anda boleh memaparkannya semula.', 'Sorok')) return;
+            showLoading('Menyimpan...');
+        }
+        await col().doc(x.id).update({ aktif: !sorok, diubah_oleh: siapa(), updatedAt: getTimestamp() });
+        await pbdKemasVersi(); showToast(sorok ? 'Disorok daripada Buku rekod' : 'Dipaparkan semula', 'success'); await muat();
+    });
+}
+async function buang(x) {
+    await kerja('Menyemak...', async () => {
+        const n = (await rekodBagi(x)).length; hideLoading();
+        if (n) { showToast('Tidak boleh dibuang: ' + n + ' rekod TP menggunakannya. Tekan Sorok.', 'error'); return; }
+        if (!x.is_subtopik && T.senarai.some(y => y.parent_topik_id === x.id)) { showToast('Buang kemahirannya dahulu', 'error'); return; }
+        if (!await tanya('Buang?', '"' + x.topik_pembelajaran + '" akan dibuang.', 'Buang')) return;
+        showLoading('Membuang...'); await col().doc(x.id).delete();
+        await pbdKemasVersi(); showToast('Sudah dibuang', 'success'); await muat();
+    });
+}
+async function kerja(msj, f) {
+    if (T.sibuk) return; T.sibuk = true; showLoading(msj);
+    try { await f(); } catch (e) { ralat('Tidak berjaya', e); }
+    T.sibuk = false; hideLoading();
 }
 
-// ============================================================================
-// MODAL HELPERS
-// ============================================================================
-function openModal(modalId) { document.getElementById(modalId).classList.add('active'); }
-function closeModal(modalId) { document.getElementById(modalId).classList.remove('active'); }
-document.addEventListener('click', function(e) { if (e.target.classList.contains('modal')) e.target.classList.remove('active'); });
+// ── Tindakan ─────────────────────────────────────────────────────────────────
+$('dt-isi').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a, id = b.dataset.id, x = id && cari(id);
+    if (a === 'edit') { T.edit = { id }; lukis(); }
+    else if (a === 'tambah') { T.edit = { baharu: id }; lukis(); }
+    else if (a === 'topik') { T.edit = { topik: true }; lukis(); }
+    else if (a === 'batal') { T.edit = null; lukis(); }
+    else if (a === 'asal') { const t = $('dt-teks'); t.value = cari(T.edit.id).teks_asal; besar(t); t.focus(); }
+    else if (a === 'simpan') simpan();
+    else if (a === 'aktif') tukarAktif(x);
+    else if (a === 'buang') buang(x);
+});
+$('dt-isi').addEventListener('toggle', e => { const id = e.target.dataset && e.target.dataset.id; if (id) T.buka[e.target.open ? 'add' : 'delete'](id); }, true);
+$('dt-isi').addEventListener('input', e => { if (e.target.id === 'dt-teks') besar(e.target); });
+$('dt-isi').addEventListener('keydown', e => { if (e.target.id !== 'dt-teks') return;
+    if (e.key === 'Enter') { e.preventDefault(); simpan(); } else if (e.key === 'Escape') { T.edit = null; lukis(); } });
+$('dt-pilih').addEventListener('submit', e => e.preventDefault());
+async function tukar() {
+    T.subjek = $('dt-subjek').value; T.tahun = $('dt-tahun').value; T.buka.clear(); showLoading('Memuatkan...');
+    try { await muat(); } catch (e) { ralat('Tidak dapat memuatkan topik', e); } hideLoading();
+}
+$('dt-subjek').addEventListener('change', tukar);
+$('dt-tahun').addEventListener('change', () => { T.sesi = T.kini; tukar(); });
+$('dt-sukatan').addEventListener('click', e => { const b = e.target.closest('[data-sesi]'); if (b) { T.sesi = b.dataset.sesi; tukar(); } });
+mula();
+})();

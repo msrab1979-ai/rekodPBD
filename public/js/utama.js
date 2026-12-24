@@ -124,7 +124,7 @@ async function bukaPilih() {
 /* Tahun yang mempunyai topik bagi satu subjek. Tahun tanpa topik ialah jalan mati,
    jadi ia tidak ditawarkan. */
 function tahunAda(x, subjek) {
-    return x.ada[subjek] || (x.ada[subjek] = pbdTahunAda(subjek)
+    return x.ada[subjek] || (x.ada[subjek] = pbdTahunAda(subjek, sesi)
         .then(a => (x.ada[subjek].siap = new Set(a))).catch(e => { console.warn('Tahun bagi subjek:', e.message); return (x.ada[subjek].siap = new Set(TAHUN_LIST)); }));
 }
 function lukisPilih() {

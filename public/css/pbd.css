@@ -208,3 +208,13 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 .baris-tahun .btn small{display:block;font-size:13px;font-weight:400;line-height:1.2;overflow-wrap:anywhere}.baris-tahun .btn:disabled{opacity:1;background:var(--lembut);border-color:#c3ccd9;color:var(--sub);cursor:not-allowed}.baris-tahun .btn:disabled:hover{background:var(--lembut)}
 
 .erti-tp{margin-top:10px;border:0}.erti-tp summary{min-height:44px;font-weight:400;color:var(--sub);text-decoration:underline;justify-content:flex-start}.erti-tp ol{list-style:none;margin:0;padding:0}.erti-tp li{padding:5px 0;line-height:1.45}.erti-tp p{margin:8px 0;color:var(--sub);font-size:15px}
+
+/* ── Topik dan kemahiran ── */
+.dt-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end;max-width:900px}#dt-sukatan{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}#dt-sukatan:empty{display:none}#dt-sukatan [aria-pressed=true]{background:var(--utama);color:#fff}
+#dt-isi{display:flex;flex-direction:column;gap:12px;align-items:stretch}#dt-isi>.btn{align-self:flex-start}.dt-tajuk h2{margin:0}.dt-tajuk p{color:var(--sub)}#dt-isi .nota{margin:0}
+#dt-isi details{border:1.5px solid #c3ccd9;border-radius:12px;padding:0 16px}#dt-isi details[open]{padding-bottom:16px;border-color:var(--utama)}
+#dt-isi summary{min-height:56px;padding:10px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 16px;cursor:pointer;font-size:18px}#dt-isi summary span{font-size:15px;color:var(--sub)}#dt-isi summary::-webkit-details-marker{display:none}
+#dt-isi summary b::before{content:"›";display:inline-block;width:20px;color:var(--utama)}#dt-isi [open]>summary b::before{transform:rotate(90deg) translateX(2px)}
+#dt-isi ul{list-style:none;margin:8px 0 14px;padding:0}#dt-isi li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--garis)}#dt-isi li>p{flex:1 1 320px;min-width:0;overflow-wrap:anywhere}
+#dt-isi li small{display:block;color:var(--sub);font-size:14px}#dt-isi li.sorok>p{color:var(--sub)}#dt-isi li.dt-kump{font-weight:700;background:var(--lembut);padding:8px 12px;border:0;margin-top:10px}
+.dt-butang{display:flex;flex-wrap:wrap;gap:8px}.dt-butang .btn{padding:0 14px}.dt-edit{flex:1 1 100%;display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--pudar);border-radius:10px}.dt-edit .pautan{color:var(--utama);font-weight:600}
