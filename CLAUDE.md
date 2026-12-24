@@ -241,6 +241,9 @@ sebenar belum disahkan. Staf baharu: tekan "Semak senarai Thumbin" semula, pilih
 E-mel super admin tidak perlu ada dalam Thumbin; "Semak senarai Thumbin" tidak menutupnya. Reset data meminta
 perkataan PADAM + pengesahan Google. Jangan tulis e-mel sebenar dalam repo (PUBLIC).
 
+**Pustaka cdnjs ada `integrity` (SRI)** dalam `analisa.html`, `rekod-pbd.html`, `rekod.html`, `semakan.html`. Tukar versi pustaka = MESTI tukar
+nilai `integrity` sekali (`api.cdnjs.com/libraries/<nama>/<versi>?fields=sri`), jika tidak pelayar menolaknya dan PDF/carta berhenti berfungsi.
+
 Sebelum mengubah `firestore.rules`: uji dalam emulator tempatan (`firebase emulators:exec --project demo-pbd`, Java di
 `/opt/homebrew/opt/openjdk@21`), kemudian `firebase deploy --only firestore:rules`. Selepas deploy, bacaan tanpa log masuk mesti 403.
 Nama guru datang daripada akaun dan dikunci dalam `rekod.js` dan Isi Pantas.
