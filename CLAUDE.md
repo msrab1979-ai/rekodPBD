@@ -44,7 +44,7 @@ Jangan rekod Tahun 1 2027 sebelum sesi ditukar. "Kira semula sesi semasa" bagi 2
 | `public/js/paparan.js` · `css/pbd.css` | Nama paparan, storan peranti · gaya halaman guru |
 | `firestore.rules` | Peraturan Firestore (terkunci, lihat § Keselamatan) |
 | `public/analisa.html` + `js/analisa.js` | 6 tab analisis + Isi Pantas PBD |
-| `public/semakan.html` + `js/semakan.js` | Semakan pentadbir |
+| `public/semakan.html` + `js/semakan.js` + `css/semakan.css` | Semak rekod guru: satu persatu atau Semak semua |
 | `public/pengurusan-murid.html` + `js/murid.js` | Urus murid |
 | `public/js/isipantas.js` | Jana rekod pukal + tulis semula TP sedia ada |
 | `public/js/sync-murid.js` | Selaras murid ↔ rekod PBD |
@@ -141,6 +141,18 @@ Bukan paparan lalai (lihat di atas). Lajur sama seperti Cetak rekod, permintaan 
 - "Guna TP yang sama untuk N kemahiran lain" lalai TIDAK ditanda; hanya kemahiran KOSONG sepenuhnya
   dalam kumpulan yang sama; butang Simpan menunjukkan bilangan sebenar. Catatan tidak disalin.
 - `simpanTerus` hanya bergerak ke kemahiran seterusnya jika tiada draf tertinggal.
+
+## Semakan (`semakan.html`) — penyemak 50+ yang baru menggunakan sistem
+
+Permintaan pengguna 2026-12-24; LIVE dan disahkan pengguna pada hari yang sama. Huruf 20px, butang besar, tiada emoji, nama penyemak daripada akaun Google (tidak ditaip).
+Tapis Tahun, susun ikut Kelas / Subjek / Guru; setiap kumpulan ada "Semak semua (n)", dan satu lagi di atas ikut penapis Tahun.
+- **Semak semua** menanda `DISEMAK` = guru TERKUNCI. Hanya `BELUM_DISEMAK` disentuh; `MENUNGGU_SEMAKAN` dan `PERLU_BAIKI` mesti dibuka satu persatu.
+- Rekod "nampak belum siap" (kurang separuh median kelas lain, subjek + Tahun sama) DITINGGALKAN secara lalai; penyemak boleh nyahtanda. Jangan buang pagar ini.
+- Setiap tekanan ditanda `semak_kumpulan` (`SP<millis>`) → butang Batalkan (terus selepas siap, dan dalam "Sudah disemak").
+- Status dibaca semula dari pelayan sebelum menulis; keputusan penyemak lain tidak ditimpa. Simpanan satu rekod = transaksi.
+- ID dokumen baharu tetap (`idSemak`), jadi dua penyemak serentak = satu dokumen. Dokumen lama kekal dengan ID rawaknya.
+- Semak semua TIDAK membaca `rekod_pbd` dan tidak menulis `murid_rumusan` / `avg_tp_kelas` (tiada halaman yang membacanya).
+- PDF: `document.fonts.load` Amiri MESTI selesai sebelum html2pdf, jika tidak hujung senarai murid terpotong pada kali pertama.
 
 ## Skala TP — ikut sesi dan Tahun (`skalaTP`, `skalaRekod` dalam `firebase-config.js`)
 

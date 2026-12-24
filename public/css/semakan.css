@@ -1,0 +1,57 @@
+/* Semakan — untuk penyemak 50+ yang baru menggunakan sistem: huruf besar, butang besar, satu keputusan pada satu masa. */
+.semakan{font-size:20px;line-height:1.45}
+.semakan .btn{min-height:56px;font-size:19px;padding:8px 24px;border-radius:10px;border-width:2px;text-align:center}
+.semakan .btn.gelap{min-height:48px;font-size:18px}
+.semakan .kecil,.semakan label{font-size:18px}
+.semakan select{height:56px;font-size:19px}.semakan textarea{font-size:19px;min-height:110px;overflow:auto}
+.semakan .buku-atas h1{font-size:26px}.semakan .buku-atas .balik{min-height:48px}
+.semakan .isi>.lebar{max-width:1080px;gap:26px}.semakan .isi h2{font-size:26px;line-height:1.25;margin:0}
+.semakan .nota{margin:0;padding:16px 20px;font-size:19px}
+.semakan .toast{font-size:19px}.semakan dialog{width:min(620px,calc(100vw - 32px));padding:28px}.semakan dialog h2{font-size:27px;line-height:1.25}
+.semakan dialog form{gap:18px}.semakan .kaki-dialog .btn{flex:1 1 200px}
+.semakan .loader-message{font-size:20px;padding:18px 28px}
+#hasil:empty,#kawal:empty,#senarai:empty{display:none}
+
+/* Pilihan (tempoh, senarai, Tahun, susunan) */
+.pilih{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pilih>span{font-weight:700;flex:0 0 130px}
+.pilih .btn{min-height:50px;padding:4px 18px}
+.pilih [aria-pressed=true]{background:var(--utama);color:#fff}.pilih .btn:hover:not([aria-pressed=true]){background:var(--pudar)}
+.dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dua .btn{flex-direction:column;min-height:78px}.dua small{font-size:17px;font-weight:400}
+.dua [aria-pressed=true]{background:var(--utama);color:#fff}.dua .btn:hover:not([aria-pressed=true]){background:var(--pudar)}
+.tiga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:3px solid var(--utama);gap:6px}
+.tiga button{min-height:62px;border:2px solid var(--garis);border-bottom:0;border-radius:12px 12px 0 0;background:var(--lembut);font-weight:700;font-size:19px;padding:6px 10px}
+.tiga [aria-selected=true]{background:var(--utama);border-color:var(--utama);color:#fff}
+
+/* Tindakan utama */
+.utama-semak{border:2px solid var(--utama);border-radius:14px;padding:24px;display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between}
+.utama-semak>div{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:8px}.utama-semak h2{font-size:30px}.utama-semak .bar{height:12px;border-radius:6px}
+.utama-semak .btn{min-height:72px;font-size:23px;padding:8px 34px}
+
+/* Kumpulan */
+.kump-s{border:2px solid #c3ccd9;border-radius:14px;margin-bottom:12px}.kump-s.buka{border-color:var(--utama)}
+.kump-atas{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px 18px}
+.kump-atas>div:first-child{flex:1 1 260px;min-width:0}.kump-atas h3{font-size:24px;line-height:1.2;overflow-wrap:anywhere}.kump-atas p{color:var(--sub);font-size:18px}
+.kump-btn{display:flex;flex-wrap:wrap;gap:10px}
+.semakan ul.snrai{list-style:none;margin:0;padding:0 18px 8px}
+.snrai li{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--garis)}
+.snrai li>div{flex:1 1 300px;min-width:0;overflow-wrap:anywhere}.snrai b{font-size:21px;display:block;line-height:1.25}.snrai span{display:block;color:var(--sub);font-size:18px}.snrai .oren{color:var(--awas)}
+.siap-semua{text-align:center;padding:36px 16px;font-size:22px}
+
+/* Satu rekod kelas */
+.angka{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(90px,30%),1fr));gap:8px;margin-top:12px}
+.angka div{border:1px solid;border-radius:10px;padding:10px 4px;text-align:center}.angka b{display:block;font-size:28px;line-height:1.1}.angka span{font-size:17px}
+.rek-jad{width:100%;border-collapse:collapse;margin-top:10px}.rek-jad th{text-align:left;font-size:17px;color:var(--sub);padding:8px;border-bottom:2px solid var(--ink)}
+.rek-jad td{padding:11px 8px;border-bottom:1px solid var(--garis);overflow-wrap:anywhere}.rek-jad td:first-child{color:var(--sub);width:52px}
+.rek-jad .lencana{display:inline-block;min-width:62px;text-align:center;border:1px solid;border-radius:8px;padding:3px 8px;font-weight:700;white-space:nowrap}
+.rek-tajuk{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.semakan details{border:0}.semakan summary{text-decoration:underline;color:var(--utama);font-size:20px;justify-content:flex-start}
+.kaki-semak{position:sticky;bottom:0;z-index:3;background:#fff;border-top:2px solid var(--ink);padding:14px 0 max(14px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:12px}
+.kaki-semak .btn{flex:1 1 240px;min-height:64px;font-size:21px}.kaki-semak .utama{flex-grow:2}
+.ayat{display:flex;flex-wrap:wrap;gap:8px}.ayat .btn{min-height:48px;font-size:17px;padding:6px 14px;border-width:1.5px;font-weight:600}
+.semakan .tanda{flex-direction:row;align-items:flex-start;gap:14px;padding:14px 16px;border-radius:10px;background:#fdf0dc;color:var(--ink);font-size:19px;cursor:pointer}.tanda input{flex:none;width:28px;height:28px;accent-color:var(--utama)}
+.senarai-kecil{margin:0;padding-left:24px;max-height:200px;overflow:auto;font-size:18px}
+@media(max-width:640px){.pilih>span{flex-basis:100%}.tiga button{font-size:16px;padding:6px 4px}.utama-semak{padding:18px}.utama-semak h2{font-size:25px}.utama-semak .btn,.kump-btn,.kump-btn .btn,.snrai .btn{width:100%}.dua .btn{padding:8px 6px}
+.semakan .isi>.lebar{gap:20px}.kaki-semak .btn{flex-basis:100%;min-height:56px;font-size:19px}.rek-jad .sorok-tel{display:none}}
+
+/* PDF */
+.pdf-semak{width:188mm;padding:0;background:#fff;font:14px 'Amiri',Arial,sans-serif;display:none}.pdf-semak.active{display:block}
