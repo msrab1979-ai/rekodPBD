@@ -23,7 +23,7 @@ Semua kod sudah commit, deploy dan push. Sesi semasa dalam Firestore masih `2026
    https://bpk.moe.gov.my/kurikulum/kp2027/dokumen-kurikulum/sekolah-rendah/tahun-1 (portal menolak muat turun automatik;
    jangan pintas, jangan reka isinya). Kemudian: tambah ke `kurikulum/kp2027-tahun1.json`, padankan setiap ayat dengan PDF,
    jalankan `masuk.mjs`. Jangkaan bilangan (semakan silang SmartRPH, bukan sumber): BI 24, PI 24 (tulisan Jawi), Moral 57.
-2. Senarai murid 2027 (CSV). Siapkan PBD 2026 + SPPB dahulu, baru naik tahun dan tukar `tahunSemasa`.
+2. Senarai murid 2027 (CSV), kemudian naik tahun dan tukar `tahunSemasa`. PBD 2026 + SPPB dianggap selesai (pengguna, 2026-12-24).
 3. Log masuk (sudah wajib): seorang guru menguji dahulu, kemudian hantar mesej daftar kelas 2027 kepada semua. Tukar staf bukan guru kepada
    "Tiada akses" (kini tiada seorang pun), dan tambah super admin kedua. Daftar kelas 2027 masih kosong.
 4. Sahkan dengan KPM/PPD: ambang menguasai Tahun 1 (kini TP3 daripada 3).
@@ -641,4 +641,4 @@ Isi Pantas guna `config.tahunSemasa`.
 - Urutan selamat: siapkan PBD 2026 + SPPB DAHULU, baru naik tahun.
 
 Dijawab 2026-12-23: senarai 2027 akan DIBERI pengguna. **Tiada sasaran % cemerlang — jangan buat.**
-Soalan belum dijawab: SPPB 2026 siap sebelum cuti atau masih diisi Januari 2027?
+Dijawab 2026-12-24: anggap PBD dan SPPB 2026 semua sudah selesai.
