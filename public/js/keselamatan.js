@@ -12,14 +12,13 @@
 // Senarai itu disalin daripada Thumbin oleh pentadbir (js/akaun-guru.js). Tiada
 // kata laluan, No. KP atau PIN disimpan di sini.
 //
-// Pagar SEBENAR ialah firestore.selamat.rules. Fail ini hanya menghantar
+// Pagar SEBENAR ialah firestore.rules. Fail ini hanya menghantar
 // pengguna ke halaman log masuk.
 //
-// KESELAMATAN_AKTIF kekal false sehingga senarai pengguna diisi dan diuji.
-// Semasa false, log-masuk.html menjadi halaman UJIAN: log masuk sebenar, tetapi
-// tiada halaman yang dikunci. Turutan: lihat CLAUDE.md § Keselamatan.
+// Aktif sejak 2026-12-24. JANGAN tukar kepada false: firestore.rules juga menolak
+// sesiapa yang tidak log masuk, jadi laman hanya akan rosak, bukan terbuka.
 // ============================================================================
-const KESELAMATAN_AKTIF = false;
+const KESELAMATAN_AKTIF = true;
 
 const PBD_PERANAN = { tiada: 'Tiada akses', guru: 'Guru', penyemak: 'Penyemak', admin: 'Super admin' };
 

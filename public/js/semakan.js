@@ -39,7 +39,7 @@ async function loginSemak() {
     if (!pw) { showToast('Sila masukkan kata laluan', 'warning'); return; }
     showLoading('Menyemak kata laluan...');
 
-    var defaultPw = 'semak123';
+    var defaultPw = null;   // tiada kata laluan lalai
     var correctPw = defaultPw;
 
     try {
@@ -54,7 +54,7 @@ async function loginSemak() {
         correctPw = defaultPw;
     }
 
-    if (pw === correctPw) {   // default hanya terpakai jika config.semakPassword belum ditetapkan
+    if (pw === correctPw) {
         localStorage.setItem('semakLoggedIn', 'true');
         hideLoading();
         showPanel();

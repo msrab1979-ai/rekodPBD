@@ -24,7 +24,7 @@ Semua kod sudah commit, deploy dan push. Sesi semasa dalam Firestore masih `2026
    jangan pintas, jangan reka isinya). Kemudian: tambah ke `kurikulum/kp2027-tahun1.json`, padankan setiap ayat dengan PDF,
    jalankan `masuk.mjs`. Jangkaan bilangan (semakan silang SmartRPH, bukan sumber): BI 24, PI 24 (tulisan Jawi), Moral 57.
 2. Senarai murid 2027 (CSV). Siapkan PBD 2026 + SPPB dahulu, baru naik tahun dan tukar `tahunSemasa`.
-3. Log masuk: langkah 5 (salin senarai Thumbin, pilih peranan). Lihat § Keselamatan.
+3. Beri peranan Guru kepada 83 staf (admin.html → GURU). Selagi belum, mereka ditolak semasa log masuk.
 4. Sahkan dengan KPM/PPD: ambang menguasai Tahun 1 (kini TP3 daripada 3).
 5. Skrin borang SPPB Tahun 1 yang baharu, sebelum PBD Helper Tahun 1 dibuka.
 
@@ -37,11 +37,11 @@ Jangan rekod Tahun 1 2027 sebelum sesi ditukar. "Kira semula sesi semasa" bagi 2
 | `public/index.html` + `js/utama.js` | **Kelas saya** — halaman utama guru |
 | `public/buku.html` + `js/buku.js` | **Buku rekod** — murid × semua kemahiran satu topik (laluan utama merekod) |
 | `public/rekod.html` + `js/rekod.js` | Rekod terperinci satu kemahiran, PDF, padam (`?id=<docId>`) |
-| `public/log-masuk.html` + `js/log-masuk.js` + `js/keselamatan.js` | Log masuk Google (suis `KESELAMATAN_AKTIF`) |
+| `public/log-masuk.html` + `js/log-masuk.js` + `js/keselamatan.js` | Log masuk Google (`KESELAMATAN_AKTIF = true`) |
 | `public/js/akaun-guru.js` + `css/akaun-guru.css` | Tab GURU admin: salin staf Thumbin, pilih peranan |
 | `public/js/tetapan-tp.js` | Admin → Kawalan Sistem: bilangan TP setiap Tahun ikut sesi |
 | `public/js/paparan.js` · `css/pbd.css` | Nama paparan, storan peranti · gaya halaman guru |
-| `firestore.selamat.rules` | Peraturan Firestore selamat — menunggu langkah 6 § Keselamatan |
+| `firestore.rules` | Peraturan Firestore (terkunci, lihat § Keselamatan) |
 | `public/analisa.html` + `js/analisa.js` | 6 tab analisis + Isi Pantas PBD |
 | `public/semakan.html` + `js/semakan.js` | Semakan pentadbir |
 | `public/pengurusan-murid.html` + `js/murid.js` | Urus murid |
@@ -109,7 +109,7 @@ Tetapan: `admin.html` → GURU → "Pendaftaran kelas" → `config/system_settin
 **Daftar awal:** guru mendaftar kelas 2027 semasa sesi masih 2026 (`daftarSesiAwal`, bahagian `#s-depan`); senarai 2026 tidak disentuh.
 **Hanya guru yang mendaftar boleh MENGISI, yang lain lihat sahaja** (mulai sesi 2027; 2026 tidak disekat). Setiap laluan yang menulis
 `rekod_pbd` atas arahan guru MESTI memanggil `daftarHak`/`daftarSekat` sebelum menulis: `buku.js`, `rekod.js`, `rekod-pbd.js`, `isipantas.js`.
-Identiti = nama guru pada PERANTI, bukan `nama_guru` dalam rekod yang dibuka. Selagi log masuk belum aktif, orang yang menukar nama boleh melepasinya.
+Identiti = e-mel akaun Google yang log masuk, bukan `nama_guru` dalam rekod yang dibuka.
 Halaman utama: satu butang Sains dan satu Matematik; kelas "(DLP)" terus mendapat SCEINCE/MATHEMATICS jika topiknya ada. Topik dan rekod TIDAK digabungkan.
 Sains/SCEINCE dan Matematik/MATHEMATICS kelas yang sama dikira satu subjek (`DAFTAR_SETARA`).
 Simpan ialah transaksi. Kelas yang penuh dimatikan dan menunjukkan nama pemegangnya. Daftar ini punca sebenar:
@@ -117,7 +117,7 @@ Simpan ialah transaksi. Kelas yang penuh dimatikan dan menunjukkan nama pemegang
 lama pada peranti mungkin salah dan akan menghalang guru sebenar). Pentadbir: `admin.html` → GURU → "Kelas
 setiap guru" (`js/kelas-guru.js`) → Lepaskan.
 Melepaskan kelas tidak menyentuh `rekod_pbd`; halaman yang sudah terbuka disekat semasa Simpan (hak disemak semula).
-Selagi log masuk belum aktif, had "hanya pentadbir" hanya dikuatkuasakan oleh skrin, bukan rules.
+Melepaskan kelas guru lain: pentadbir sahaja (rules). Sekatan "hanya guru kelas boleh mengisi TP" dikuatkuasakan oleh skrin, BUKAN rules.
 
 **JANGAN kaitkan PBD dengan MyClass** (projek itu dihentikan; keputusan pengguna 2026-12-24). `agihan.js` dan cadangan kelas dibuang.
 Guru memilih sendiri kelas bagi semua subjek. Senarai staf Thumbin (`akaun-guru.js`) ialah perkara lain dan kekal.
@@ -207,39 +207,28 @@ dan rekod yang masih memakai nama lama; jangan buang. Kemahiran rasmi hanya bole
 
 ---
 
-# KESELAMATAN — log masuk Google, live dalam MOD UJIAN
+# KESELAMATAN — log masuk Google WAJIB (aktif sejak 2026-12-24)
 
-`KESELAMATAN_AKTIF = false`: PBD dibuka tanpa log masuk seperti dahulu. Hala tuju: Google Sign-In + koleksi `pengguna/{e-mel}` (`nama`, `peranan`, `status`, `dikemas`)
-+ `firestore.selamat.rules`. Peranan: `tiada` | `guru` | `penyemak` | `admin`.
+`KESELAMATAN_AKTIF = true` dan `firestore.rules` terkunci: hanya akaun Google yang `aktif` dalam `pengguna/{e-mel}` (`nama`, `peranan`, `status`,
+`dikemas`) dengan peranan `guru` | `penyemak` | `admin` boleh membaca atau menulis. `tiada` = ditolak. **Jangan buka semula rules** (No. KP murid, PDPA).
 
 **Thumbin (`thumbin-9a08d`, kod `~/Desktop/SKGS-PWA`) ialah punca tunggal senarai staf.**
 Rules tidak boleh membaca projek lain, jadi admin menyalinnya: `admin.html` → GURU →
 "Semak senarai Thumbin" (`js/akaun-guru.js`). Untuk senarai staf, baca koleksi `profil` sahaja, BUKAN `users`
 (IC, PIN, peranti). Jangan tulis apa-apa ke Thumbin. Kedua-dua projek Spark: tiada Cloud Functions.
 
-Status 2026-12-23: langkah 1 hingga 4 SIAP (Google dihidupkan melalui `firebase deploy --only auth` dengan fail
-konfigurasi di luar repo; super admin pertama didaftarkan). Seterusnya langkah 5.
+Status 2026-12-24: 85 staf sudah disalin (1 admin, 1 penyemak), 83 lagi masih `tiada`. **Pengguna perlu memberi peranan Guru** di GURU → "Jadikan semua
+Guru" → betulkan → Simpan. Staf baharu: tekan "Semak senarai Thumbin" semula.
 
-**Super admin = peranan `admin`.** `admin.html` dibuka dengan akaun Google super admin, tanpa kata laluan, walaupun
-`KESELAMATAN_AKTIF` masih false (`mulaAdmin`). Kata laluan lama hanya diterima selagi `pbdGoogleHidup()` pulang false,
-jadi ia hilang sendiri sebaik Google dihidupkan. Tambah/buang super admin: GURU → Super admin (`agTambahSuper`,
+**Super admin = peranan `admin`.** `admin.html` dibuka dengan akaun Google super admin, tanpa kata laluan
+(`mulaAdmin`). Kata laluan lama sudah dipadam daripada `config/system_settings`. Tambah/buang super admin: GURU → Super admin (`agTambahSuper`,
 `agBuangSuper`), disimpan terus. Tiada siapa boleh membuang diri sendiri, jadi sentiasa tinggal sekurang-kurangnya seorang.
 E-mel super admin tidak perlu ada dalam Thumbin; "Semak senarai Thumbin" tidak menutupnya. Reset data meminta
 perkataan PADAM + pengesahan Google. Jangan tulis e-mel sebenar dalam repo (PUBLIC).
 
-Turutan WAJIB (terbalik = semua orang terkunci keluar):
-1. Pengguna, Firebase PBD: Authentication → Get started → Google → Enable. SIAP.
-2. Pengguna, Firebase Thumbin: Authentication → Settings → Authorized domains → tambah `hipersispbd.web.app`. SIAP.
-3. Pengguna, Firestore PBD: cipta `pengguna/<e-mel admin, huruf kecil>` = nama, peranan `admin`, status `aktif`.
-4. Deploy hosting + `firestore.rules` (data masih terbuka, tetapi `pengguna` sudah berpagar).
-5. Admin menyalin senarai Thumbin dan memilih peranan. Guru menguji di `log-masuk.html` (mod ujian, tiada yang terkunci).
-6. `KESELAMATAN_AKTIF = true` → deploy hosting → uji → salin `firestore.selamat.rules` ke `firestore.rules` → deploy rules.
-7. Padam `adminPassword`/`semakPassword` daripada `config/system_settings`.
-
-Diuji 2026-12-24: kod dengan suis AKTIF pada salinan (25/25) dan `firestore.selamat.rules` dalam emulator tempatan (95/95; `firebase emulators:exec
---project demo-pbd`, Java di `/opt/homebrew/opt/openjdk@21`). Bila aktif, nama guru datang daripada akaun dan dikunci dalam `rekod.js` dan Isi Pantas.
-Hidupkan log masuk SEBELUM guru mendaftar kelas 2027: pendaftaran tanpa log masuk disimpan atas nama (`n:NAMA`), selepas itu atas e-mel.
-Rules diuji 2026-12-23 melalui Rules Test API (tanpa deploy): 137/137 selamat (termasuk `kelas_guru`, `config/pilihan`), 19/19 peralihan.
+Sebelum mengubah `firestore.rules`: uji dalam emulator tempatan (`firebase emulators:exec --project demo-pbd`, Java di
+`/opt/homebrew/opt/openjdk@21`), kemudian `firebase deploy --only firestore:rules`. Selepas deploy, bacaan tanpa log masuk mesti 403.
+Nama guru datang daripada akaun dan dikunci dalam `rekod.js` dan Isi Pantas.
 Selepas aktif, `jana-data.mjs` dengan `PBD_EMEL`/`PBD_KOD` TIDAK lagi berfungsi (Google sahaja);
 guna "Kira semula sesi semasa".
 Mockup: `node mockup/bina-login.mjs` (kod sebenar + Google/Thumbin tiruan).
@@ -588,7 +577,7 @@ dijumlahkan, dipuratakan atau ditukar ganti (TP3 daripada 3 bukan TP6):
   `rekod.js`, `rekod-pbd.js`, `isipantas.js`, `sync-murid.js`, `admin.js` (reset).
 - Dashboard menyimpan agregat pada peranti (`pbd_dash_*`): 15 minit sesi semasa, 7 hari sesi lepas.
 - Tetapan sistem → "Kira semula sesi semasa" membina semula semuanya (~16,000 bacaan).
-- `ringkasan_pbd` perlukan peraturan Firestore (sudah ditambah dalam kedua-dua fail rules);
+- `ringkasan_pbd` perlukan peraturan Firestore (sudah ada);
   tanpa deploy rules, ringkasan gagal senyap dan dashboard 2027 kekal kosong.
 - Perbandingan tahun lepas hanya muncul bila ≥80% bilangan murid tahun lepas sudah dinilai;
   jika tidak, minggu pertama menunjukkan "turun 72 mata".
