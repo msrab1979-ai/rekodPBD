@@ -108,6 +108,8 @@ satu kelas+subjek = SEORANG guru (keputusan pengguna 2026-12-24), melainkan admi
 Tetapan: `admin.html` → GURU → "Pendaftaran kelas" → `config/system_settings.daftar = {awal, had}`,
 `had = {"ALAM DAN MANUSIA|SATU|*": 2}` (`*` = semua; peraturan paling khusus menang).
 **Daftar awal:** guru mendaftar kelas 2027 semasa sesi masih 2026 (`daftarSesiAwal`, bahagian `#s-depan`); senarai 2026 tidak disentuh.
+PBD 2026 dianggap selesai (keputusan pengguna 2026-12-24): semasa daftar awal dibuka, kad 2026 disorok di sebalik pautan "Buka kelas 2026" (`#s-lama`, `bukaLama`),
+tiada "Tambah kelas" 2026, dan `#tambah` membuka pendaftaran 2027. Amaran "perlu dibaiki" 2026 tetap keluar.
 **Hanya guru yang mendaftar boleh MENGISI, yang lain lihat sahaja** (mulai sesi 2027; 2026 tidak disekat). Setiap laluan yang menulis
 `rekod_pbd` atas arahan guru MESTI memanggil `daftarHak`/`daftarSekat` sebelum menulis: `buku.js`, `rekod.js`, `rekod-pbd.js`, `isipantas.js`.
 Identiti = e-mel akaun Google yang log masuk, bukan `nama_guru` dalam rekod yang dibuka.

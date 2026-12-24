@@ -41,7 +41,7 @@ const buka=u=>showToast('Mockup: di sini halaman itu dibuka','info');
 /* Buku rekod dijalankan semula setiap kali dibuka; pendengar lama dibuang dahulu. */
 let ctl;const bukaBuku=u=>{if(ctl)ctl.abort();ctl=new AbortController();const asal=document.addEventListener;document.addEventListener=(t,f,x)=>asal.call(document,t,f,{...x,signal:ctl.signal});window.__cari=u.split('?')[1]||'';document.getElementById('buku').innerHTML='';lihat('buku');try{jalanBuku()}finally{delete document.addEventListener}};
 window.PBD_PERGI=u=>{if(keAdmin)return;if(u.startsWith('buku.html'))return bukaBuku(u);if(!u.startsWith('index.html'))return buka(u);
- if(ctl)ctl.abort();lihat('kelas');window.PBD_MULA_UTAMA({...__mock.get().pengguna[pbdEmel(firebase.auth().currentUser)],emel:pbdEmel(firebase.auth().currentUser)}).then(()=>{if(u.endsWith('#tambah'))document.querySelector('[data-a=tambah]').click()})};
+ if(ctl)ctl.abort();lihat('kelas');window.PBD_MULA_UTAMA({...__mock.get().pengguna[pbdEmel(firebase.auth().currentUser)],emel:pbdEmel(firebase.auth().currentUser)}).then(()=>{if(u.endsWith('#tambah'))document.querySelector('[data-a=depan],[data-a=tambah]').click()})};
 document.addEventListener('click',e=>{const a=e.target.closest('a[href*=".html"]');if(a){e.preventDefault();PBD_PERGI(a.getAttribute('href'))}});
 const lihat=v=>{document.querySelector('.pentas').hidden=v==='kelas'||v==='buku';scrollTo(0,0);['log','admin','kelas','buku'].forEach(x=>{document.getElementById('v-'+x).hidden=x!==v});document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='admin')===(v==='admin')))};
 ${b('js/keselamatan.js').replace('KESELAMATAN_AKTIF = false', 'KESELAMATAN_AKTIF = true').replace("if (hal === 'log-masuk.html')", 'if (true)')}

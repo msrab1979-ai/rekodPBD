@@ -224,7 +224,7 @@ summary span{color:var(--sub);font-weight:600;white-space:nowrap}
 .dt-butang{display:flex;flex-wrap:wrap;gap:8px}.dt-butang .btn{padding:0 14px}.dt-edit{flex:1 1 100%;display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--pudar);border-radius:10px}.dt-edit .pautan{color:var(--utama);font-weight:600}
 
 /* ── Pendaftaran kelas tahun hadapan ── */
-#s-depan{margin-bottom:24px}#s-depan .nota{margin:0;font-size:17px}#h-kelas{margin:0 0 12px}.cip-lihat{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cip-lihat span{padding:5px 14px;border-radius:18px;background:#fff;font-weight:600;font-size:16px}
+#s-depan{margin-bottom:24px}#s-lama{margin:-46px 0 -14px}#s-lama .pautan{padding:0;color:var(--utama);font-size:16px}#s-depan .nota{margin:0;font-size:17px}#h-kelas{margin:0 0 12px}.cip-lihat{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cip-lihat span{padding:5px 14px;border-radius:18px;background:#fff;font-weight:600;font-size:16px}
 .enam button:disabled:not([class^=tp]){opacity:.4;cursor:default}
 /* Akaun guru — dipakai dalam admin.html (dan mockup) */
 #ag,#kg{color:#16243a;font-size:16px;line-height:1.4}
@@ -290,6 +290,7 @@ body{background:var(--tua);min-height:100vh}#v-buku,#v-kelas{min-height:100vh}#v
 <main class="isi tepi"><div class="lebar">
   <div id="amaran"></div>
   <section id="s-depan" aria-label="Daftar kelas tahun hadapan" hidden></section>
+  <p id="s-lama" hidden><button class="pautan" id="b-lama" data-a="lama" aria-controls="s-kelas" aria-expanded="false"></button></p>
   <section id="s-kelas" aria-label="Kelas saya"><h2 id="h-kelas" hidden></h2><div class="grid-kelas" id="senarai"></div></section>
   <section id="s-pilih" aria-label="Pilih kelas dan subjek" hidden></section>
   <section id="s-lain"><h2>Kerja lain</h2><div class="kerja">
@@ -790,7 +791,7 @@ const buka=u=>showToast('Mockup: di sini halaman itu dibuka','info');
 /* Buku rekod dijalankan semula setiap kali dibuka; pendengar lama dibuang dahulu. */
 let ctl;const bukaBuku=u=>{if(ctl)ctl.abort();ctl=new AbortController();const asal=document.addEventListener;document.addEventListener=(t,f,x)=>asal.call(document,t,f,{...x,signal:ctl.signal});window.__cari=u.split('?')[1]||'';document.getElementById('buku').innerHTML='';lihat('buku');try{jalanBuku()}finally{delete document.addEventListener}};
 window.PBD_PERGI=u=>{if(keAdmin)return;if(u.startsWith('buku.html'))return bukaBuku(u);if(!u.startsWith('index.html'))return buka(u);
- if(ctl)ctl.abort();lihat('kelas');window.PBD_MULA_UTAMA({...__mock.get().pengguna[pbdEmel(firebase.auth().currentUser)],emel:pbdEmel(firebase.auth().currentUser)}).then(()=>{if(u.endsWith('#tambah'))document.querySelector('[data-a=tambah]').click()})};
+ if(ctl)ctl.abort();lihat('kelas');window.PBD_MULA_UTAMA({...__mock.get().pengguna[pbdEmel(firebase.auth().currentUser)],emel:pbdEmel(firebase.auth().currentUser)}).then(()=>{if(u.endsWith('#tambah'))document.querySelector('[data-a=depan],[data-a=tambah]').click()})};
 document.addEventListener('click',e=>{const a=e.target.closest('a[href*=".html"]');if(a){e.preventDefault();PBD_PERGI(a.getAttribute('href'))}});
 const lihat=v=>{document.querySelector('.pentas').hidden=v==='kelas'||v==='buku';scrollTo(0,0);['log','admin','kelas','buku'].forEach(x=>{document.getElementById('v-'+x).hidden=x!==v});document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='admin')===(v==='admin')))};
 // ============================================================================
@@ -807,12 +808,11 @@ const lihat=v=>{document.querySelector('.pentas').hidden=v==='kelas'||v==='buku'
 // Senarai itu disalin daripada Thumbin oleh pentadbir (js/akaun-guru.js). Tiada
 // kata laluan, No. KP atau PIN disimpan di sini.
 //
-// Pagar SEBENAR ialah firestore.selamat.rules. Fail ini hanya menghantar
+// Pagar SEBENAR ialah firestore.rules. Fail ini hanya menghantar
 // pengguna ke halaman log masuk.
 //
-// KESELAMATAN_AKTIF kekal false sehingga senarai pengguna diisi dan diuji.
-// Semasa false, log-masuk.html menjadi halaman UJIAN: log masuk sebenar, tetapi
-// tiada halaman yang dikunci. Turutan: lihat CLAUDE.md § Keselamatan.
+// Aktif sejak 2026-12-24. JANGAN tukar kepada false: firestore.rules juga menolak
+// sesiapa yang tidak log masuk, jadi laman hanya akan rosak, bukan terbuka.
 // ============================================================================
 const KESELAMATAN_AKTIF = true;
 
@@ -1205,7 +1205,8 @@ firebase.auth().onAuthStateChanged(semak);
 // Direka untuk guru yang pertama kali membuka sistem: SATU soalan pada satu masa.
 //   belum ada nama  → "Siapa nama anda?"
 //   belum ada kelas → subjek, kemudian tanda SEMUA kelas yang diajar
-//   sebelum tahun dibuka → bahagian "Kelas anda tahun 2027" (daftarSesiAwal), senarai 2026 kekal
+//   sebelum tahun dibuka → bahagian "Kelas anda tahun 2027" (daftarSesiAwal) sahaja; kelas 2026
+//                          disorok di sebalik pautan "Buka kelas 2026", senarainya kekal
 //   sudah ada kelas → kad kelas; tekan untuk mengisi, atau Buang jika tidak lagi mengajarnya
 //
 // Senarai kelas disimpan pada peranti. Kali pertama, ia dicari daripada rekod
@@ -1214,7 +1215,7 @@ firebase.auth().onAuthStateChanged(semak);
 // ============================================================================
 (function () {
 const $ = id => document.getElementById(id), pergi = window.PBD_PERGI || (u => { location.href = u; });
-let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true, D = {}, saya = null, depan = '', kelasDepan = [];
+let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true, D = {}, saya = null, depan = '', kelasDepan = [], bukaLama = false;
 const senaraiKelas = () => bacaStor('pbd_kelas_saya', []);
 const papar = k => namaKelas(k.tahun, k.kelas) + ', ' + namaSubjek(k.subjek);
 
@@ -1226,7 +1227,7 @@ function lukisTanya() {
         $('tanya').innerHTML = `<h1>Siapa nama anda?</h1><p>Nama ini akan tertulis dalam setiap rekod PBD yang anda isi.</p>
           <form id="f-nama"><input id="nama" aria-label="Nama guru" placeholder="Contoh: Aminah binti Yaacob" autocomplete="name" value="${esc(tukarNama ? nama : '')}" required><button class="btn emas">Teruskan</button></form>`;
         $('f-nama').onsubmit = simpanNama;
-    } else $('tanya').innerHTML = `<h1>Selamat datang, ${esc(hurufBesarAwal(nama))}</h1><p>${P ? (P.milik.length ? 'Tambah atau buang kelas anda, tahun ' + esc(P.sesi) + '.' : 'Kelas mana yang anda ajar pada tahun ' + esc(P.sesi) + '?') : ada || !depan ? 'Tekan kelas untuk mula mengisi PBD.' : kelasDepan.length ? 'Kelas anda untuk tahun ' + esc(depan) + ' sudah didaftarkan.' : 'Daftar kelas anda untuk tahun ' + esc(depan) + '.'}</p>`;
+    } else $('tanya').innerHTML = `<h1>Selamat datang, ${esc(hurufBesarAwal(nama))}</h1><p>${P ? (P.milik.length ? 'Tambah atau buang kelas anda, tahun ' + esc(P.sesi) + '.' : 'Kelas mana yang anda ajar pada tahun ' + esc(P.sesi) + '?') : !depan || (ada && bukaLama) ? 'Tekan kelas untuk mula mengisi PBD.' : kelasDepan.length ? 'Kelas anda untuk tahun ' + esc(depan) + ' sudah didaftarkan.' : 'Daftar kelas anda untuk tahun ' + esc(depan) + '.'}</p>`;
     const kini = !nama || tukarNama ? 0 : 1;
     $('langkah').innerHTML = [KESELAMATAN_AKTIF ? 'Log masuk' : 'Nama guru', 'Pilih kelas', 'Isi TP'].map((t, i) =>
         `<li class="${i < kini ? 'siap' : i === kini ? 'kini' : ''}" ${i === kini ? 'aria-current="step"' : ''}>${t}</li>`).join('');
@@ -1250,10 +1251,13 @@ function lukisSenarai() {
           <button class="kad-buang" data-a="buang" data-k="${esc(JSON.stringify(k))}" aria-label="Buang ${esc(papar(k))}">Buang</button></div>`;
     }).join('');
     $('s-lain').hidden = !!P; $('s-admin').hidden = !!P || !admin;
-    $('s-kelas').hidden = !nama || tukarNama || (!s.length && !depan) || !!P;
+    /* Semasa pendaftaran awal, sesi lama sudah selesai: satu tugas sahaja di skrin ini. */
+    const tutup = !nama || tukarNama || !s.length || !!P;
+    $('s-kelas').hidden = tutup || (!!depan && !bukaLama);
+    $('s-lama').hidden = tutup || !depan; $('b-lama').textContent = (bukaLama ? 'Tutup' : 'Buka') + ' kelas ' + sesi; $('b-lama').setAttribute('aria-expanded', bukaLama);
     $('h-kelas').hidden = !depan; $('h-kelas').textContent = 'Kelas tahun ' + sesi;
     lukisDepan(nama);
-    $('senarai').innerHTML = kad + '<button class="kad tambah" data-a="tambah"><span aria-hidden="true">+</span>Tambah kelas</button>';
+    $('senarai').innerHTML = kad + (depan ? '' : '<button class="kad tambah" data-a="tambah"><span aria-hidden="true">+</span>Tambah kelas</button>');
     const b = semakan.filter(x => x.status_semak === 'PERLU_BAIKI' && s.some(k => k.tahun + ' ' + k.kelas === x.kelas && k.subjek === x.subjek));
     $('amaran').innerHTML = b.map(x => { const k = s.find(z => z.tahun + ' ' + z.kelas === x.kelas && z.subjek === x.subjek);
         return `<div class="nota baiki"><div><b>${esc(papar(k))} perlu dibaiki.</b> ${esc(x.catatan_semak || '')}</div><a class="btn awas" href="${esc(pautanBuku(k, { pen: x.penilaian }))}">Baiki sekarang</a></div>`; }).join('');
@@ -1294,7 +1298,7 @@ async function cariKelas(nama) {
         const awal = senaraiKelas().length;
         snap.forEach(d => { const r = d.data(); if (r.tahun && r.kelas && r.subjek) tambahKelasSaya({ tahun: r.tahun, kelas: r.kelas.replace(r.tahun + ' ', ''), subjek: r.subjek }); });
         const n = senaraiKelas().length - awal;
-        if (n) showToast(n + ' kelas anda dijumpai', 'success');
+        if (n && !daftarSesiAwal(sesi)) showToast(n + ' kelas anda dijumpai', 'success');
     } catch (e) { showToast('Tidak dapat mencari kelas: ' + e.message, 'error'); }
     hideLoading();
 }
@@ -1318,7 +1322,7 @@ async function simpanNama(e) {
 // ── Pilih kelas: satu subjek, tanda semua kelasnya, simpan sekali ────────────
 const lain = k => daftarAktif(P.sesi) && saya ? daftarPemegang(D, k, saya).map(hurufBesarAwal).join(' dan ') : '';
 const penuh = k => daftarAktif(P.sesi) && !!saya && daftarPenuh(D, k, saya) && !adaDalam(P.milik, k);
-const notaTolak = t => `<div class="nota baiki"><div><b>${t.map(k => esc(papar(k)) + ' masih didaftarkan oleh ' + esc(lain(k))).join('. ')}.</b> Jika itu nama anda, tekan Tukar nama dan tulis nama yang sama. Jika guru itu sudah bertukar, minta pentadbir lepaskan kelas itu.</div></div>`;
+const notaTolak = t => `<div class="nota baiki"><div><b>${t.map(k => esc(papar(k)) + ' masih didaftarkan oleh ' + esc(lain(k))).join('. ')}.</b> ${KESELAMATAN_AKTIF ? '' : 'Jika itu nama anda, tekan Tukar nama dan tulis nama yang sama. '}Jika guru itu sudah bertukar, minta pentadbir lepaskan kelas itu.</div></div>`;
 const adaDalam = (s, k) => s.some(x => daftarSetara(x) === daftarSetara(k));
 const terbanyak = s => { const n = {}; s.forEach(k => { n[k.subjek] = (n[k.subjek] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''; };
 async function bukaPilih(untuk = sesi) {
@@ -1410,6 +1414,7 @@ $('laman').addEventListener('click', e => {
     if (b.dataset.a === 'keluar') pbdLogKeluar();
     if (b.dataset.a === 'tambah') bukaPilih();
     if (b.dataset.a === 'depan') bukaPilih(depan);
+    if (b.dataset.a === 'lama') { bukaLama = !bukaLama; lukis(); }
     if (b.dataset.a.startsWith('p-')) pilih(b.dataset.a, b);
     if (b.dataset.a === 'buang') buangKelas(JSON.parse(b.dataset.k));
 });
@@ -1437,7 +1442,7 @@ async function mula(akaun) {
         await muatDepan();
         sedia = true; lukis();
         await muatSemakan();
-        if (location.hash === '#tambah' && namaGuruTersimpan()) { history.replaceState(null, '', location.pathname); bukaPilih(); }
+        if (location.hash === '#tambah' && namaGuruTersimpan()) { history.replaceState(null, '', location.pathname); bukaPilih(depan || sesi); }
     } catch (e) { sesi = sesi || String(new Date().getFullYear()); sedia = true; lukis(); showToast('Sebahagian maklumat tidak dapat dimuatkan: ' + e.message, 'error'); }
 }
 window.PBD_MULA_UTAMA = mula;
@@ -1525,8 +1530,8 @@ function agLukis() {
           <datalist id="ag-staf">${agSenarai.filter(p => p.peranan !== 'admin' && p.status === 'aktif').map(p => `<option value="${esc(p.emel)}">${esc(p.nama)}</option>`).join('')}</datalist></form></section>
       <div class="ag-atas"><div><h3>Siapa boleh masuk PBD</h3><p>${kira('guru')} guru, ${kira('penyemak')} penyemak. Nama dan status datang dari Thumbin.</p></div>
         <button class="ag-btn" id="ag-selaras">Semak senarai Thumbin</button></div>
-      ${B.length || H.length || N ? `<div class="ag-nota"><p>${[B.length && `<b>${B.length} staf baharu</b>, belum ada akses`, H.length && `<b>${H.length} akaun akan ditutup</b>`, N && `${N} butiran dikemas kini`].filter(Boolean).join('. ')}.</p>
-        ${B.some(p => p.peranan === 'tiada') ? '<button class="ag-btn" id="ag-semua">Jadikan semua yang baharu Guru</button>' : ''}</div>` : ''}
+      ${B.length || H.length || N ? `<div class="ag-nota"><p>${[B.length && `<b>${B.length} staf baharu</b>, belum ada akses`, H.length && `<b>${H.length} akaun akan ditutup</b>`, N && `${N} butiran dikemas kini`].filter(Boolean).join('. ')}.</p></div>` : ''}
+      ${kira('tiada') ? `<div class="ag-nota"><p><b>${kira('tiada')} staf belum ada akses.</b> Jadikan semuanya guru, tukar yang bukan guru kepada "Tiada akses", kemudian tekan Simpan.</p><button class="ag-btn" id="ag-pukal">Jadikan semua Guru</button></div>` : ''}
       <input id="ag-cari" type="search" placeholder="Cari nama atau e-mel" aria-label="Cari nama atau e-mel" value="${esc(agCari)}">
       <div class="ag-senarai">${s.map(p => `<div class="ag-baris ${p.status === 'tutup' ? 'tutup' : ''}"><div><b>${esc(p.nama || '(tiada nama)')}</b><span>${esc(p.emel)}</span></div>
         <span class="ag-tanda ${p.tanda}">${L[p.tanda] || (p.status === 'tutup' ? 'Ditutup' : '')}</span>
@@ -1537,7 +1542,7 @@ function agLukis() {
     el('ag-tambah').onsubmit = e => { e.preventDefault(); agTambahSuper(el('ag-emel').value, el('ag-nama').value); };
     el('ag').querySelectorAll('[data-buang]').forEach(b => { b.onclick = () => agBuangSuper(b.dataset.buang); });
     el('ag-selaras').onclick = agSelaras; el('ag-simpan').onclick = agSimpan;
-    if (el('ag-semua')) el('ag-semua').onclick = () => { B.forEach(p => { p.peranan = 'guru'; }); agLukis(); };
+    if (el('ag-pukal')) el('ag-pukal').onclick = () => { agSenarai.forEach(p => { if (p.status === 'aktif' && p.peranan === 'tiada') p.peranan = 'guru'; }); agLukis(); };
     el('ag-cari').oninput = e => { agCari = e.target.value.trim().toLowerCase(); agLukis(); const c = el('ag-cari'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); };
     el('ag').querySelectorAll('select').forEach(x => x.onchange = () => { agSenarai.find(p => p.emel === x.dataset.e).peranan = x.value; const f = x.dataset.e; agLukis(); const y = document.querySelector(`#ag select[data-e="${CSS.escape(f)}"]`); if (y) y.focus(); });
 }
@@ -1896,6 +1901,7 @@ async function muat() {
     if (!K.tahun || !K.kelas || !K.subjek) { location.replace('index.html'); return; }
     showLoading('Memuatkan buku rekod...');
     try {
+        if (await pbdSesiLog) S.guru = namaGuruTersimpan();   // nama akaun ditetapkan semasa log masuk selesai
         S.sesi = await dapatkanTahunSemasa();
         S.sk = skalaTP(S.sesi, K.tahun); $('buku').dataset.maks = S.sk.maks;
         const [sTopik, sMurid, sRekod, sSubjek, semak, hak] = await Promise.all([

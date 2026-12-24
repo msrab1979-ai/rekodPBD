@@ -4,7 +4,8 @@
 // Direka untuk guru yang pertama kali membuka sistem: SATU soalan pada satu masa.
 //   belum ada nama  → "Siapa nama anda?"
 //   belum ada kelas → subjek, kemudian tanda SEMUA kelas yang diajar
-//   sebelum tahun dibuka → bahagian "Kelas anda tahun 2027" (daftarSesiAwal), senarai 2026 kekal
+//   sebelum tahun dibuka → bahagian "Kelas anda tahun 2027" (daftarSesiAwal) sahaja; kelas 2026
+//                          disorok di sebalik pautan "Buka kelas 2026", senarainya kekal
 //   sudah ada kelas → kad kelas; tekan untuk mengisi, atau Buang jika tidak lagi mengajarnya
 //
 // Senarai kelas disimpan pada peranti. Kali pertama, ia dicari daripada rekod
@@ -13,7 +14,7 @@
 // ============================================================================
 (function () {
 const $ = id => document.getElementById(id), pergi = window.PBD_PERGI || (u => { location.href = u; });
-let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true, D = {}, saya = null, depan = '', kelasDepan = [];
+let sesi = '', semakan = [], emel = '', tukarNama = false, P = null, memuat = false, sedia = false, admin = true, D = {}, saya = null, depan = '', kelasDepan = [], bukaLama = false;
 const senaraiKelas = () => bacaStor('pbd_kelas_saya', []);
 const papar = k => namaKelas(k.tahun, k.kelas) + ', ' + namaSubjek(k.subjek);
 
@@ -25,7 +26,7 @@ function lukisTanya() {
         $('tanya').innerHTML = `<h1>Siapa nama anda?</h1><p>Nama ini akan tertulis dalam setiap rekod PBD yang anda isi.</p>
           <form id="f-nama"><input id="nama" aria-label="Nama guru" placeholder="Contoh: Aminah binti Yaacob" autocomplete="name" value="${esc(tukarNama ? nama : '')}" required><button class="btn emas">Teruskan</button></form>`;
         $('f-nama').onsubmit = simpanNama;
-    } else $('tanya').innerHTML = `<h1>Selamat datang, ${esc(hurufBesarAwal(nama))}</h1><p>${P ? (P.milik.length ? 'Tambah atau buang kelas anda, tahun ' + esc(P.sesi) + '.' : 'Kelas mana yang anda ajar pada tahun ' + esc(P.sesi) + '?') : ada || !depan ? 'Tekan kelas untuk mula mengisi PBD.' : kelasDepan.length ? 'Kelas anda untuk tahun ' + esc(depan) + ' sudah didaftarkan.' : 'Daftar kelas anda untuk tahun ' + esc(depan) + '.'}</p>`;
+    } else $('tanya').innerHTML = `<h1>Selamat datang, ${esc(hurufBesarAwal(nama))}</h1><p>${P ? (P.milik.length ? 'Tambah atau buang kelas anda, tahun ' + esc(P.sesi) + '.' : 'Kelas mana yang anda ajar pada tahun ' + esc(P.sesi) + '?') : !depan || (ada && bukaLama) ? 'Tekan kelas untuk mula mengisi PBD.' : kelasDepan.length ? 'Kelas anda untuk tahun ' + esc(depan) + ' sudah didaftarkan.' : 'Daftar kelas anda untuk tahun ' + esc(depan) + '.'}</p>`;
     const kini = !nama || tukarNama ? 0 : 1;
     $('langkah').innerHTML = [KESELAMATAN_AKTIF ? 'Log masuk' : 'Nama guru', 'Pilih kelas', 'Isi TP'].map((t, i) =>
         `<li class="${i < kini ? 'siap' : i === kini ? 'kini' : ''}" ${i === kini ? 'aria-current="step"' : ''}>${t}</li>`).join('');
@@ -49,10 +50,13 @@ function lukisSenarai() {
           <button class="kad-buang" data-a="buang" data-k="${esc(JSON.stringify(k))}" aria-label="Buang ${esc(papar(k))}">Buang</button></div>`;
     }).join('');
     $('s-lain').hidden = !!P; $('s-admin').hidden = !!P || !admin;
-    $('s-kelas').hidden = !nama || tukarNama || (!s.length && !depan) || !!P;
+    /* Semasa pendaftaran awal, sesi lama sudah selesai: satu tugas sahaja di skrin ini. */
+    const tutup = !nama || tukarNama || !s.length || !!P;
+    $('s-kelas').hidden = tutup || (!!depan && !bukaLama);
+    $('s-lama').hidden = tutup || !depan; $('b-lama').textContent = (bukaLama ? 'Tutup' : 'Buka') + ' kelas ' + sesi; $('b-lama').setAttribute('aria-expanded', bukaLama);
     $('h-kelas').hidden = !depan; $('h-kelas').textContent = 'Kelas tahun ' + sesi;
     lukisDepan(nama);
-    $('senarai').innerHTML = kad + '<button class="kad tambah" data-a="tambah"><span aria-hidden="true">+</span>Tambah kelas</button>';
+    $('senarai').innerHTML = kad + (depan ? '' : '<button class="kad tambah" data-a="tambah"><span aria-hidden="true">+</span>Tambah kelas</button>');
     const b = semakan.filter(x => x.status_semak === 'PERLU_BAIKI' && s.some(k => k.tahun + ' ' + k.kelas === x.kelas && k.subjek === x.subjek));
     $('amaran').innerHTML = b.map(x => { const k = s.find(z => z.tahun + ' ' + z.kelas === x.kelas && z.subjek === x.subjek);
         return `<div class="nota baiki"><div><b>${esc(papar(k))} perlu dibaiki.</b> ${esc(x.catatan_semak || '')}</div><a class="btn awas" href="${esc(pautanBuku(k, { pen: x.penilaian }))}">Baiki sekarang</a></div>`; }).join('');
@@ -93,7 +97,7 @@ async function cariKelas(nama) {
         const awal = senaraiKelas().length;
         snap.forEach(d => { const r = d.data(); if (r.tahun && r.kelas && r.subjek) tambahKelasSaya({ tahun: r.tahun, kelas: r.kelas.replace(r.tahun + ' ', ''), subjek: r.subjek }); });
         const n = senaraiKelas().length - awal;
-        if (n) showToast(n + ' kelas anda dijumpai', 'success');
+        if (n && !daftarSesiAwal(sesi)) showToast(n + ' kelas anda dijumpai', 'success');
     } catch (e) { showToast('Tidak dapat mencari kelas: ' + e.message, 'error'); }
     hideLoading();
 }
@@ -209,6 +213,7 @@ $('laman').addEventListener('click', e => {
     if (b.dataset.a === 'keluar') pbdLogKeluar();
     if (b.dataset.a === 'tambah') bukaPilih();
     if (b.dataset.a === 'depan') bukaPilih(depan);
+    if (b.dataset.a === 'lama') { bukaLama = !bukaLama; lukis(); }
     if (b.dataset.a.startsWith('p-')) pilih(b.dataset.a, b);
     if (b.dataset.a === 'buang') buangKelas(JSON.parse(b.dataset.k));
 });
@@ -236,7 +241,7 @@ async function mula(akaun) {
         await muatDepan();
         sedia = true; lukis();
         await muatSemakan();
-        if (location.hash === '#tambah' && namaGuruTersimpan()) { history.replaceState(null, '', location.pathname); bukaPilih(); }
+        if (location.hash === '#tambah' && namaGuruTersimpan()) { history.replaceState(null, '', location.pathname); bukaPilih(depan || sesi); }
     } catch (e) { sesi = sesi || String(new Date().getFullYear()); sedia = true; lukis(); showToast('Sebahagian maklumat tidak dapat dimuatkan: ' + e.message, 'error'); }
 }
 window.PBD_MULA_UTAMA = mula;
