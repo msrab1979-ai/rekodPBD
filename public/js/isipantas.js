@@ -109,7 +109,7 @@ function ipBuka() {
         <div style="padding:20px 24px;">
           <div class="form-group" style="margin-bottom:14px;">
             <label for="ip-guru">Nama Guru: *</label>
-            <input type="text" id="ip-guru" class="form-control" placeholder="Nama guru"
+            <input type="text" id="ip-guru" ${KESELAMATAN_AKTIF ? 'readonly' : ''} class="form-control" placeholder="Nama guru"
                    style="text-transform:uppercase;" value="${esc(namaGuruTersimpan())}">
           </div>
           <div class="form-group" style="margin-bottom:14px;">

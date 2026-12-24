@@ -16,9 +16,11 @@ let skala = skalaTP('', '');  // skala TP rekod yang sedang dibuka (firebase-con
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async function () {
+    await pbdSesiLog;                                        // nama akaun ditetapkan di sini
     // Tarikh tempatan — toISOString() ialah UTC, jadi sebelum 8 pagi ia memberi tarikh semalam
     document.getElementById('inputTarikh').max = tarikhTempatan(new Date());
     document.getElementById('inputNamaGuru').value = namaGuruTersimpan();
+    document.getElementById('inputNamaGuru').readOnly = KESELAMATAN_AKTIF;   // nama datang daripada akaun
     document.getElementById('inputNamaGuru').addEventListener('change', e => { if (!medanDariRekod) simpanNamaGuru(e.target.value); });
 
     try { tahunSemasa = await dapatkanTahunSemasa(); }

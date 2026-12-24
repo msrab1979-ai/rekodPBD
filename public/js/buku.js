@@ -74,6 +74,7 @@ async function muat() {
     if (!K.tahun || !K.kelas || !K.subjek) { location.replace('index.html'); return; }
     showLoading('Memuatkan buku rekod...');
     try {
+        if (await pbdSesiLog) S.guru = namaGuruTersimpan();   // nama akaun ditetapkan semasa log masuk selesai
         S.sesi = await dapatkanTahunSemasa();
         S.sk = skalaTP(S.sesi, K.tahun); $('buku').dataset.maks = S.sk.maks;
         const [sTopik, sMurid, sRekod, sSubjek, semak, hak] = await Promise.all([

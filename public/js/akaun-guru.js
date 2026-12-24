@@ -79,8 +79,8 @@ function agLukis() {
           <datalist id="ag-staf">${agSenarai.filter(p => p.peranan !== 'admin' && p.status === 'aktif').map(p => `<option value="${esc(p.emel)}">${esc(p.nama)}</option>`).join('')}</datalist></form></section>
       <div class="ag-atas"><div><h3>Siapa boleh masuk PBD</h3><p>${kira('guru')} guru, ${kira('penyemak')} penyemak. Nama dan status datang dari Thumbin.</p></div>
         <button class="ag-btn" id="ag-selaras">Semak senarai Thumbin</button></div>
-      ${B.length || H.length || N ? `<div class="ag-nota"><p>${[B.length && `<b>${B.length} staf baharu</b>, belum ada akses`, H.length && `<b>${H.length} akaun akan ditutup</b>`, N && `${N} butiran dikemas kini`].filter(Boolean).join('. ')}.</p>
-        ${B.some(p => p.peranan === 'tiada') ? '<button class="ag-btn" id="ag-semua">Jadikan semua yang baharu Guru</button>' : ''}</div>` : ''}
+      ${B.length || H.length || N ? `<div class="ag-nota"><p>${[B.length && `<b>${B.length} staf baharu</b>, belum ada akses`, H.length && `<b>${H.length} akaun akan ditutup</b>`, N && `${N} butiran dikemas kini`].filter(Boolean).join('. ')}.</p></div>` : ''}
+      ${kira('tiada') ? `<div class="ag-nota"><p><b>${kira('tiada')} staf belum ada akses.</b> Jadikan semuanya guru, tukar yang bukan guru kepada "Tiada akses", kemudian tekan Simpan.</p><button class="ag-btn" id="ag-pukal">Jadikan semua Guru</button></div>` : ''}
       <input id="ag-cari" type="search" placeholder="Cari nama atau e-mel" aria-label="Cari nama atau e-mel" value="${esc(agCari)}">
       <div class="ag-senarai">${s.map(p => `<div class="ag-baris ${p.status === 'tutup' ? 'tutup' : ''}"><div><b>${esc(p.nama || '(tiada nama)')}</b><span>${esc(p.emel)}</span></div>
         <span class="ag-tanda ${p.tanda}">${L[p.tanda] || (p.status === 'tutup' ? 'Ditutup' : '')}</span>
@@ -91,7 +91,7 @@ function agLukis() {
     el('ag-tambah').onsubmit = e => { e.preventDefault(); agTambahSuper(el('ag-emel').value, el('ag-nama').value); };
     el('ag').querySelectorAll('[data-buang]').forEach(b => { b.onclick = () => agBuangSuper(b.dataset.buang); });
     el('ag-selaras').onclick = agSelaras; el('ag-simpan').onclick = agSimpan;
-    if (el('ag-semua')) el('ag-semua').onclick = () => { B.forEach(p => { p.peranan = 'guru'; }); agLukis(); };
+    if (el('ag-pukal')) el('ag-pukal').onclick = () => { agSenarai.forEach(p => { if (p.status === 'aktif' && p.peranan === 'tiada') p.peranan = 'guru'; }); agLukis(); };
     el('ag-cari').oninput = e => { agCari = e.target.value.trim().toLowerCase(); agLukis(); const c = el('ag-cari'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); };
     el('ag').querySelectorAll('select').forEach(x => x.onchange = () => { agSenarai.find(p => p.emel === x.dataset.e).peranan = x.value; const f = x.dataset.e; agLukis(); const y = document.querySelector(`#ag select[data-e="${CSS.escape(f)}"]`); if (y) y.focus(); });
 }

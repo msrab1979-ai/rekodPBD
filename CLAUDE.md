@@ -236,6 +236,9 @@ Turutan WAJIB (terbalik = semua orang terkunci keluar):
 6. `KESELAMATAN_AKTIF = true` → deploy hosting → uji → salin `firestore.selamat.rules` ke `firestore.rules` → deploy rules.
 7. Padam `adminPassword`/`semakPassword` daripada `config/system_settings`.
 
+Diuji 2026-12-24: kod dengan suis AKTIF pada salinan (25/25) dan `firestore.selamat.rules` dalam emulator tempatan (95/95; `firebase emulators:exec
+--project demo-pbd`, Java di `/opt/homebrew/opt/openjdk@21`). Bila aktif, nama guru datang daripada akaun dan dikunci dalam `rekod.js` dan Isi Pantas.
+Hidupkan log masuk SEBELUM guru mendaftar kelas 2027: pendaftaran tanpa log masuk disimpan atas nama (`n:NAMA`), selepas itu atas e-mel.
 Rules diuji 2026-12-23 melalui Rules Test API (tanpa deploy): 137/137 selamat (termasuk `kelas_guru`, `config/pilihan`), 19/19 peralihan.
 Selepas aktif, `jana-data.mjs` dengan `PBD_EMEL`/`PBD_KOD` TIDAK lagi berfungsi (Google sahaja);
 guna "Kira semula sesi semasa".

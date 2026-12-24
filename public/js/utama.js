@@ -117,7 +117,7 @@ async function simpanNama(e) {
 // ── Pilih kelas: satu subjek, tanda semua kelasnya, simpan sekali ────────────
 const lain = k => daftarAktif(P.sesi) && saya ? daftarPemegang(D, k, saya).map(hurufBesarAwal).join(' dan ') : '';
 const penuh = k => daftarAktif(P.sesi) && !!saya && daftarPenuh(D, k, saya) && !adaDalam(P.milik, k);
-const notaTolak = t => `<div class="nota baiki"><div><b>${t.map(k => esc(papar(k)) + ' masih didaftarkan oleh ' + esc(lain(k))).join('. ')}.</b> Jika itu nama anda, tekan Tukar nama dan tulis nama yang sama. Jika guru itu sudah bertukar, minta pentadbir lepaskan kelas itu.</div></div>`;
+const notaTolak = t => `<div class="nota baiki"><div><b>${t.map(k => esc(papar(k)) + ' masih didaftarkan oleh ' + esc(lain(k))).join('. ')}.</b> ${KESELAMATAN_AKTIF ? '' : 'Jika itu nama anda, tekan Tukar nama dan tulis nama yang sama. '}Jika guru itu sudah bertukar, minta pentadbir lepaskan kelas itu.</div></div>`;
 const adaDalam = (s, k) => s.some(x => daftarSetara(x) === daftarSetara(k));
 const terbanyak = s => { const n = {}; s.forEach(k => { n[k.subjek] = (n[k.subjek] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''; };
 async function bukaPilih(untuk = sesi) {
